@@ -1012,7 +1012,7 @@ export default {
   "borderless": "kenarlıksız",
   "Join the Krypt server on Discord": "Discord'daki Krypt sunucusuna katıl",
   "Join Discord": "Discord'a katıl",
-  "Deep graphite & Krypt orange": "Koyu grafit ve Krypt turuncusu",
+  "Night city & sunset neon": "Koyu grafit ve Krypt turuncusu",
   "Krypt Discord": "Krypt Discord",
   "Join the Krypt community on Discord": "Discord'daki Krypt topluluğuna katıl",
   "Update announcements, help and bug reports.": "Güncelleme duyuruları, yardım ve hata bildirimleri.",

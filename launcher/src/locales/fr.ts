@@ -1248,7 +1248,7 @@ export default {
   "borderless": "sans bordure",
   "Join the Krypt server on Discord": "Rejoins le serveur Krypt sur Discord",
   "Join Discord": "Rejoindre Discord",
-  "Deep graphite & Krypt orange": "Graphite profond et orange Krypt",
+  "Night city & sunset neon": "Graphite profond et orange Krypt",
   "Krypt Discord": "Discord Krypt",
   "Join the Krypt community on Discord": "Rejoins la communauté Krypt sur Discord",
   "Update announcements, help and bug reports.": "Annonces des mises à jour, aide et signalement de bugs.",

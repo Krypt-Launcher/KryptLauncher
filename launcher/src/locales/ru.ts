@@ -1267,7 +1267,7 @@ export default {
   "borderless": "без рамки",
   "Join the Krypt server on Discord": "Присоединяйтесь к серверу Krypt в Discord",
   "Join Discord": "Войти в Discord",
-  "Deep graphite & Krypt orange": "Глубокий графит и оранжевый Krypt",
+  "Night city & sunset neon": "Глубокий графит и оранжевый Krypt",
   "Krypt Discord": "Discord Krypt",
   "Join the Krypt community on Discord": "Присоединяйтесь к сообществу Krypt в Discord",
   "Update announcements, help and bug reports.": "Анонсы обновлений, помощь и сообщения об ошибках.",

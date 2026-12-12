@@ -1242,7 +1242,7 @@ export default {
   "borderless": "無邊框",
   "Join the Krypt server on Discord": "加入 Discord 上的 Krypt 伺服器",
   "Join Discord": "加入 Discord",
-  "Deep graphite & Krypt orange": "深石墨與 Krypt 橘",
+  "Night city & sunset neon": "深石墨與 Krypt 橘",
   "Krypt Discord": "Krypt Discord",
   "Join the Krypt community on Discord": "加入 Discord 上的 Krypt 社群",
   "Update announcements, help and bug reports.": "更新公告、協助與錯誤回報。",

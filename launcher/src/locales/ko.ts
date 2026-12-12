@@ -1224,7 +1224,7 @@ export default {
   "borderless": "테두리 없음",
   "Join the Krypt server on Discord": "Discord의 Krypt 서버에 참여하세요",
   "Join Discord": "Discord 참여",
-  "Deep graphite & Krypt orange": "짙은 그래파이트와 Krypt 오렌지",
+  "Night city & sunset neon": "짙은 그래파이트와 Krypt 오렌지",
   "Krypt Discord": "Krypt 디스코드",
   "Join the Krypt community on Discord": "Discord에서 Krypt 커뮤니티에 참여하세요",
   "Update announcements, help and bug reports.": "업데이트 공지, 도움말, 버그 신고.",

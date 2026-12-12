@@ -1208,7 +1208,7 @@ export default {
   "borderless": "无边框",
   "Join the Krypt server on Discord": "加入 Discord 上的 Krypt 服务器",
   "Join Discord": "加入 Discord",
-  "Deep graphite & Krypt orange": "深石墨与 Krypt 橙",
+  "Night city & sunset neon": "深石墨与 Krypt 橙",
   "Krypt Discord": "Krypt Discord",
   "Join the Krypt community on Discord": "加入 Discord 上的 Krypt 社区",
   "Update announcements, help and bug reports.": "更新公告、帮助和错误反馈。",

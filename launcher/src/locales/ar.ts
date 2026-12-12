@@ -1012,7 +1012,7 @@ export default {
   "borderless": "بلا حدود",
   "Join the Krypt server on Discord": "انضم إلى خادم Krypt على Discord",
   "Join Discord": "انضم إلى Discord",
-  "Deep graphite & Krypt orange": "جرافيت داكن وبرتقالي Krypt",
+  "Night city & sunset neon": "جرافيت داكن وبرتقالي Krypt",
   "Krypt Discord": "ديسكورد Krypt",
   "Join the Krypt community on Discord": "انضم إلى مجتمع Krypt على Discord",
   "Update announcements, help and bug reports.": "إعلانات التحديثات والمساعدة والإبلاغ عن الأخطاء.",

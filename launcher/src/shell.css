@@ -1820,3 +1820,78 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
 .discord-banner-btn {
   flex-shrink: 0;
 }
+
+/* ---------------------------------------------------------------------------
+ * Krypt "sunset" look: night-city neutrals, a sunset gradient (pink to orange)
+ * reserved for the brand moments (wordmark, Play, Discord), and slanted
+ * condensed capitals for headings. Inspired by crime-drama game posters,
+ * built only from Krypt's own type and colours.
+ * ------------------------------------------------------------------------- */
+:root {
+  --sunset: linear-gradient(100deg, #ff4f8b 0%, #ff7a45 55%, #ffb347 100%);
+}
+
+.wordmark-name {
+  font-style: italic;
+  font-stretch: 70%;
+  font-weight: 900;
+  font-size: 32px;
+  letter-spacing: 0.06em;
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.wordmark-name .krypt-mark {
+  color: var(--fg);
+}
+
+.btn.primary.btn-launch:not(.is-running):not(:disabled) {
+  background: var(--sunset);
+  color: #1a0610;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-stretch: 75%;
+  font-weight: 900;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 22px -8px rgba(255, 79, 139, 0.65);
+}
+
+.btn.primary.btn-launch:not(.is-running):not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.section-title {
+  font-style: italic;
+  font-stretch: 80%;
+  font-weight: 850;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+}
+
+.discord-banner {
+  border: 0;
+  background:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--sunset) border-box;
+  border: 1.5px solid transparent;
+}
+
+.discord-banner-icon {
+  background: var(--sunset);
+  color: #1a0610;
+}
+
+.discord-banner-text strong {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-stretch: 85%;
+  font-weight: 850;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}

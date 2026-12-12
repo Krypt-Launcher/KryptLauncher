@@ -94,7 +94,7 @@ import './style.css'
 import './shell.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
-const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 1 L28 8.5 V25.5 L15 33 L2 25.5 V8.5 Z" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 9 V25 M11 17 L19 9 M13.5 15 L19.5 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>`
+const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 30 34" aria-hidden="true"><defs><linearGradient id="krypt-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><path d="M15 1 L28 8.5 V25.5 L15 33 L2 25.5 V8.5 Z" fill="none" stroke="url(#krypt-sunset)" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 9 V25 M11 17 L19 9 M13.5 15 L19.5 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>`
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'Play', label: 'Play', icon: icons.play },
