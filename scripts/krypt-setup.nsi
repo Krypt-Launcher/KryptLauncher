@@ -23,7 +23,7 @@ Unicode True
 !endif
 
 !define APP_NAME "Krypt"
-!define PUBLISHER "Krypt"
+!define PUBLISHER "morodevx"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 !define APP_KEY "Software\${APP_NAME}"
 

@@ -1232,6 +1232,7 @@ export default {
   "Join the Discord to play": "플레이하려면 Discord에 참여하세요",
   "Krypt requires joining its Discord server before the first launch. You will get update announcements, help and news.": "Krypt는 첫 실행 전에 Discord 서버 참여가 필요합니다. 업데이트 공지, 도움말, 소식을 받을 수 있습니다.",
   "I joined, play": "참여했어요, 플레이",
+  "by morodevx": "제작자 morodevx",
   "Installing the files the game needs. This only happens once…": "게임에 필요한 파일을 설치하는 중입니다. 한 번만 진행됩니다…",
   "check {0} in PC Setup": "PC 설정에서 {0} 확인",
   "close browsers and overlays (Discord, GeForce Experience, RivaTuner)": "브라우저 및 오버레이(Discord, GeForce Experience, RivaTuner) 종료",

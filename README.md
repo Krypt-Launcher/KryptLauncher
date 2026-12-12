@@ -1,10 +1,12 @@
 # Krypt
 
+**Krypt par morodevx.**
+
 **[💬 Rejoindre le Discord Krypt](https://discord.gg/suMdR9XA5)**
 
 Krypt is a high-performance standalone Windows x64 compatibility layer and launcher for an Xbox Series title. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup.
 
-Krypt is a fork of [VODKA](https://github.com/skuza-oss/vodka) by **skuza**, itself a fork of `larp`. It is distributed under the GNU GPL v3 or later (see `LICENSE`), with full credit to the original authors and contributors listed under **Credits** below.
+Krypt is developed by **morodevx**. Its runtime is based on VODKA by skuza and on `larp` (see Credits). It is distributed under the GNU GPL v3 or later (see `LICENSE`), with full credit to the original authors and contributors listed under **Credits** below.
 
 **This repository and its release ZIP contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
 

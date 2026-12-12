@@ -1020,6 +1020,7 @@ export default {
   "Join the Discord to play": "Oynamak için Discord'a katıl",
   "Krypt requires joining its Discord server before the first launch. You will get update announcements, help and news.": "Krypt, ilk başlatmadan önce Discord sunucusuna katılmayı gerektirir. Güncelleme duyuruları, yardım ve haberler orada.",
   "I joined, play": "Katıldım, oyna",
+  "by morodevx": "morodevx tarafından",
   "Installing the files the game needs. This only happens once…": "Oyunun ihtiyaç duyduğu dosyalar yükleniyor. Bu yalnızca bir kez olur…",
   "check {0} in PC Setup": "PC kurulumu bölümünde {0} ayarını denetleyin",
   "close browsers and overlays (Discord, GeForce Experience, RivaTuner)": "tarayıcıları ve oyun içi katmanları (Discord, GeForce Experience, RivaTuner) kapatın",
