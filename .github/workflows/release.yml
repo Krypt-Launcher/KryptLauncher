@@ -4,6 +4,7 @@ name: Release
 # Every push to main builds. When the version at the top of CHANGELOG.md has no release yet,
 # the workflow creates release v<version> (and its tag) with the built files.
 # To ship an update: bump the version (CHANGELOG.md + manifests) and push to main.
+# Changes that only touch Markdown files do not start a build.
 
 on:
   push:
