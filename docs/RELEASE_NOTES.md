@@ -1,0 +1,16 @@
+## Installer Krypt en 3 étapes
+
+1. Télécharge **Krypt-Setup.exe** juste en dessous (dans « Assets »).
+2. Double-clique dessus et suis l'installation. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires** puis **Exécuter quand même**.
+3. Ouvre **Krypt** depuis l'icône sur ton bureau.
+
+Au premier démarrage, Krypt fait tout seul :
+- il cherche le dossier de ton jeu (si ton jeu n'est pas trouvé, clique sur **Choisir le dossier**) ;
+- il installe les fichiers nécessaires au jeu ;
+- il choisit les réglages graphiques adaptés à ton PC.
+
+Rejoins le Discord quand il te le demande, puis clique sur **Jouer**.
+
+Besoin d'aide ? https://discord.gg/suMdR9XA5
+
+Version portable (sans installation) : télécharge **krypt-win64.zip**, extrais-le dans un dossier, puis lance **krypt-launcher.exe**.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://discord.gg/suMdR9XA5
+    about: Setup questions and quick help on the Krypt Discord server.
+  - name: Experimental Linux setup
+    url: https://github.com/morodevx/krypt/blob/main/linux/README.md
+    about: Run the portable build with Proton or Wine and check the required files.
