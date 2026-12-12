@@ -8,7 +8,7 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, design-sunset]
     paths-ignore:
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'
@@ -46,8 +46,15 @@ jobs:
           }
       - name: Install Rust toolchain from rust-toolchain.toml
         run: rustup show
+      # Reuse compiled dependencies between builds (the final fat-LTO link still runs every time).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            launcher/src-tauri -> ../../target/launcher
+          cache-on-failure: true
       - name: Build release (fat LTO, x86-64-v3)
-        run: .\scripts\build-release.ps1 -TargetDir "$env:RUNNER_TEMP\krypt-target"
+        run: .\scripts\build-release.ps1 -TargetDir "$env:GITHUB_WORKSPACE\target"
       - uses: actions/upload-artifact@v4
         with:
           name: krypt-release
