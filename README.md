@@ -8,6 +8,12 @@ Krypt is a fork of [VODKA](https://github.com/skuza-oss/vodka) by **skuza**, its
 
 **This repository and its release ZIP contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
 
+## Installation rapide (joueurs)
+
+1. Télécharge **Krypt-Setup.exe** dans la dernière [release](https://github.com/morodevx/Krypt/releases/latest).
+2. Lance-le et suis l'installation, puis ouvre **Krypt** depuis le bureau.
+3. Le launcher trouve ton jeu, installe ce qu'il faut et règle les graphismes tout seul. Rejoins le Discord puis clique sur **Jouer**.
+
 ## Community & support
 
 - Chat, help and news: [Krypt on Discord](https://discord.gg/suMdR9XA5)
