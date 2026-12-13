@@ -1,7 +1,7 @@
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
-import { handleDiscordInput, loadDiscord, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
+import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
 import { invoke } from '@tauri-apps/api/core'
@@ -908,6 +908,7 @@ function updateChrome(): void {
   }
 
   updateHeroButtons()
+  updateDashboard()
   updateShaderDrawer()
   updateSyncPill()
   drawUpdateUi()
@@ -1370,6 +1371,7 @@ function renderFactsBarInner(): string {
 }
 
 function updateFactsBar(): void {
+  updateDashboard()
   const bar = el('play-facts')
   if (bar) replaceContent(bar, renderFactsBarInner())
 }
@@ -1444,6 +1446,7 @@ function renderPlay(): string {
 
   return `
     <div class="play-stack">
+      ${renderDashboardHero()}
       ${renderDiscordBanner()}
       <section class="live-panel" id="hero-telemetry" aria-label="${tx('Live game stats')}" hidden>
         <div class="live-stat">
@@ -1496,8 +1499,145 @@ function renderPlay(): string {
         <div id="quick-graphics-body">${renderQuickGraphicsInner()}</div>
       </section>
 
+      ${renderDashboardExtras()}
+
       <footer class="facts-bar" id="play-facts">${renderFactsBarInner()}</footer>
     </div>`
+}
+
+/* ============================================================================
+ * Dashboard (top of the Play page): banner, launch button, component status,
+ * news from the latest GitHub release and shortcuts. Everything shown here is
+ * read from real launcher state; nothing is decorative-only.
+ * ============================================================================ */
+
+/** Original sunset artwork drawn in SVG: sun, horizon grid and palm silhouettes. */
+const HERO_ART = `<svg class="vc-hero-art" viewBox="0 0 640 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="vc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1030"/><stop offset="0.6" stop-color="#3a1640"/><stop offset="1" stop-color="#ff4f8b" stop-opacity="0.55"/></linearGradient>
+    <linearGradient id="vc-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="0.55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient>
+    <clipPath id="vc-sun-cut"><rect x="0" y="0" width="640" height="118"/><rect x="0" y="124" width="640" height="10"/><rect x="0" y="139" width="640" height="8"/><rect x="0" y="151" width="640" height="6"/><rect x="0" y="161" width="640" height="4"/></clipPath>
+  </defs>
+  <rect width="640" height="260" fill="url(#vc-sky)"/>
+  <circle cx="452" cy="168" r="92" fill="url(#vc-sun)" clip-path="url(#vc-sun-cut)"/>
+  <rect y="168" width="640" height="92" fill="#120c1e"/>
+  <g stroke="#9b5cff" stroke-opacity="0.55" stroke-width="1">
+    <path d="M0 176H640M0 188H640M0 204H640M0 226H640M0 254H640"/>
+    <path d="M452 168L452 260M452 168L330 260M452 168L208 260M452 168L86 260M452 168L-36 260M452 168L574 260M452 168L696 260M452 168L818 260"/>
+  </g>
+  <path d="M0 168H640" stroke="#2de2e6" stroke-opacity="0.8" stroke-width="1.5"/>
+  <g fill="#0b0712">
+    <path d="M566 260 C568 220 572 190 580 150 L584 150 C578 190 576 222 576 260Z"/>
+    <path d="M582 150c-18-6-36-2-52 8 16-4 32-4 46 2-16 2-30 10-40 22 14-10 30-16 44-16-8 8-12 18-14 30 8-12 16-22 26-28 4 10 6 22 4 34 6-12 8-26 4-38 12 0 24 6 34 16-6-12-18-22-32-26 14-4 30-2 42 6-10-10-26-16-44-14 6-8 16-14 28-16-14-2-28 4-38 14-2-6-4-10-8-12z"/>
+    <path d="M604 260 C606 232 610 212 616 186 L619 186 C614 212 612 234 612 260Z"/>
+    <path d="M617 186c-12-4-24-1-35 5 11-2 22-2 31 1-11 2-20 7-27 15 9-7 20-11 30-11-5 5-8 12-9 20 5-8 11-15 17-19 3 7 4 15 3 23 4-8 5-17 3-25 8 0 16 4 23 11-4-8-12-15-21-17 9-3 20-1 28 4-7-7-17-11-29-9 4-5 11-9 19-11-9-1-19 3-25 9-1-4-3-7-6-8z"/>
+  </g>
+</svg>`
+
+function dashboardState(): { dot: string; text: string } {
+  if (process?.active && process.kind === 'play') return { dot: 'live', text: t('Game running') }
+  if (process?.active) return { dot: 'live', text: t('Preparing Shaders') }
+  if (ready) return { dot: 'ok', text: t('Ready to play') }
+  return { dot: 'warn', text: t('Setup required') }
+}
+
+function dashboardChips(): string {
+  const { verified, recommended } = selectedRuntimes()
+  const rtOk = runtimesChecked && recommended.length > 0 && verified === recommended.length
+  const presence = presenceSummary()
+  const update = updateInfo
+    ? updateInfo.updateAvailable
+      ? { dot: 'live', text: t('Update v{0}', updateInfo.latestVersion) }
+      : { dot: 'ok', text: t('Launcher up to date') }
+    : { dot: 'hollow', text: t('Checking…') }
+  const chip = (dot: string, text: string, target: string) =>
+    `<button type="button" class="vc-chip" ${target}><span class="dot ${dot}"></span><span>${esc(text)}</span></button>`
+  return [
+    chip(pathStates.gameDir.state === 'ok' ? 'ok' : 'warn', pathStates.gameDir.state === 'ok' ? t('Game found') : t('Game not found'), 'data-jump-settings="game" data-focus-path="gameDir"'),
+    chip(!runtimesChecked ? 'hollow' : rtOk ? 'ok' : 'warn', !runtimesChecked ? t('Checking runtimes…') : t('{0}/{1} runtimes verified', verified, recommended.length), 'data-tab="Runtimes"'),
+    chip(presence.dot, presence.text, 'data-tab="Discord"'),
+    chip(update.dot, update.text, 'data-action="check-update"'),
+  ].join('')
+}
+
+function renderDashboardHero(): string {
+  const state = dashboardState()
+  const version = boot?.appVersion ?? ''
+  return `
+    <section class="vc-hero" aria-label="${tx('Dashboard')}">
+      ${HERO_ART}
+      <div class="vc-hero-body">
+        <span class="vc-kicker">Krypt · v${esc(version)}</span>
+        <h2 class="vc-hero-title">${KRYPT_MARK}<span>Krypt</span></h2>
+        <p class="vc-hero-state" id="vc-hero-state"><span class="dot ${state.dot}"></span><span>${esc(state.text)}</span></p>
+        <button type="button" class="btn primary btn-launch vc-hero-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch the game')}</span></button>
+      </div>
+      <div class="vc-chips" id="vc-chips">${dashboardChips()}</div>
+    </section>`
+}
+
+/** First lines of the latest release notes, as plain text. */
+function newsLines(notes: string): string[] {
+  return notes
+    .split(/\r?\n/)
+    .map(line => line.replace(/^#+\s*|^[-*]\s+|\*\*|`/g, '').trim())
+    .filter(line => line && !/^https?:\/\//.test(line))
+    .slice(0, 4)
+}
+
+function renderNewsInner(): string {
+  if (!updateInfo) return `<p class="setting-desc">${tx('Checking…')}</p>`
+  const lines = newsLines(updateInfo.notes ?? '')
+  return `
+    <p class="vc-news-title">${esc(updateInfo.releaseName || 'v' + updateInfo.latestVersion)}</p>
+    ${lines.length ? `<ul class="vc-news-list">${lines.map(line => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
+    <button type="button" class="link-btn" data-action="open-link" data-link="releases"><span>${tx('All release notes')}</span>${icons.arrowRight}</button>`
+}
+
+function renderDashboardExtras(): string {
+  const shortcut = (target: string, icon: string, label: string) =>
+    `<button type="button" class="vc-shortcut" ${target}>${icon}<span>${tx(label)}</span></button>`
+  return `
+    <div class="vc-grid">
+      <section class="vc-card" aria-label="${tx('News')}">
+        <h2 class="section-title">${tx('News')}</h2>
+        <div id="vc-news">${renderNewsInner()}</div>
+      </section>
+      <section class="vc-card" aria-label="${tx('Quick access')}">
+        <h2 class="section-title">${tx('Quick access')}</h2>
+        <div class="vc-shortcuts">
+          ${shortcut('data-tab="Settings"', icons.settings, 'Settings')}
+          ${shortcut('data-tab="Mods"', icons.mods, 'Mods')}
+          ${shortcut('data-tab="Setup"', icons.setup, 'PC Setup')}
+          ${shortcut('data-tab="Discord"', icons.chat, 'Discord')}
+          ${shortcut('data-action="open-logs"', icons.folder, 'Open Logs Folder')}
+          ${shortcut('data-tab="Console"', icons.console, 'Console')}
+        </div>
+      </section>
+    </div>`
+}
+
+/** Refreshes the dashboard in place (no full redraw, so focus is kept). */
+function updateDashboard(): void {
+  const stateEl = el('vc-hero-state')
+  if (stateEl) {
+    const state = dashboardState()
+    stateEl.innerHTML = `<span class="dot ${state.dot}"></span><span>${esc(state.text)}</span>`
+  }
+  const chips = el('vc-chips')
+  if (chips && !chips.contains(document.activeElement)) chips.innerHTML = dashboardChips()
+  const news = el('vc-news')
+  if (news && !news.contains(document.activeElement)) news.innerHTML = renderNewsInner()
+  const hero = el<HTMLButtonElement>('hero-launch')
+  const bar = el<HTMLButtonElement>('topbar-launch')
+  if (hero && bar) {
+    const running = !!process?.active
+    hero.disabled = bar.disabled
+    hero.title = bar.title
+    hero.classList.toggle('is-running', running)
+    const label = running ? bar.querySelector('span')?.textContent ?? '' : starting ? t('Starting…') : t('Launch the game')
+    hero.innerHTML = `${running ? icons.stop : icons.play}<span>${esc(label)}</span>`
+  }
 }
 
 /* ============================================================================
@@ -4186,6 +4326,7 @@ function updateLocksClose(): boolean {
 }
 
 function drawUpdateUi(): void {
+  updateDashboard()
   const close = document.querySelector<HTMLButtonElement>('[data-action="win-close"]')
   if (close) close.disabled = updateLocksClose()
   const version = boot?.appVersion || '0.2.0'
@@ -5045,7 +5186,7 @@ async function main(): Promise<void> {
   // Keep the Play checklist visible while recommendations load in the background.
   void refreshSetup()
 
-  void syncPresence('launcher')
+  void initDiscord(() => updateDashboard())
   void invoke<Hardware>('hardware_info')
     .then(result => {
       hardware = result

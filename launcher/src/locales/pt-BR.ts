@@ -1064,5 +1064,13 @@ export default {
   "−1 Level": "−1 nível",
   "−2 Levels": "−2 níveis",
   "Discord": "Discord",
-  "Rich Presence on your Discord profile.": "Rich Presence no seu perfil do Discord."
+  "Rich Presence on your Discord profile.": "Rich Presence no seu perfil do Discord.",
+  "Launch the game": "Iniciar o jogo",
+  "Game found": "Jogo encontrado",
+  "Game not found": "Jogo não encontrado",
+  "Launcher up to date": "Launcher atualizado",
+  "Dashboard": "Painel",
+  "News": "Novidades",
+  "Quick access": "Acesso rápido",
+  "All release notes": "Todas as notas de versão"
 } satisfies Record<string, string>

@@ -1064,5 +1064,13 @@ export default {
   "−1 Level": "−1 seviye",
   "−2 Levels": "−2 seviye",
   "Discord": "Discord",
-  "Rich Presence on your Discord profile.": "Discord profilinde Rich Presence."
+  "Rich Presence on your Discord profile.": "Discord profilinde Rich Presence.",
+  "Launch the game": "Oyunu başlat",
+  "Game found": "Oyun bulundu",
+  "Game not found": "Oyun bulunamadı",
+  "Launcher up to date": "Başlatıcı güncel",
+  "Dashboard": "Pano",
+  "News": "Yenilikler",
+  "Quick access": "Hızlı erişim",
+  "All release notes": "Tüm sürüm notları"
 } satisfies Record<string, string>

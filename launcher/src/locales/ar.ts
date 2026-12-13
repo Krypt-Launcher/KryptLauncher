@@ -1064,5 +1064,13 @@ export default {
   "−1 Level": "خفض مستوى واحد",
   "−2 Levels": "خفض مستويين",
   "Discord": "Discord",
-  "Rich Presence on your Discord profile.": "Rich Presence في ملفك الشخصي على Discord."
+  "Rich Presence on your Discord profile.": "Rich Presence في ملفك الشخصي على Discord.",
+  "Launch the game": "تشغيل اللعبة",
+  "Game found": "تم العثور على اللعبة",
+  "Game not found": "لم يتم العثور على اللعبة",
+  "Launcher up to date": "المشغّل محدَّث",
+  "Dashboard": "لوحة التحكم",
+  "News": "الجديد",
+  "Quick access": "وصول سريع",
+  "All release notes": "كل ملاحظات الإصدار"
 } satisfies Record<string, string>

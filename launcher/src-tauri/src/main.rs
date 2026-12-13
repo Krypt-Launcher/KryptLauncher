@@ -301,6 +301,7 @@ async fn install_update(
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("discord", "https://discord.gg/suMdR9XA5"),
     ("discord-developers", "https://discord.com/developers/applications"),
+    ("releases", "https://github.com/morodevx/Krypt/releases"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];

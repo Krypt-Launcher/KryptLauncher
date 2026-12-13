@@ -1280,5 +1280,13 @@ export default {
   "−1 Level": "−1단계",
   "−2 Levels": "−2단계",
   "Discord": "Discord",
-  "Rich Presence on your Discord profile.": "Discord 프로필의 Rich Presence."
+  "Rich Presence on your Discord profile.": "Discord 프로필의 Rich Presence.",
+  "Launch the game": "게임 실행",
+  "Game found": "게임 찾음",
+  "Game not found": "게임을 찾을 수 없음",
+  "Launcher up to date": "런처 최신 상태",
+  "Dashboard": "대시보드",
+  "News": "새 소식",
+  "Quick access": "빠른 실행",
+  "All release notes": "전체 릴리스 노트"
 } satisfies Record<string, string>

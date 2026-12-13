@@ -1364,5 +1364,15 @@ export default {
   "Rich Presence on your Discord profile.": "Rich Presence sur votre profil Discord.",
   "Discord is not running on this PC (open the Discord app and try again).": "Discord n’est pas lancé sur ce PC (ouvrez l’application Discord puis réessayez).",
   "Discord did not accept the connection.": "Discord a refusé la connexion.",
-  "Discord rejected the Application ID. Check it in the Discord Developer Portal.": "Discord a refusé l’Application ID. Vérifiez-le dans le portail développeur Discord."
+  "Discord rejected the Application ID. Check it in the Discord Developer Portal.": "Discord a refusé l’Application ID. Vérifiez-le dans le portail développeur Discord.",
+  "Launch the game": "Lancer le jeu",
+  "Game found": "Jeu trouvé",
+  "Game not found": "Jeu introuvable",
+  "Launcher up to date": "Launcher à jour",
+  "Dashboard": "Tableau de bord",
+  "News": "Nouveautés",
+  "Quick access": "Accès rapide",
+  "All release notes": "Toutes les notes de version",
+  "Discord status on": "Statut Discord activé",
+  "Discord status off": "Statut Discord désactivé"
 } satisfies Record<string, string>

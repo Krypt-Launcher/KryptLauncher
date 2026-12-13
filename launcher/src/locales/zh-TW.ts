@@ -1309,5 +1309,13 @@ export default {
   "−1 Level": "降低 1 級",
   "−2 Levels": "降低 2 級",
   "Discord": "Discord",
-  "Rich Presence on your Discord profile.": "在你的 Discord 個人檔案中顯示 Rich Presence。"
+  "Rich Presence on your Discord profile.": "在你的 Discord 個人檔案中顯示 Rich Presence。",
+  "Launch the game": "啟動遊戲",
+  "Game found": "已找到遊戲",
+  "Game not found": "找不到遊戲",
+  "Launcher up to date": "啟動器已是最新",
+  "Dashboard": "儀表板",
+  "News": "最新動態",
+  "Quick access": "快速存取",
+  "All release notes": "全部更新說明"
 } satisfies Record<string, string>

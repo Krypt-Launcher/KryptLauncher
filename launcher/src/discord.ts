@@ -48,6 +48,26 @@ export async function loadDiscord(rerender: () => unknown): Promise<void> {
   rerender()
 }
 
+/** Loads the saved settings and shows the launcher status. Called once at startup. */
+export async function initDiscord(onChange: () => unknown): Promise<void> {
+  try {
+    saved = await invoke<DiscordConfig>('discord_load')
+    draft = { ...saved }
+  } catch {
+    // The page shows the error when opened.
+  }
+  await syncPresence('launcher')
+  onChange()
+}
+
+/** One line for the dashboard: whether the Discord status is on and working. */
+export function presenceSummary(): { dot: 'ok' | 'warn' | 'hollow'; text: string } {
+  if (!saved || !saved.enabled) return { dot: 'hollow', text: t('Discord status off') }
+  if (!saved.applicationId) return { dot: 'warn', text: t('Application ID missing') }
+  if (lastError) return { dot: 'warn', text: t('Discord not reachable') }
+  return { dot: 'ok', text: t('Discord status on') }
+}
+
 /** Tells Discord what the player is doing. Never throws: presence must not block the game. */
 export async function syncPresence(next: Mode): Promise<void> {
   if (next === 'playing' && mode !== 'playing') startedAt = nowSecs()
