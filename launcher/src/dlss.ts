@@ -312,6 +312,7 @@ function renderDlss5(series: number | null, larpExe: string): string {
             <p class="setting-desc readiness-pill">${fileLine}</p>
           </div>
           <div class="dlss5-actions">
+            <button type="button" class="btn sm" data-action="dlss5-driver"${off}>${icons.refresh}<span>${tx('Find it in my NVIDIA driver')}</span></button>
             <button type="button" class="btn sm" data-action="dlss5-add"${off}>${icons.download}<span>${tx('Add my DLSS 5 file')}</span></button>
             ${file ? `<button type="button" class="btn sm danger" data-action="dlss5-remove"${off}>${icons.revert}<span>${tx('Remove')}</span></button>` : ''}
           </div>
@@ -319,7 +320,7 @@ function renderDlss5(series: number | null, larpExe: string): string {
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-label">${tx('Use DLSS 5 in the game')}</span>
-            <p class="setting-desc">${tx('Applies at the next launch. If DLSS 5 cannot start, the game keeps DLSS 4.5.')}</p>
+            <p class="setting-desc">${tx('Applies at the next launch. This test version checks whether your NVIDIA driver accepts DLSS 5 and writes the answer in the Console page; the DLSS 5 image itself comes in the next version. The game keeps DLSS 4.5 meanwhile.')}</p>
           </div>
           <button type="button" class="btn sm ${enabled ? '' : 'primary'}" data-action="dlss5-toggle"${!file || file.errors.length ? ' disabled' : off}>
             <span>${enabled ? tx('Turn off DLSS 5') : tx('Turn on DLSS 5')}</span>
@@ -445,6 +446,25 @@ async function runDlss5Action(name: string, button: HTMLButtonElement | undefine
     if (typeof chosen === 'string') await importFile(config, chosen, rerender)
     return
   }
+  if (name === 'dlss5-driver') {
+    busy = name
+    rerender()
+    let found: string[] = []
+    try {
+      found = await invoke<string[]>('dlss5_find_in_driver')
+    } catch (error) {
+      showError(error)
+    } finally {
+      busy = ''
+    }
+    if (!found.length) {
+      message = { text: t('Your NVIDIA driver has no DLSS 5 file. It comes with recent drivers (616.56 or later) for RTX 50 cards. You can still add a file yourself.'), error: true }
+      rerender()
+      return
+    }
+    await importFile(config, found[0], rerender)
+    return
+  }
   if (name === 'dlss5-admin') {
     await invoke('relaunch_as_admin').catch(showError)
     rerender()
@@ -460,7 +480,7 @@ async function runDlss5Action(name: string, button: HTMLButtonElement | undefine
     if (name === 'dlss5-toggle') {
       const on = !dlss5?.profile.enabled
       await invoke('dlss5_set_enabled', { config, enabled: on })
-      message = { text: on ? t('DLSS 5 will be used at the next launch.') : t('DLSS 5 is off. The game uses DLSS 4.5 again.'), error: false }
+      message = { text: on ? t('DLSS 5 is on for the next launch. The Console page will show whether your driver accepts it.') : t('DLSS 5 is off. The game uses DLSS 4.5 again.'), error: false }
     } else if (name === 'dlss5-remove') {
       const ok = await confirmDialog(
         t('Remove the DLSS 5 file?'),

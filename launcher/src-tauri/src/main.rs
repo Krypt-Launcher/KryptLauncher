@@ -504,6 +504,12 @@ async fn dlss5_status(state: State<'_, Launcher>, config: Config) -> Reply<dlss5
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
+/// DLSS 5 copies that NVIDIA's driver installed on this PC.
+#[tauri::command]
+async fn dlss5_find_in_driver() -> Reply<Vec<PathBuf>> {
+    async_runtime::spawn_blocking(dlss5::find_in_driver).await.map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 async fn dlss5_inspect(path: PathBuf) -> Reply<dlss5::Inspection> {
     let result = async_runtime::spawn_blocking(move || {
@@ -840,6 +846,7 @@ fn main() {
             dlss_restore,
             dlss5_status,
             dlss5_inspect,
+            dlss5_find_in_driver,
             dlss5_import,
             dlss5_use_version,
             dlss5_set_enabled,

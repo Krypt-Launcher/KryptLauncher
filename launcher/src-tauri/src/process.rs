@@ -299,6 +299,7 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_SHADER_REPLACE",
     "LARP_DATA_DIR",
     "LARP_DLSS_PATH",
+    "LARP_DLSS5",
     "LARP_FSR_PATH",
     "LARP_XESS_PATH",
     "LARP_STREAMLINE_DIR",
@@ -439,6 +440,10 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         .env("LARP_XESS_PATH", &xess_dir);
     if let Some(ref dir) = streamline_dir {
         child.env("LARP_STREAMLINE_DIR", dir);
+    }
+    // DLSS 5: only when the player switched it on for this build of the game.
+    if crate::dlss5::wanted_at_launch(root, &paths.game_dir) {
+        child.env("LARP_DLSS5", "1");
     }
     let bindings_file = if saved_bindings {
         Some(paths.bindings.clone())

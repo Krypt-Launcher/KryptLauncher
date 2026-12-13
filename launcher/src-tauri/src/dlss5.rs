@@ -41,6 +41,17 @@ const MAX_BYTES: u64 = 256 * 1024 * 1024;
 /// Versions kept in the history store, per game.
 const KEEP_VERSIONS: usize = 5;
 const STATE_FILE: &str = "dlss5.json";
+/// Beside the DLSS 5 file while it is switched on; holds the game key. The
+/// launch command reads it (it has no access to the launcher's own folder).
+pub const ON_MARKER: &str = "dlss/krypt-dlss5-on.txt";
+/// Other NVIDIA files a player might pick by mistake.
+const OTHER_COMPONENTS: &[&str] = &[
+    "nvngx_dlss.dll",
+    "nvngx_dlssd.dll",
+    "nvngx_dlssg.dll",
+    "nvngx.dll",
+    "_nvngx.dll",
+];
 
 /// What the checks found about a candidate file.
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -196,10 +207,24 @@ pub fn inspect(path: &Path, verify: Verifier) -> Result<(Inspection, Vec<u8>)> {
     }
     let version = dlss::file_version(&bytes);
     let original = original_name(&bytes);
-    match original.as_deref() {
-        Some(name) if name.eq_ignore_ascii_case(NR_NAME) => {}
-        Some(_) => errors.push("This is not the DLSS 5 file (nvngx_dlssnr.dll).".to_owned()),
-        None => warnings.push("The file does not say which NVIDIA file it is.".to_owned()),
+    // NVIDIA's DLSS 5 file carries a build number ("CL ...") as its
+    // OriginalFilename, so the name is checked the other way round: a file
+    // that says it is another NVIDIA component is refused, and a file that is
+    // neither named nor labelled nvngx_dlssnr.dll needs Force Override.
+    let picked_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_ascii_lowercase());
+    let labelled = original
+        .as_deref()
+        .is_some_and(|n| n.eq_ignore_ascii_case(NR_NAME));
+    let other = original
+        .as_deref()
+        .map(str::to_ascii_lowercase)
+        .is_some_and(|n| OTHER_COMPONENTS.iter().any(|c| n == *c) || n.starts_with("sl."));
+    if other {
+        errors.push("This is not the DLSS 5 file (nvngx_dlssnr.dll).".to_owned());
+    } else if !labelled && picked_name.as_deref() != Some(NR_NAME) {
+        warnings.push("The file is not named nvngx_dlssnr.dll.".to_owned());
     }
     match version.as_deref().and_then(major) {
         Some(m) if m >= MIN_MAJOR => {}
@@ -462,6 +487,12 @@ pub fn set_enabled(
             bail!("{error}");
         }
     }
+    let marker = root.join(ON_MARKER);
+    if on {
+        write_atomic(&marker, game_key.as_bytes())?;
+    } else if marker.exists() {
+        fs::remove_file(&marker).map_err(|e| access_hint(e, &marker))?;
+    }
     let mut state = load_state(base);
     state.games.entry(game_key.to_owned()).or_default().enabled = on;
     save_state(base, &state)?;
@@ -479,8 +510,10 @@ pub fn set_enabled(
 pub fn remove(base: &Path, root: &Path, game_key: &str) -> Result<Option<String>> {
     let target = root.join(NR_PATH);
     let backup_id = dlss::backup(base, root, "before DLSS 5 removal")?.map(|b| b.id);
-    if target.is_file() {
-        fs::remove_file(&target).map_err(|e| access_hint(e, &target))?;
+    for path in [target, root.join(ON_MARKER)] {
+        if path.is_file() {
+            fs::remove_file(&path).map_err(|e| access_hint(e, &path))?;
+        }
     }
     let mut state = load_state(base);
     if let Some(profile) = state.games.get_mut(game_key) {
@@ -508,10 +541,51 @@ pub fn check_placed(base: &Path, root: &Path, sha: &str) -> Placed {
     result
 }
 
-/// Whether the game should be started with DLSS 5, for the launch command.
-pub fn wanted_at_launch(base: &Path, root: &Path, game_dir: &Path) -> bool {
-    let key = game_key(game_dir);
-    load_state(base).games.get(&key).is_some_and(|g| g.enabled) && root.join(NR_PATH).is_file()
+/// Whether the game should be started with DLSS 5: switched on for this
+/// build of the game, and the file still in place.
+pub fn wanted_at_launch(root: &Path, game_dir: &Path) -> bool {
+    root.join(NR_PATH).is_file()
+        && fs::read_to_string(root.join(ON_MARKER))
+            .is_ok_and(|key| key.trim() == game_key(game_dir))
+}
+
+/// NVIDIA's driver ships the DLSS 5 file for the cards that support it.
+/// Lists the copies in the driver store, newest folder first.
+pub fn find_in_driver() -> Vec<PathBuf> {
+    let Some(windows) = std::env::var_os("SystemRoot") else {
+        return Vec::new();
+    };
+    let repo = PathBuf::from(windows)
+        .join("System32")
+        .join("DriverStore")
+        .join("FileRepository");
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    let Ok(entries) = fs::read_dir(&repo) else {
+        return Vec::new();
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        if !name.starts_with("nv") {
+            continue;
+        }
+        // The file sits in the package folder or one level below it.
+        let dir = entry.path();
+        let mut candidates = vec![dir.join(NR_NAME)];
+        if let Ok(sub) = fs::read_dir(&dir) {
+            candidates.extend(
+                sub.flatten()
+                    .filter(|e| e.path().is_dir())
+                    .map(|e| e.path().join(NR_NAME)),
+            );
+        }
+        for path in candidates {
+            if let Ok(meta) = fs::metadata(&path) {
+                found.push((meta.modified().unwrap_or(std::time::UNIX_EPOCH), path));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.into_iter().map(|(_, p)| p).collect()
 }
 
 /// Windows' own Authenticode check, then the signer's company name.
@@ -670,6 +744,19 @@ mod tests {
     }
 
     #[test]
+    fn nvidia_build_label_is_accepted_under_its_real_name() {
+        let src = tempfile::tempdir().unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let bytes = fake_dll(310, Some("CL 38718415"));
+        let named = write(src.path(), NR_NAME, &bytes);
+        assert!(import(base.path(), root.path(), "g", &named, false, nvidia).is_ok());
+        let renamed = write(src.path(), "copy.dll", &bytes);
+        let error = import(base.path(), root.path(), "g", &renamed, false, nvidia).unwrap_err();
+        assert!(error.to_string().starts_with("NEEDS_FORCE"));
+    }
+
+    #[test]
     fn old_or_unlabelled_files_need_force_override() {
         let src = tempfile::tempdir().unwrap();
         let base = tempfile::tempdir().unwrap();
@@ -728,6 +815,10 @@ mod tests {
         let entry = import(base.path(), root.path(), "g", &a, false, nvidia).unwrap();
         set_enabled(base.path(), root.path(), "g", true, nvidia).unwrap();
         assert!(load_state(base.path()).games["g"].enabled);
+        assert_eq!(
+            fs::read_to_string(root.path().join(ON_MARKER)).unwrap(),
+            "g"
+        );
 
         fs::remove_file(root.path().join(NR_PATH)).unwrap();
         assert_eq!(
@@ -743,6 +834,7 @@ mod tests {
         let backup = remove(base.path(), root.path(), "g").unwrap();
         assert!(backup.is_some());
         assert!(!root.path().join(NR_PATH).exists());
+        assert!(!root.path().join(ON_MARKER).exists());
         assert!(!load_state(base.path()).games["g"].enabled);
     }
 }

@@ -872,8 +872,35 @@ pub fn prepare() -> Result<String, String> {
     let init_result = map.get_i32(c"SuperSampling.FeatureInitResult");
     let rr_capable = map.get_i32(c"SuperSamplingDenoising.Available") == Some(1);
     let rr_available = rr_capable && rr_runtime_present(model.as_deref());
+    // DLSS 5 (neural rendering, NGX feature 18), asked only when the player
+    // switched it on in the launcher. This build only checks whether the
+    // driver offers it; the rendering pass itself is not run yet.
+    let nr_probe = (std::env::var("LARP_DLSS5").as_deref() == Ok("1")).then(|| {
+        (
+            map.get_i32(c"DLSSNR.Available"),
+            map.get_i32(c"DLSSNR.NeedsUpdatedDriver"),
+            map.get_i32(c"DLSSNR.FeatureInitResult"),
+        )
+    });
     // SAFETY: a map from `get_capability`, which the caller destroys.
     unsafe { destroy(caps) };
+    if let Some((available, old_driver, init_result)) = nr_probe {
+        let file = model
+            .as_deref()
+            .is_some_and(|dir| std::path::Path::new(dir).join("nvngx_dlssnr.dll").is_file());
+        let verdict = match (available, old_driver) {
+            (Some(1), _) => "offered by the driver",
+            (_, Some(v)) if v != 0 => "needs a newer NVIDIA driver (616.56 or later)",
+            (None, _) => "unknown to this driver",
+            _ => "not offered on this card",
+        };
+        tracing::info!(
+            available = ?available,
+            init_result = ?init_result,
+            model_file = file,
+            "DLSS 5: {verdict}; the neural rendering pass is not run by this build"
+        );
+    }
     if old_driver.is_some_and(|v| v != 0) {
         return Err("DLSS needs a newer driver".to_owned());
     }

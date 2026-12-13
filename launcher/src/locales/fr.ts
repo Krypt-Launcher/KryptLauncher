@@ -1547,5 +1547,10 @@ export default {
   "The file has no readable version.": "Le fichier n’a pas de version lisible.",
   "This file is not signed by NVIDIA Corporation.": "Ce fichier n’est pas signé par NVIDIA Corporation.",
   "Windows found no valid NVIDIA signature on this file.": "Windows n’a trouvé aucune signature NVIDIA valide sur ce fichier.",
-  "Add your DLSS 5 file first": "Ajoutez d’abord votre fichier DLSS 5"
+  "Add your DLSS 5 file first": "Ajoutez d’abord votre fichier DLSS 5",
+  "Find it in my NVIDIA driver": "Le trouver dans mon pilote NVIDIA",
+  "Applies at the next launch. This test version checks whether your NVIDIA driver accepts DLSS 5 and writes the answer in the Console page; the DLSS 5 image itself comes in the next version. The game keeps DLSS 4.5 meanwhile.": "S’applique au prochain lancement. Cette version de test vérifie si votre pilote NVIDIA accepte DLSS 5 et écrit la réponse dans la page Console ; l’image DLSS 5 elle-même arrive dans la prochaine version. En attendant, le jeu garde DLSS 4.5.",
+  "Your NVIDIA driver has no DLSS 5 file. It comes with recent drivers (616.56 or later) for RTX 50 cards. You can still add a file yourself.": "Votre pilote NVIDIA ne contient pas de fichier DLSS 5. Il est fourni avec les pilotes récents (616.56 ou plus) pour les cartes RTX 50. Vous pouvez quand même ajouter un fichier vous-même.",
+  "DLSS 5 is on for the next launch. The Console page will show whether your driver accepts it.": "DLSS 5 est activé pour le prochain lancement. La page Console indiquera si votre pilote l’accepte.",
+  "The file is not named nvngx_dlssnr.dll.": "Le fichier ne s’appelle pas nvngx_dlssnr.dll."
 } satisfies Record<string, string>
