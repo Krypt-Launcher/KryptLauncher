@@ -310,7 +310,7 @@ async fn install_update(
 
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
-    ("discord", "https://discord.gg/suMdR9XA5"),
+    ("discord", "https://discord.gg/PAzqCp5sev"),
     ("discord-developers", "https://discord.com/developers/applications"),
     ("releases", "https://github.com/morodevx/Krypt/releases"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),

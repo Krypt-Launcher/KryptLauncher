@@ -2,7 +2,7 @@
 
 **Krypt par M&M Dev.**
 
-**[💬 Rejoindre le Discord Krypt](https://discord.gg/suMdR9XA5)**
+**[💬 Rejoindre le Discord Krypt](https://discord.gg/PAzqCp5sev)**
 
 Krypt is a high-performance standalone Windows x64 compatibility layer and launcher for an Xbox Series title. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup.
 
@@ -18,7 +18,7 @@ Krypt is developed by **M&M Dev**. Its runtime is based on VODKA by skuza and on
 
 ## Community & support
 
-- Chat, help and news: [Krypt on Discord](https://discord.gg/suMdR9XA5)
+- Chat, help and news: [Krypt on Discord](https://discord.gg/PAzqCp5sev)
 
 ## Requirements
 

@@ -18,6 +18,6 @@ Au premier démarrage, Krypt fait tout seul :
 
 Rejoins le Discord quand il te le demande, puis clique sur **Jouer**.
 
-Besoin d'aide ? https://discord.gg/suMdR9XA5
+Besoin d'aide ? https://discord.gg/PAzqCp5sev
 
 Version portable (sans installation) : télécharge **krypt-win64.zip**, extrais-le dans un dossier, puis lance **krypt-launcher.exe**.

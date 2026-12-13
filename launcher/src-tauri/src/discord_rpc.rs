@@ -66,7 +66,7 @@ impl Default for DiscordConfig {
             small_image: String::new(),
             small_text: String::new(),
             button1_label: "Rejoindre le Discord".into(),
-            button1_url: "https://discord.gg/suMdR9XA5".into(),
+            button1_url: "https://discord.gg/PAzqCp5sev".into(),
             button2_label: String::new(),
             button2_url: String::new(),
         }
@@ -460,7 +460,7 @@ mod tests {
         assert_eq!(value["state"], "Vice City");
         assert_eq!(value["timestamps"]["start"], 1_700_000_000u64);
         assert_eq!(value["assets"]["large_image"], "krypt");
-        assert_eq!(value["buttons"][0]["url"], "https://discord.gg/suMdR9XA5");
+        assert_eq!(value["buttons"][0]["url"], "https://discord.gg/PAzqCp5sev");
         assert!(value["assets"].get("small_image").is_none());
     }
 
