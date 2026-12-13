@@ -52,7 +52,7 @@ impl Default for DiscordConfig {
         Self {
             enabled: false,
             application_id: String::new(),
-            details: "En jeu".into(),
+            details: "Joue à GTA VI".into(),
             state: "Vice City".into(),
             show_in_launcher: true,
             launcher_details: "Dans le launcher".into(),
@@ -447,7 +447,7 @@ mod tests {
     #[test]
     fn playing_activity_has_lines_timer_assets_and_buttons() {
         let value = activity(&enabled(), Mode::Playing, Some(1_700_000_000)).unwrap();
-        assert_eq!(value["details"], "En jeu");
+        assert_eq!(value["details"], "Joue à GTA VI");
         assert_eq!(value["state"], "Vice City");
         assert_eq!(value["timestamps"]["start"], 1_700_000_000u64);
         assert_eq!(value["assets"]["large_image"], "krypt");

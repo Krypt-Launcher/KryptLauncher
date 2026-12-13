@@ -147,7 +147,7 @@ export function renderDiscordPane(): string {
       </section>
       <section class="card" aria-label="${tx('Texts')}">
         <div class="card-head"><span class="section-title">${tx('Texts')}</span></div>
-        ${field('details', 'In game: first line', 'Shown while the game runs.', 'En jeu')}
+        ${field('details', 'In game: first line', 'Shown while the game runs.', 'Joue à GTA VI')}
         ${field('state', 'In game: second line', 'Shown under the first line.', 'Vice City')}
         ${toggle('showInLauncher', 'Show while in the launcher', 'Also show a status when the launcher is open but the game is not running.')}
         ${field('launcherDetails', 'Launcher text', 'Shown while you are in the launcher.', 'Dans le launcher')}
