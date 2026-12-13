@@ -3,6 +3,7 @@ import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
+import { loadStats, renderStatsPane } from './stats'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
@@ -105,12 +106,15 @@ const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="t
 
 const GAMEPAD_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 4.5h6.8a3.1 3.1 0 0 1 3 2.4l.6 3a1.8 1.8 0 0 1-3.1 1.6L10.6 10H5.4l-1.3 1.5A1.8 1.8 0 0 1 1 9.9l.6-3a3.1 3.1 0 0 1 3-2.4Z"/><path d="M5.2 6.4v2M4.2 7.4h2"/><circle cx="10.6" cy="6.9" r=".5" fill="currentColor"/><circle cx="11.8" cy="8" r=".5" fill="currentColor"/></svg>`
 
+const STATS_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>'
 const TROPHY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h7v3.2a3.5 3.5 0 0 1-7 0V2.5Z"/><path d="M4.5 3.5H2.6v1a2.2 2.2 0 0 0 2.1 2.2M11.5 3.5h1.9v1a2.2 2.2 0 0 1-2.1 2.2"/><path d="M8 9.2v2.3M5.5 13.5h5l-.6-2H6.1l-.6 2Z"/></svg>`
 
 const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Play', label: 'Play', icon: icons.play, group: 'Game' },
   { id: 'Settings', label: 'Settings', icon: icons.settings, group: 'Game' },
   { id: 'Mods', label: 'Mods', icon: icons.mods, group: 'Game' },
+  { id: 'Stats', label: 'Statistics', icon: STATS_ICON, group: 'Game' },
   { id: 'Trophies', label: 'Trophies', icon: TROPHY_ICON, group: 'Game' },
   { id: 'Cheats', label: 'Cheat codes', icon: GAMEPAD_ICON, group: 'Game' },
   { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
@@ -120,6 +124,38 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes, group: 'System' },
   { id: 'Console', label: 'Console', icon: icons.console, group: 'System' },
 ]
+
+/**
+ * The side menu: seven entries. Pages that belong together share one entry
+ * and switch with a small bar at the top of the page; every page is kept.
+ */
+const NAV: { label: string; icon: string; tabs: Tab[] }[] = [
+  { label: 'Play', icon: icons.play, tabs: ['Play'] },
+  { label: 'Statistics', icon: STATS_ICON, tabs: ['Stats'] },
+  { label: 'Trophies', icon: TROPHY_ICON, tabs: ['Trophies'] },
+  { label: 'Cheat codes', icon: GAMEPAD_ICON, tabs: ['Cheats'] },
+  { label: 'Settings', icon: icons.settings, tabs: ['Settings', 'Mods'] },
+  { label: 'Graphics', icon: icons.palette, tabs: ['Reshade', 'Dlss'] },
+  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Discord', 'Console'] },
+]
+
+function navOf(id: Tab) {
+  return NAV.find(item => item.tabs.includes(id)) ?? NAV[0]
+}
+
+/** Remembers the last page opened inside each menu entry. */
+const lastInNav = new Map<string, Tab>()
+
+function subNav(): string {
+  const item = navOf(tab)
+  if (item.tabs.length < 2) return ''
+  return `<div class="sub-nav" role="tablist" aria-label="${tx(item.label)}">${item.tabs
+    .map(id => {
+      const label = TABS.find(x => x.id === id)?.label ?? id
+      return `<button type="button" class="sub-nav-item" role="tab" data-tab="${id}" aria-selected="${id === tab}">${tx(label)}</button>`
+    })
+    .join('')}</div>`
+}
 
 const TITLE_CASE: Values = {
   default: 'Auto',
@@ -781,6 +817,8 @@ function getTopbarSubtitle(): string {
     }
     case 'Trophies':
       return t('Your progress, console style.')
+    case 'Stats':
+      return t('Your play time, measured by Krypt.')
     case 'Cheats':
       return t('Codes to enter in game with the D-pad.')
     case 'Reshade':
@@ -844,7 +882,7 @@ function updatePaletteTrigger(): void {
 
 function updateChrome(): void {
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.rail-nav [role="tab"][data-tab]')) {
-    const selected = btn.dataset.tab === tab
+    const selected = (btn.dataset.nav ?? btn.dataset.tab ?? '').split(' ').includes(tab)
     btn.setAttribute('aria-selected', String(selected))
     btn.tabIndex = selected ? 0 : -1
   }
@@ -3226,7 +3264,7 @@ function renderPane(): void {
   if (!canvas || !pane) return
 
   canvas.classList.toggle('is-console', tab === 'Console')
-  pane.setAttribute('aria-labelledby', 'tab-' + tab)
+  pane.setAttribute('aria-labelledby', 'tab-' + navOf(tab).tabs[0])
 
   switch (tab) {
     case 'Play':
@@ -3250,6 +3288,9 @@ function renderPane(): void {
     case 'Trophies':
       replaceContent(pane, renderTrophiesPane())
       break
+    case 'Stats':
+      replaceContent(pane, renderStatsPane())
+      break
     case 'Cheats':
       replaceContent(pane, renderCheatsPane())
       break
@@ -3268,6 +3309,8 @@ function renderPane(): void {
       wireConsoleScroll()
       break
   }
+  const sub = subNav()
+  if (sub) pane.insertAdjacentHTML('afterbegin', sub)
 
   updateChrome()
 }
@@ -4083,7 +4126,10 @@ function flashCopied(button: HTMLButtonElement, ms: number): void {
   copyFeedback.set(button, { html, timer })
 }
 
-function selectTab(next: Tab, focus = false): void {
+function selectTab(next: Tab, focus = false, fromMenu = false): void {
+  // A menu entry opens the page last used inside it.
+  if (fromMenu) next = lastInNav.get(navOf(next).label) ?? next
+  lastInNav.set(navOf(next).label, next)
   if (tab !== next) {
     tab = next
     if (tab === 'Mods') mods = undefined
@@ -4099,8 +4145,9 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
     if (tab === 'Trophies') void loadRules().then(() => loadTrophies(() => tab === 'Trophies' && renderPane()))
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
+    if (tab === 'Stats') void loadStats(() => tab === 'Stats' && renderPane())
   }
-  if (focus) el('tab-' + next)?.focus()
+  if (focus) el('tab-' + navOf(next).tabs[0])?.focus()
 }
 
 /* ============================================================================
@@ -4665,7 +4712,7 @@ function wireEvents(): void {
         else el('category-' + settingsTab)?.focus()
       } else if (button.dataset.tab) {
         capturingBind = null
-        selectTab(button.dataset.tab as Tab, button.getAttribute('role') !== 'tab')
+        selectTab(button.dataset.tab as Tab, button.getAttribute('role') !== 'tab', !!button.dataset.nav)
       } else if (button.dataset.settingsTab) {
         capturingBind = null
         settingsTab = button.dataset.settingsTab as SettingsTab
@@ -5089,16 +5136,15 @@ function mountShell(): void {
             <span class="wordmark-by" data-tauri-drag-region>${tx('by M&M Dev')}</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
-            ${TABS.map(
-              (item, index) => `${index === 0 || TABS[index - 1].group !== item.group ? `<span class="nav-group" role="presentation">${tx(item.group)}</span>` : ''}
-              <button type="button" class="nav-item" id="tab-${item.id}" role="tab"
-                data-tab="${item.id}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${item.id === tab}">
+            ${NAV.map(
+              item => `<button type="button" class="nav-item" id="tab-${item.tabs[0]}" role="tab"
+                data-tab="${item.tabs[0]}" data-nav="${item.tabs.join(' ')}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${item.tabs.includes(tab)}">
                 ${item.icon}
                 <span class="nav-label">${tx(item.label)}</span>
                 <span class="nav-meta">
-                  ${item.id === 'Runtimes' ? '<span class="nav-pill" id="nav-badge-runtimes" hidden>0</span>' : ''}
-                  ${item.id === 'Setup' ? '<span class="nav-pill" id="nav-badge-setup" hidden>0</span>' : ''}
-                  ${item.id === 'Console' ? '<span class="dot live" id="nav-dot-console" hidden></span>' : ''}
+                  ${item.tabs.includes('Runtimes') ? '<span class="nav-pill" id="nav-badge-runtimes" hidden>0</span>' : ''}
+                  ${item.tabs.includes('Setup') ? '<span class="nav-pill" id="nav-badge-setup" hidden>0</span>' : ''}
+                  ${item.tabs.includes('Console') ? '<span class="dot live" id="nav-dot-console" hidden></span>' : ''}
                 </span>
               </button>`,
             ).join('')}

@@ -1085,5 +1085,7 @@ export default {
   "Cheat codes": "Trucos",
   "Codes to enter in game with the D-pad.": "Códigos para introducir en el juego con la cruceta.",
   "Trophies": "Trofeos",
-  "Your progress, console style.": "Tu progreso, al estilo consola."
+  "Your progress, console style.": "Tu progreso, al estilo consola.",
+  "Statistics": "Estadísticas",
+  "Your play time, measured by Krypt.": "Tu tiempo de juego, medido por Krypt."
 } satisfies Record<string, string>

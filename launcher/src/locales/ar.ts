@@ -1085,5 +1085,7 @@ export default {
   "Cheat codes": "رموز الغش",
   "Codes to enter in game with the D-pad.": "رموز تُدخل في اللعبة بأزرار الاتجاه.",
   "Trophies": "الجوائز",
-  "Your progress, console style.": "تقدمك بأسلوب منصات الألعاب."
+  "Your progress, console style.": "تقدمك بأسلوب منصات الألعاب.",
+  "Statistics": "الإحصائيات",
+  "Your play time, measured by Krypt.": "وقت لعبك، كما يقيسه Krypt."
 } satisfies Record<string, string>

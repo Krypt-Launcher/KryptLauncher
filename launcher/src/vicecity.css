@@ -878,3 +878,91 @@ html[dir="rtl"] .vc-hero-art {
 .discord-preview-text strong { font-size: 1rem; }
 .discord-preview-time { opacity: .6; font-size: .82rem; }
 .discord-preview.is-off { opacity: .45; }
+
+/* ==========================================================================
+ * Calmer look (0.9): fewer effects, the sunset gradient only on the logo
+ * and the Play button. Plain sentence-case titles, solid accent elsewhere.
+ * ========================================================================== */
+:root[data-theme="ember"] .page-head::after { display: none; }
+:root[data-theme="ember"] .page-title {
+  font-style: normal;
+  font-stretch: normal;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 750;
+  font-size: 24px;
+}
+.section-title, :root[data-theme="ember"] .section-title {
+  font-style: normal;
+  font-stretch: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--fg);
+}
+:root[data-theme="ember"] .nav-item[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+}
+:root[data-theme="ember"] .nav-item[aria-selected="true"]::before { background: var(--vc-pink); box-shadow: none; }
+:root[data-theme="ember"] .nav-item[aria-selected="true"] > svg { filter: none; }
+:root[data-theme="ember"] .rail-nav { background: transparent; border: 0; padding: 4px 0; }
+:root[data-theme="ember"] .nav-item { height: 40px; font-size: 14px; }
+.wordmark-by {
+  background: none;
+  color: var(--fg-muted);
+  padding: 0;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+}
+.rail-link {
+  --link-bg: transparent;
+  --link-hi: rgba(255, 255, 255, 0.06);
+  min-height: 40px;
+  color: var(--fg-muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rail-link:hover { color: var(--fg); }
+.rail-link-text small { display: none; }
+.trophy-progress span { background: var(--vc-pink); }
+.trophy-ring-value, .trophy-stat-value { font-style: normal; }
+.badge-experimental { box-shadow: none; }
+:root[data-theme="ember"] .trophy-hero, .vc-hero { box-shadow: none; }
+
+/* Pages that share a menu entry */
+.sub-nav { display: flex; gap: 4px; margin: 0 0 14px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); width: max-content; max-width: 100%; overflow-x: auto; }
+.sub-nav-item { border: 0; background: none; color: var(--fg-muted); font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.sub-nav-item:hover { color: var(--fg); }
+.sub-nav-item[aria-selected="true"] { background: rgba(255, 255, 255, 0.1); color: var(--fg); }
+.sub-nav-item:focus-visible { outline: 2px solid var(--vc-pink); outline-offset: 1px; }
+
+/* Statistics page */
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat-tile { display: grid; gap: 4px; padding: 16px 18px; border-radius: 12px; background: var(--vc-glass-hi, var(--raise)); border: 1px solid var(--vc-edge, var(--line)); }
+.stat-value { font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.stat-label, .stats-aside { font-size: .85rem; color: var(--fg-muted); }
+.stats-days .card-head, .stats-trophies .card-head { display: flex; justify-content: space-between; align-items: center; }
+.day-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 8px; height: 150px; padding: 8px 16px 14px; }
+.day-bar { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; }
+.day-bar-track { position: relative; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.day-bar-track span { position: absolute; inset-inline: 0; bottom: 0; border-radius: 6px; background: var(--vc-pink); }
+.day-bar-label { text-align: center; font-size: .75rem; color: var(--fg-muted); text-transform: capitalize; }
+.stats-trophy-row { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 6px 16px 4px; }
+.stats-trophy-row .trophy-progress { margin: 0; }
+.stats-trophies .setting-desc { padding: 0 16px 12px; margin: 0; }
+.stats-sessions { list-style: none; margin: 0; padding: 4px 16px 10px; }
+.stats-sessions li { display: grid; grid-template-columns: 1fr auto 110px; gap: 16px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: .92rem; }
+.stats-sessions li:last-child { border-bottom: 0; }
+.stats-sessions li > span:first-child { display: inline-block; }
+.stats-sessions li > span:first-child::first-letter { text-transform: uppercase; }
+.stats-duration { text-align: end; font-variant-numeric: tabular-nums; font-weight: 600; }
+.stats-note { opacity: .6; font-size: .8rem; }
+/* Play page, calmer */
+.discord-banner, :root[data-theme="ember"] .discord-banner { background: var(--vc-glass-hi, var(--raise)); border: 1px solid var(--vc-edge, var(--line)); box-shadow: none; }
+.discord-banner-icon { background: rgba(255, 255, 255, 0.06); color: var(--fg); }
+.discord-banner-text strong { font-style: normal; font-stretch: normal; text-transform: none; letter-spacing: 0; font-weight: 650; font-size: 15px; }
+.discord-banner-btn { background: transparent; color: var(--fg); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: none; }
+.vc-stat-label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12.5px; }
+.vc-stat-value { font-family: inherit; font-weight: 650; }
+.sub-nav, .canvas.is-console #pane > .sub-nav { flex: none; align-self: flex-start; }

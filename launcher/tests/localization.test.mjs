@@ -315,7 +315,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     setupChecks: [{ fix: true }], isBulkSetupFix: () => true,
     config: { paths: { gameDir: 'F:/old', larpExe: 'F:/krypt.exe' } },
     pathFields: [{ key: 'gameDir', label: 'Game Folder' }], updateInstalling: false, updateRevision: 0,
-    tab: 'Play', handleTrophyDebugKey: () => false, capturingBind: {}, runtimeBusy: false, runtimeRequest: 0, renderPane() {},
+    tab: 'Play', lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, handleTrophyDebugKey: () => false, capturingBind: {}, runtimeBusy: false, runtimeRequest: 0, renderPane() {},
     maybeAutoInstallRuntimes() {},
     el(id) {
       if (id === 'notice') return host

@@ -1330,5 +1330,7 @@ export default {
   "Cheat codes": "作弊碼",
   "Codes to enter in game with the D-pad.": "在遊戲中用方向鍵輸入的代碼。",
   "Trophies": "獎盃",
-  "Your progress, console style.": "主機風格的進度。"
+  "Your progress, console style.": "主機風格的進度。",
+  "Statistics": "統計",
+  "Your play time, measured by Krypt.": "由 Krypt 記錄的遊戲時間。"
 } satisfies Record<string, string>

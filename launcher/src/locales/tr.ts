@@ -1085,5 +1085,7 @@ export default {
   "Cheat codes": "Hile kodları",
   "Codes to enter in game with the D-pad.": "Oyunda yön tuşlarıyla girilecek kodlar.",
   "Trophies": "Kupalar",
-  "Your progress, console style.": "İlerlemen, konsol tarzında."
+  "Your progress, console style.": "İlerlemen, konsol tarzında.",
+  "Statistics": "İstatistikler",
+  "Your play time, measured by Krypt.": "Krypt tarafından ölçülen oyun süren."
 } satisfies Record<string, string>

@@ -1697,5 +1697,18 @@ export default {
   "What your friends see": "Ce que voient tes amis",
   "elapsed time": "temps écoulé",
   "In the launcher: “{0}”. Other people also see a “{1}” button.": "Dans le launcher : « {0} ». Les autres voient aussi un bouton « {1} ».",
-  "Discord did not answer: {0}": "Discord n’a pas répondu : {0}"
+  "Discord did not answer: {0}": "Discord n’a pas répondu : {0}",
+  "Your play time, measured by Krypt.": "Ton temps de jeu, mesuré par Krypt.",
+  "no play": "pas de jeu",
+  "Last 14 days": "14 derniers jours",
+  "This week: {0}": "Cette semaine : {0}",
+  "See all": "Tout voir",
+  "Latest: {0}": "Dernier : {0}",
+  "No session yet. Start the game from Krypt and your play time shows up here.": "Aucune session pour l’instant. Lance le jeu depuis Krypt et ton temps de jeu apparaîtra ici.",
+  "Total play time": "Temps de jeu total",
+  "Sessions": "Sessions",
+  "Average session": "Session moyenne",
+  "Longest session": "Plus longue session",
+  "Recent sessions": "Sessions récentes",
+  "Only sessions started from Krypt are counted. Everything stays on this PC.": "Seules les sessions lancées depuis Krypt sont comptées. Tout reste sur ce PC."
 } satisfies Record<string, string>

@@ -1345,5 +1345,7 @@ export default {
   "Cheat codes": "Чит-коды",
   "Codes to enter in game with the D-pad.": "Коды для ввода в игре крестовиной.",
   "Trophies": "Трофеи",
-  "Your progress, console style.": "Ваш прогресс в стиле консоли."
+  "Your progress, console style.": "Ваш прогресс в стиле консоли.",
+  "Statistics": "Статистика",
+  "Your play time, measured by Krypt.": "Ваше игровое время по данным Krypt."
 } satisfies Record<string, string>

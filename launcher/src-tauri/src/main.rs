@@ -14,6 +14,7 @@ mod reshade;
 mod runtimes;
 mod save_import;
 mod settings;
+mod stats;
 mod trophies;
 mod updater;
 
@@ -420,6 +421,12 @@ fn open_mods_folder(config: Config, kind: String) -> Reply<()> {
         let dir = mods::open_target(&config, &kind)?;
         open_directory(&dir)
     })())
+}
+
+/// Play sessions measured by Krypt, for the Statistics page.
+#[tauri::command]
+fn stats_view(state: State<'_, Launcher>) -> stats::Stats {
+    stats::load(&state.base)
 }
 
 #[tauri::command]
@@ -915,6 +922,10 @@ fn main() {
                     Box::new(move |ids, list| trophies::notify::unlocked(&handle, &notify_base, ids, list)),
                 );
             }
+            {
+                let playing_runner = runner.clone();
+                stats::start(base.clone(), move || playing_runner.playing());
+            }
             trophies::notify::register_app_id();
             app.manage(Launcher {
                 base,
@@ -986,6 +997,7 @@ fn main() {
             pc_fix,
             find_saves,
             import_saves,
+            stats_view,
             discord_load,
             discord_save,
             discord_update,

@@ -1301,5 +1301,7 @@ export default {
   "Cheat codes": "치트 코드",
   "Codes to enter in game with the D-pad.": "게임에서 방향 패드로 입력하는 코드.",
   "Trophies": "트로피",
-  "Your progress, console style.": "콘솔 스타일의 진행 상황."
+  "Your progress, console style.": "콘솔 스타일의 진행 상황.",
+  "Statistics": "통계",
+  "Your play time, measured by Krypt.": "Krypt가 측정한 플레이 시간."
 } satisfies Record<string, string>
