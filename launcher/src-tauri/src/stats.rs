@@ -100,9 +100,11 @@ pub fn start(base: PathBuf, playing: impl Fn() -> bool + Send + 'static) {
                     continue;
                 };
                 if played >= MIN_SECONDS {
-                    let mut stats = load(&base);
+                    // The profile can't change while the game runs.
+                    let dir = crate::profiles::root(&base);
+                    let mut stats = load(&dir);
                     record(&mut stats, start, played);
-                    if let Err(error) = save(&base, &stats) {
+                    if let Err(error) = save(&dir, &stats) {
                         crate::dlss::log(&base, &format!("Play statistics: {error:#}"));
                     }
                 }

@@ -116,9 +116,13 @@ impl Title {
     }
 
     /// Where game saves live: next to persistent local storage, under the
-    /// data directory, never the cache.
+    /// data directory, never the cache. The Krypt launcher gives each extra
+    /// player profile its own folder in `LARP_SAVES_DIR`.
     pub fn saves(&self) -> PathBuf {
-        self.storage.with_file_name("saves")
+        match std::env::var_os("LARP_SAVES_DIR") {
+            Some(dir) if !dir.is_empty() => PathBuf::from(dir),
+            _ => self.storage.with_file_name("saves"),
+        }
     }
 
     /// The layer's settings file for the title (`crate::settings`): beside

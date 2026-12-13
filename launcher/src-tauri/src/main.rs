@@ -14,6 +14,7 @@ mod reshade;
 mod runtimes;
 mod save_import;
 mod settings;
+mod profiles;
 mod stats;
 mod trophies;
 mod updater;
@@ -426,7 +427,62 @@ fn open_mods_folder(config: Config, kind: String) -> Reply<()> {
 /// Play sessions measured by Krypt, for the Statistics page.
 #[tauri::command]
 fn stats_view(state: State<'_, Launcher>) -> stats::Stats {
-    stats::load(&state.base)
+    stats::load(&profiles::root(&state.base))
+}
+
+#[tauri::command]
+fn profiles_list(state: State<'_, Launcher>) -> profiles::Profiles {
+    profiles::load(&state.base)
+}
+
+#[tauri::command]
+fn profiles_create(state: State<'_, Launcher>, name: String) -> Reply<profiles::Profiles> {
+    reply(profiles::create(&state.base, &name))
+}
+
+#[tauri::command]
+fn profiles_rename(state: State<'_, Launcher>, id: String, name: String) -> Reply<profiles::Profiles> {
+    reply(profiles::rename(&state.base, &id, &name))
+}
+
+/// The game's data folder for this title, where profile saves live.
+fn title_dir(state: &Launcher) -> Option<PathBuf> {
+    let config = Config::load(&state.base).ok()?;
+    config::data_dir(&config.paths.data_dir).ok().map(|d| d.join(save_import::TITLE))
+}
+
+/// Switches player. Refused while the game runs; the new profile starts
+/// reading game events from now, so it never inherits another player's.
+#[tauri::command]
+fn profiles_switch(state: State<'_, Launcher>, id: String) -> Reply<profiles::Profiles> {
+    if state.runner.playing() {
+        return reply(Err(anyhow::anyhow!("Close the game before changing player.")));
+    }
+    let result = profiles::switch(&state.base, &id).and_then(|p| {
+        let root = profiles::root(&state.base);
+        let runtime = state.tracker.lock().unwrap_or_else(|e| e.into_inner()).root.clone();
+        if let Some(runtime) = runtime {
+            let events = runtime.join(trophies::tracker::EVENTS_FILE);
+            let size = fs::metadata(&events).map(|m| m.len()).unwrap_or(0);
+            trophies::change(&root, |progress, _| {
+                progress.events_offset = size;
+                Ok(())
+            })?;
+            let rules = trophies::rules::load(&root, trophies::GAME);
+            trophies::rules::write_watch_file(&runtime, &rules)?;
+        }
+        Ok(p)
+    });
+    reply(result)
+}
+
+#[tauri::command]
+fn profiles_delete(state: State<'_, Launcher>, id: String) -> Reply<profiles::Profiles> {
+    if state.runner.playing() {
+        return reply(Err(anyhow::anyhow!("Close the game before deleting a profile.")));
+    }
+    let title = title_dir(&state);
+    reply(profiles::delete(&state.base, title.as_deref(), &id))
 }
 
 #[tauri::command]
@@ -654,17 +710,17 @@ fn trophies_tracker(state: State<'_, Launcher>) -> TrackerView {
 
 #[tauri::command]
 fn trophies_rules(state: State<'_, Launcher>) -> Vec<trophies::rules::Rule> {
-    trophies::rules::load(&state.base, trophies::GAME)
+    trophies::rules::load(&profiles::root(&profiles::root(&state.base)), trophies::GAME)
 }
 
 /// Adds a trigger rule, and refreshes the memory rules file the launch reads.
 #[tauri::command]
 fn trophies_add_rule(state: State<'_, Launcher>, config: Config, rule: trophies::rules::Rule) -> Reply<Vec<trophies::rules::Rule>> {
     reply((|| {
-        let list = trophies::db::load(&state.base, trophies::GAME);
+        let list = trophies::db::load(&profiles::root(&profiles::root(&state.base)), trophies::GAME);
         let build = dlss5::game_key(&config.paths.game_dir);
         let rule = trophies::rules::prepare(rule, &list, &build)?;
-        let rules = trophies::rules::add(&state.base, trophies::GAME, rule)?;
+        let rules = trophies::rules::add(&profiles::root(&profiles::root(&state.base)), trophies::GAME, rule)?;
         if let Ok(root) = process::runtime_dir(&config.paths.larp_exe) {
             trophies::rules::write_watch_file(&root, &rules)?;
         }
@@ -675,7 +731,7 @@ fn trophies_add_rule(state: State<'_, Launcher>, config: Config, rule: trophies:
 #[tauri::command]
 fn trophies_remove_rule(state: State<'_, Launcher>, config: Config, id: String) -> Reply<Vec<trophies::rules::Rule>> {
     reply((|| {
-        let rules = trophies::rules::remove(&state.base, trophies::GAME, &id)?;
+        let rules = trophies::rules::remove(&profiles::root(&profiles::root(&state.base)), trophies::GAME, &id)?;
         if let Ok(root) = process::runtime_dir(&config.paths.larp_exe) {
             trophies::rules::write_watch_file(&root, &rules)?;
         }
@@ -686,7 +742,7 @@ fn trophies_remove_rule(state: State<'_, Launcher>, config: Config, id: String) 
 /// Reveals one more hint level (Trophy Hunter mode), up to 3.
 #[tauri::command]
 async fn trophies_reveal_hint(state: State<'_, Launcher>, id: String) -> Reply<u8> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || {
         trophies::change(&base, |p, list| {
             anyhow::ensure!(list.get(&id).is_some(), "Unknown trophy");
@@ -701,55 +757,55 @@ async fn trophies_reveal_hint(state: State<'_, Launcher>, id: String) -> Reply<u
 
 #[tauri::command]
 async fn trophies_view(state: State<'_, Launcher>) -> Reply<trophies::View> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     async_runtime::spawn_blocking(move || trophies::view(&base)).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn trophies_settings(state: State<'_, Launcher>, settings: trophies::store::Settings) -> Reply<()> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::set_settings(&base, settings)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_debug_unlock(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<Vec<String>> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::debug_unlock(&base, &ids)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_reset(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<usize> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::reset(&base, &ids)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_export(state: State<'_, Launcher>, path: PathBuf) -> Reply<()> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::export(&base, &path)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_import(state: State<'_, Launcher>, path: PathBuf) -> Reply<usize> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::import(&base, &path)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_restore(state: State<'_, Launcher>, id: String) -> Reply<()> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::restore(&base, &id).map(|_| ())).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
 #[tauri::command]
 async fn trophies_install_list(state: State<'_, Launcher>, path: PathBuf) -> Reply<String> {
-    let base = state.base.clone();
+    let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::install_list(&base, &path)).await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
@@ -909,6 +965,7 @@ fn main() {
             let webview_data = base.join("webview");
             fs::create_dir_all(&webview_data)?;
             let glass = hardware::windows_11();
+            profiles::set_base(&base);
             let runner = process::Runner::default();
             let tracker = trophies::tracker::Handle::default();
             {
@@ -998,6 +1055,11 @@ fn main() {
             find_saves,
             import_saves,
             stats_view,
+            profiles_list,
+            profiles_create,
+            profiles_rename,
+            profiles_switch,
+            profiles_delete,
             discord_load,
             discord_save,
             discord_update,

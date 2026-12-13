@@ -217,7 +217,9 @@ pub fn start(
                     s.state.events_file = Some(path.clone());
                 }
                 let exists = path.is_file();
-                let result = super::change(&base, |progress, list| {
+                // The active player profile's progress (read each tick: cheap).
+                let profile_base = crate::profiles::root(&base);
+                let result = super::change(&profile_base, |progress, list| {
                     if flush_play {
                         progress.playtime += unsaved_play;
                     }
@@ -229,12 +231,12 @@ pub fn start(
                     let mut new = apply(progress, list, &mut events);
                     progress.events_offset = offset;
                     // Trigger rules (event, file, memory results).
-                    let mut rules = super::rules::load(&base, GAME);
+                    let mut rules = super::rules::load(&profile_base, GAME);
                     if !rules.is_empty() {
                         let (fired, log) =
                             super::rules::evaluate(&mut rules, progress, list, &events);
                         if !log.is_empty() {
-                            super::rules::save(&base, GAME, &rules)?;
+                            super::rules::save(&profile_base, GAME, &rules)?;
                             events.extend(log);
                         }
                         new.extend(fired);
@@ -262,10 +264,10 @@ pub fn start(
                         drop(s);
                         if !new.is_empty() {
                             crate::dlss::log(
-                                &base,
+                                &profile_base,
                                 &format!("Trophies: unlocked {}", new.join(", ")),
                             );
-                            let list = super::db::load(&base, GAME);
+                            let list = super::db::load(&profile_base, GAME);
                             notify(&new, &list);
                         }
                     }

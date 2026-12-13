@@ -302,6 +302,8 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_DLSS5",
     "LARP_TROPHY_EVENTS",
     "LARP_TROPHY_WATCH",
+    "LARP_SAVES_DIR",
+    "LARP_GAMERTAG",
     "LARP_FSR_PATH",
     "LARP_XESS_PATH",
     "LARP_STREAMLINE_DIR",
@@ -421,7 +423,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
             .context("Key bindings file (Settings -> Keybinds)")?;
     }
     let data = config::data_dir(&paths.data_dir)?;
-    child.env("LARP_DATA_DIR", data);
+    child.env("LARP_DATA_DIR", &data);
     let dlss_dir = resolve_runtime_dir(root, &paths.game_dir, "dlss", "nvngx_dlss.dll")
         .unwrap_or_else(|| root.join("dlss"));
     let fsr_dir = resolve_runtime_dir(
@@ -448,6 +450,13 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     // Memory trigger rules, only those made on this build of the game.
     if let Some(watch) = crate::trophies::rules::watch_env(root, &crate::dlss5::game_key(&paths.game_dir)) {
         child.env("LARP_TROPHY_WATCH", watch);
+    }
+    // Player profile: its name in game and, past the first profile, its own saves.
+    if let Some(profile) = crate::profiles::active() {
+        child.env("LARP_GAMERTAG", &profile.name);
+        if let Some(saves) = crate::profiles::saves_dir(&data.join(crate::save_import::TITLE), &profile.id) {
+            child.env("LARP_SAVES_DIR", saves);
+        }
     }
     // DLSS 5: only when the player switched it on for this build of the game.
     if crate::dlss5::wanted_at_launch(root, &paths.game_dir) {

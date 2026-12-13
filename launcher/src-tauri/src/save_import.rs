@@ -245,7 +245,8 @@ pub(crate) fn import_saves(source: &Path, data_dir: &Path) -> Result<String> {
         source.display()
     );
     let from = fs::canonicalize(saves)?;
-    let title = crate::config::data_dir(data_dir)?.join(TITLE);
+    // The active player profile's saves (the usual folder for the first one).
+    let title = crate::profiles::title_saves_parent(&crate::config::data_dir(data_dir)?.join(TITLE));
     let to = title.join("saves");
 
     // Check the nearest existing ancestor before creating a directory that
