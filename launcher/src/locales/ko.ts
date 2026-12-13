@@ -1288,5 +1288,7 @@ export default {
   "Dashboard": "대시보드",
   "News": "새 소식",
   "Quick access": "빠른 실행",
-  "All release notes": "전체 릴리스 노트"
+  "All release notes": "전체 릴리스 노트",
+  "NVIDIA DLSS": "NVIDIA DLSS",
+  "Versions, compatibility and backups.": "버전, 호환성 및 백업."
 } satisfies Record<string, string>

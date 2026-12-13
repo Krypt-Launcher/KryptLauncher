@@ -1072,5 +1072,7 @@ export default {
   "Dashboard": "لوحة التحكم",
   "News": "الجديد",
   "Quick access": "وصول سريع",
-  "All release notes": "كل ملاحظات الإصدار"
+  "All release notes": "كل ملاحظات الإصدار",
+  "NVIDIA DLSS": "NVIDIA DLSS",
+  "Versions, compatibility and backups.": "الإصدارات والتوافق والنسخ الاحتياطية."
 } satisfies Record<string, string>

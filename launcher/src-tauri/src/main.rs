@@ -4,6 +4,7 @@ mod bindings;
 mod config;
 mod cpu;
 mod discord_rpc;
+mod dlss;
 mod hardware;
 mod mods;
 mod pcsetup;
@@ -446,6 +447,42 @@ async fn discord_test(state: State<'_, Launcher>, config: discord_rpc::DiscordCo
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
+#[tauri::command]
+async fn dlss_status(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<dlss::Status> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        let root = process::runtime_dir(&larp_exe)?;
+        Ok(dlss::status(&base, &root))
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+/// Saves the current DLSS files. The UI calls this before every DLSS update.
+#[tauri::command]
+async fn dlss_backup(state: State<'_, Launcher>, larp_exe: PathBuf, reason: String) -> Reply<Option<dlss::Backup>> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        let root = process::runtime_dir(&larp_exe)?;
+        dlss::backup(&base, &root, &reason)
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn dlss_restore(state: State<'_, Launcher>, larp_exe: PathBuf, id: String) -> Reply<dlss::Backup> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&larp_exe)?;
+            dlss::restore(&state.base, &root, &id)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 fn open_directory(path: &Path) -> Result<()> {
     let explorer = std::env::var_os("WINDIR")
         .map(PathBuf::from)
@@ -605,6 +642,9 @@ fn main() {
             discord_save,
             discord_update,
             discord_test,
+            dlss_status,
+            dlss_backup,
+            dlss_restore,
         ])
         .run(tauri::generate_context!())
         .expect("LARP Launcher failed to start");

@@ -1273,5 +1273,7 @@ export default {
   "Dashboard": "仪表板",
   "News": "最新动态",
   "Quick access": "快捷入口",
-  "All release notes": "全部更新说明"
+  "All release notes": "全部更新说明",
+  "NVIDIA DLSS": "NVIDIA DLSS",
+  "Versions, compatibility and backups.": "版本、兼容性和备份。"
 } satisfies Record<string, string>

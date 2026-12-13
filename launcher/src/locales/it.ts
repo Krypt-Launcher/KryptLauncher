@@ -1072,5 +1072,7 @@ export default {
   "Dashboard": "Pannello",
   "News": "Novità",
   "Quick access": "Accesso rapido",
-  "All release notes": "Tutte le note di rilascio"
+  "All release notes": "Tutte le note di rilascio",
+  "NVIDIA DLSS": "NVIDIA DLSS",
+  "Versions, compatibility and backups.": "Versioni, compatibilità e backup."
 } satisfies Record<string, string>

@@ -1072,5 +1072,7 @@ export default {
   "Dashboard": "Pano",
   "News": "Yenilikler",
   "Quick access": "Hızlı erişim",
-  "All release notes": "Tüm sürüm notları"
+  "All release notes": "Tüm sürüm notları",
+  "NVIDIA DLSS": "NVIDIA DLSS",
+  "Versions, compatibility and backups.": "Sürümler, uyumluluk ve yedekler."
 } satisfies Record<string, string>

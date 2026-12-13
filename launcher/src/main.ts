@@ -1,6 +1,7 @@
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
+import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
@@ -104,6 +105,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'Settings', label: 'Settings', icon: icons.settings },
   { id: 'Mods', label: 'Mods', icon: icons.mods },
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes },
+  { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark },
   { id: 'Discord', label: 'Discord', icon: icons.chat },
   { id: 'Console', label: 'Console', icon: icons.console },
 ]
@@ -766,6 +768,8 @@ function getTopbarSubtitle(): string {
         ? t('{0} / {1} verified · SHA-256', verified, recommended.length)
         : t('Signed runtimes & MFG-Unlocker')
     }
+    case 'Dlss':
+      return t('Versions, compatibility and backups.')
     case 'Discord':
       return t('Rich Presence on your Discord profile.')
     case 'Console':
@@ -1609,6 +1613,7 @@ function renderDashboardExtras(): string {
           ${shortcut('data-tab="Settings"', icons.settings, 'Settings')}
           ${shortcut('data-tab="Mods"', icons.mods, 'Mods')}
           ${shortcut('data-tab="Setup"', icons.setup, 'PC Setup')}
+          ${shortcut('data-tab="Dlss"', icons.spark, 'NVIDIA DLSS')}
           ${shortcut('data-tab="Discord"', icons.chat, 'Discord')}
           ${shortcut('data-action="open-logs"', icons.folder, 'Open Logs Folder')}
           ${shortcut('data-tab="Console"', icons.console, 'Console')}
@@ -3203,6 +3208,9 @@ function renderPane(): void {
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
       break
+    case 'Dlss':
+      replaceContent(pane, renderDlssPane(hardware, config.paths.larpExe))
+      break
     case 'Discord':
       replaceContent(pane, renderDiscordPane())
       break
@@ -4039,6 +4047,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Runtimes' && !runtimeBusy) void refreshRuntimes()
     if (tab === 'Setup') void refreshSetup()
     if (tab === 'Mods') void refreshMods()
+    if (tab === 'Dlss') void loadDlss(config.paths.larpExe, () => tab === 'Dlss' && renderPane())
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
   if (focus) el('tab-' + next)?.focus()
@@ -4049,6 +4058,10 @@ function selectTab(next: Tab, focus = false): void {
  * ============================================================================ */
 
 async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<void> {
+  if (name.startsWith('dlss-')) {
+    await runDlssAction(name, triggerBtn, config.paths.larpExe, () => tab === 'Dlss' && renderPane())
+    return
+  }
   if (name.startsWith('discord-')) {
     await runDiscordAction(name, () => tab === 'Discord' && renderPane())
     return
