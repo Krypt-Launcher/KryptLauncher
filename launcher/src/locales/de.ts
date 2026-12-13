@@ -1076,5 +1076,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "Versionen, Kompatibilität und Sicherungen.",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "Visuelle Effekte und Presets für das Spiel."
+  "Visual effects and presets for the game.": "Visuelle Effekte und Presets für das Spiel.",
+  "Output": "Ausgabe",
+  "Version": "Version",
+  "Search a setting": "Einstellung suchen",
+  "Community": "Community",
+  "System": "System",
+  "Cheat codes": "Cheatcodes",
+  "Codes to enter in game with the D-pad.": "Codes, die im Spiel mit dem Steuerkreuz eingegeben werden."
 } satisfies Record<string, string>

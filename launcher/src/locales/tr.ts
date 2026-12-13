@@ -1076,5 +1076,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "Sürümler, uyumluluk ve yedekler.",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "Oyun için görsel efektler ve hazır ayarlar."
+  "Visual effects and presets for the game.": "Oyun için görsel efektler ve hazır ayarlar.",
+  "Output": "Çıkış",
+  "Version": "Sürüm",
+  "Search a setting": "Ayar ara",
+  "Community": "Topluluk",
+  "System": "Sistem",
+  "Cheat codes": "Hile kodları",
+  "Codes to enter in game with the D-pad.": "Oyunda yön tuşlarıyla girilecek kodlar."
 } satisfies Record<string, string>

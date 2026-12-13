@@ -1,6 +1,7 @@
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
+import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
@@ -98,18 +99,21 @@ import './shell.css'
 import './vicecity.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
-const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 30 34" aria-hidden="true"><defs><linearGradient id="krypt-sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><path d="M15 1 L28 8.5 V25.5 L15 33 L2 25.5 V8.5 Z" fill="none" stroke="url(#krypt-sunset)" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 9 V25 M11 17 L19 9 M13.5 15 L19.5 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>`
+const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'Play', label: 'Play', icon: icons.play },
-  { id: 'Setup', label: 'PC Setup', icon: icons.setup },
-  { id: 'Settings', label: 'Settings', icon: icons.settings },
-  { id: 'Mods', label: 'Mods', icon: icons.mods },
-  { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes },
-  { id: 'Reshade', label: 'ReShade', icon: icons.palette },
-  { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark },
-  { id: 'Discord', label: 'Discord', icon: icons.chat },
-  { id: 'Console', label: 'Console', icon: icons.console },
+const GAMEPAD_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 4.5h6.8a3.1 3.1 0 0 1 3 2.4l.6 3a1.8 1.8 0 0 1-3.1 1.6L10.6 10H5.4l-1.3 1.5A1.8 1.8 0 0 1 1 9.9l.6-3a3.1 3.1 0 0 1 3-2.4Z"/><path d="M5.2 6.4v2M4.2 7.4h2"/><circle cx="10.6" cy="6.9" r=".5" fill="currentColor"/><circle cx="11.8" cy="8" r=".5" fill="currentColor"/></svg>`
+
+const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
+  { id: 'Play', label: 'Play', icon: icons.play, group: 'Game' },
+  { id: 'Settings', label: 'Settings', icon: icons.settings, group: 'Game' },
+  { id: 'Mods', label: 'Mods', icon: icons.mods, group: 'Game' },
+  { id: 'Cheats', label: 'Cheat codes', icon: GAMEPAD_ICON, group: 'Game' },
+  { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
+  { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark, group: 'Graphics' },
+  { id: 'Discord', label: 'Discord', icon: icons.chat, group: 'Community' },
+  { id: 'Setup', label: 'PC Setup', icon: icons.setup, group: 'System' },
+  { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes, group: 'System' },
+  { id: 'Console', label: 'Console', icon: icons.console, group: 'System' },
 ]
 
 const TITLE_CASE: Values = {
@@ -745,7 +749,7 @@ function ingestLogMetrics(line: LogLine): void {
 
 function getPageTitleHtml(): string {
   if (tab === 'Setup') return esc(t('PC Setup'))
-  if (tab !== 'Play') return esc(t(tab))
+  if (tab !== 'Play') return esc(t(TABS.find(item => item.id === tab)?.label ?? tab))
   if (process?.active && process.kind === 'play') return tx('Playing')
   if (process?.active && process.kind === 'shaders') return esc(t('Prepare Shaders'))
   if (!ready) return tx('Set up Krypt')
@@ -770,6 +774,8 @@ function getTopbarSubtitle(): string {
         ? t('{0} / {1} verified · SHA-256', verified, recommended.length)
         : t('Signed runtimes & MFG-Unlocker')
     }
+    case 'Cheats':
+      return t('Codes to enter in game with the D-pad.')
     case 'Reshade':
       return t('Visual effects and presets for the game.')
     case 'Dlss':
@@ -895,6 +901,8 @@ function updateChrome(): void {
   const titleEl = el('topbar-title')
   const metaEl = el('topbar-meta')
   if (titleEl) titleEl.innerHTML = getPageTitleHtml()
+  const centerEl = el('title-center')
+  if (centerEl) centerEl.textContent = 'Krypt — ' + t(TABS.find(item => item.id === tab)?.label ?? tab)
   if (metaEl) metaEl.textContent = getTopbarSubtitle()
   updateTopbarLiveChip()
   updatePaletteTrigger()
@@ -1568,17 +1576,33 @@ function dashboardChips(): string {
   ].join('')
 }
 
+function dashboardStats(): string {
+  const stat = (label: string, value: string) =>
+    `<div class="vc-stat"><span class="vc-stat-label">${esc(label)}</span><span class="vc-stat-value">${esc(value)}</span></div>`
+  const game = pathStates.gameDir.state === 'ok' && config.paths.gameDir ? baseName(config.paths.gameDir) : t('Not set')
+  const up = settingValue('upscaler')
+  const resolution = config.launch.resolution && config.launch.resolution !== 'default'
+    ? formatChoiceLabel(config.launch.resolution)
+    : t('Auto')
+  const fps = settingValue('frame_rate')
+  return [
+    stat(t('Game'), game),
+    stat(t('Upscaler'), up === 'default' ? t('Auto') : formatChoiceLabel(up)),
+    stat(t('Output'), resolution),
+    stat(t('FPS cap'), fps === 'default' ? t('Auto') : fps + ' FPS'),
+    stat(t('Version'), 'v' + (boot?.appVersion ?? '')),
+  ].join('')
+}
+
 function renderDashboardHero(): string {
   const state = dashboardState()
-  const version = boot?.appVersion ?? ''
   return `
     <section class="vc-hero" aria-label="${tx('Dashboard')}">
       ${HERO_ART}
+      <div class="vc-stats" id="vc-stats">${dashboardStats()}</div>
       <div class="vc-hero-body">
-        <span class="vc-kicker">Krypt · v${esc(version)}</span>
-        <h2 class="vc-hero-title">${KRYPT_MARK}<span>Krypt</span></h2>
-        <p class="vc-hero-state" id="vc-hero-state"><span class="dot ${state.dot}"></span><span>${esc(state.text)}</span></p>
         <button type="button" class="btn primary btn-launch vc-hero-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch the game')}</span></button>
+        <p class="vc-hero-state" id="vc-hero-state"><span class="dot ${state.dot}"></span><span>${esc(state.text)}</span></p>
       </div>
       <div class="vc-chips" id="vc-chips">${dashboardChips()}</div>
     </section>`
@@ -1617,6 +1641,7 @@ function renderDashboardExtras(): string {
           ${shortcut('data-tab="Settings"', icons.settings, 'Settings')}
           ${shortcut('data-tab="Mods"', icons.mods, 'Mods')}
           ${shortcut('data-tab="Setup"', icons.setup, 'PC Setup')}
+          ${shortcut('data-tab="Cheats"', GAMEPAD_ICON, 'Cheat codes')}
           ${shortcut('data-tab="Reshade"', icons.palette, 'ReShade')}
           ${shortcut('data-tab="Dlss"', icons.spark, 'NVIDIA DLSS')}
           ${shortcut('data-tab="Discord"', icons.chat, 'Discord')}
@@ -1634,6 +1659,8 @@ function updateDashboard(): void {
     const state = dashboardState()
     stateEl.innerHTML = `<span class="dot ${state.dot}"></span><span>${esc(state.text)}</span>`
   }
+  const stats = el('vc-stats')
+  if (stats) stats.innerHTML = dashboardStats()
   const chips = el('vc-chips')
   if (chips && !chips.contains(document.activeElement)) chips.innerHTML = dashboardChips()
   const news = el('vc-news')
@@ -3213,6 +3240,9 @@ function renderPane(): void {
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
       break
+    case 'Cheats':
+      replaceContent(pane, renderCheatsPane())
+      break
     case 'Reshade':
       replaceContent(pane, renderReshadePane(config.paths.larpExe))
       break
@@ -4134,6 +4164,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       if (process?.active || process?.failed) selectTab('Console')
       else selectTab('Play')
       break
+    case 'global-search':
+      settingsTab = 'advanced'
+      if (tab !== 'Settings') selectTab('Settings')
+      else drawSettingsTabContent()
+      el<HTMLInputElement>('setting-search')?.focus()
+      break
     case 'open-palette':
       setPaletteOpen(!paletteOpen)
       break
@@ -4747,6 +4783,7 @@ function wireEvents(): void {
     const target = event.target as HTMLInputElement
 
     if (handleDiscordInput(target, () => refreshDiscordButtons(document))) return
+    if (handleCheatsInput(target, () => tab === 'Cheats' && renderPane())) return
     if (handleReshadeInput(target, () => tab === 'Reshade' && renderPane())) return
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
@@ -5016,6 +5053,10 @@ function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
       <div class="titlebar" data-tauri-drag-region>
+        <button type="button" class="title-search" data-action="global-search" title="${tx('Search a setting')} (Ctrl+K)">
+          ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>
+        </button>
+        <span class="title-center" id="title-center" data-tauri-drag-region>Krypt</span>
         <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
           <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
           <button type="button" class="win-btn" id="win-max-btn" data-action="win-max" title="${tx('Maximize')}" aria-label="${tx('Maximize window')}">${icons.winMax}</button>
@@ -5031,7 +5072,7 @@ function mountShell(): void {
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${TABS.map(
-              item => `
+              (item, index) => `${index === 0 || TABS[index - 1].group !== item.group ? `<span class="nav-group" role="presentation">${tx(item.group)}</span>` : ''}
               <button type="button" class="nav-item" id="tab-${item.id}" role="tab"
                 data-tab="${item.id}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${item.id === tab}">
                 ${item.icon}
@@ -5127,6 +5168,7 @@ async function changeLanguage(value: string): Promise<void> {
 
 async function main(): Promise<void> {
   boot = await invoke<Bootstrap>('bootstrap')
+  document.documentElement.classList.toggle('glass', !!boot.glass)
   config = boot.config
   await setLanguage(config.language, boot.systemLanguage).catch(() => setLanguage('en', null))
   mountShell()

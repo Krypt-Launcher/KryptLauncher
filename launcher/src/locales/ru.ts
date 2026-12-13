@@ -1336,5 +1336,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "Версии, совместимость и резервные копии.",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "Визуальные эффекты и пресеты для игры."
+  "Visual effects and presets for the game.": "Визуальные эффекты и пресеты для игры.",
+  "Output": "Вывод",
+  "Version": "Версия",
+  "Search a setting": "Найти параметр",
+  "Community": "Сообщество",
+  "System": "Система",
+  "Cheat codes": "Чит-коды",
+  "Codes to enter in game with the D-pad.": "Коды для ввода в игре крестовиной."
 } satisfies Record<string, string>

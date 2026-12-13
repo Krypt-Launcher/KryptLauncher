@@ -1292,5 +1292,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "버전, 호환성 및 백업.",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "게임용 시각 효과와 프리셋."
+  "Visual effects and presets for the game.": "게임용 시각 효과와 프리셋.",
+  "Output": "출력",
+  "Version": "버전",
+  "Search a setting": "설정 검색",
+  "Community": "커뮤니티",
+  "System": "시스템",
+  "Cheat codes": "치트 코드",
+  "Codes to enter in game with the D-pad.": "게임에서 방향 패드로 입력하는 코드."
 } satisfies Record<string, string>

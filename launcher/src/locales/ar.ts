@@ -1076,5 +1076,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "الإصدارات والتوافق والنسخ الاحتياطية.",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "تأثيرات بصرية وإعدادات مسبقة للعبة."
+  "Visual effects and presets for the game.": "تأثيرات بصرية وإعدادات مسبقة للعبة.",
+  "Output": "الإخراج",
+  "Version": "الإصدار",
+  "Search a setting": "ابحث عن إعداد",
+  "Community": "المجتمع",
+  "System": "النظام",
+  "Cheat codes": "رموز الغش",
+  "Codes to enter in game with the D-pad.": "رموز تُدخل في اللعبة بأزرار الاتجاه."
 } satisfies Record<string, string>

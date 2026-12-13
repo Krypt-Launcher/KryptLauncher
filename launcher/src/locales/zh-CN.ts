@@ -1277,5 +1277,12 @@ export default {
   "NVIDIA DLSS": "NVIDIA DLSS",
   "Versions, compatibility and backups.": "版本、兼容性和备份。",
   "ReShade": "ReShade",
-  "Visual effects and presets for the game.": "游戏的视觉效果和预设。"
+  "Visual effects and presets for the game.": "游戏的视觉效果和预设。",
+  "Output": "输出",
+  "Version": "版本",
+  "Search a setting": "搜索设置",
+  "Community": "社区",
+  "System": "系统",
+  "Cheat codes": "作弊码",
+  "Codes to enter in game with the D-pad.": "在游戏中用方向键输入的代码。"
 } satisfies Record<string, string>

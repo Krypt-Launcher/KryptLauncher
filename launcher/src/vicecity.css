@@ -440,3 +440,292 @@ html[dir="rtl"] .vc-hero::after {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================================================================
+ * Layout v2 "Fluent neon": frosted glass window (Windows 11 Acrylic), grouped
+ * side menu, search in the title bar, summary card, rounded grouped cards and
+ * a slim status bar. Applies to the default Krypt theme.
+ * ======================================================================== */
+:root[data-theme="ember"] {
+  --vc-panel: rgba(24, 20, 36, 0.72);
+  --vc-panel-hi: rgba(36, 30, 54, 0.72);
+  --vc-hair: rgba(255, 255, 255, 0.075);
+}
+
+/* Glass window: let the desktop show through, tinted night violet. */
+:root.glass[data-theme="ember"],
+:root.glass[data-theme="ember"] body {
+  background: transparent;
+}
+
+:root.glass[data-theme="ember"] .app-frame {
+  background:
+    radial-gradient(900px 520px at -8% -12%, rgba(255, 79, 139, 0.16), transparent 60%),
+    radial-gradient(760px 520px at 108% 112%, rgba(155, 92, 255, 0.2), transparent 62%),
+    rgba(11, 9, 18, 0.38);
+}
+
+:root.glass[data-theme="ember"] .workspace {
+  background: rgba(20, 16, 30, 0.32);
+}
+
+/* Title bar: search on the left, page name in the middle */
+:root[data-theme="ember"] .titlebar {
+  position: relative;
+  justify-content: space-between;
+  padding-inline-start: 12px;
+  background: transparent;
+}
+
+.title-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  min-width: 230px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: text;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.title-search svg {
+  width: 13px;
+  height: 13px;
+}
+
+.title-search kbd {
+  margin-inline-start: auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  font: inherit;
+  font-size: 10.5px;
+  color: var(--fg-subtle, var(--fg-muted));
+}
+
+.title-search:hover {
+  border-color: rgba(45, 226, 230, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.title-center {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+/* Grouped side menu */
+.nav-group {
+  display: block;
+  padding: 14px 12px 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle, var(--fg-muted));
+}
+
+.rail-nav > .nav-group:first-child {
+  padding-top: 2px;
+}
+
+:root[data-theme="ember"] .nav-item {
+  height: 36px;
+  font-size: 13.5px;
+  border-radius: 9px;
+}
+
+:root[data-theme="ember"] .rail-nav {
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: var(--vc-panel);
+  border: 1px solid var(--vc-hair);
+}
+
+:root[data-theme="ember"] .wordmark {
+  padding-bottom: 16px;
+}
+
+:root[data-theme="ember"] .wordmark-name .krypt-mark {
+  width: 34px;
+  height: 34px;
+}
+
+/* Page heading: smaller, the cards carry the page now */
+:root[data-theme="ember"] .page-title {
+  font-size: 24px;
+}
+
+:root[data-theme="ember"] .page-head {
+  margin-bottom: 14px;
+}
+
+:root[data-theme="ember"] .page-head::after {
+  margin-top: 8px;
+  width: 48px;
+}
+
+/* Summary card (Play page) */
+.vc-hero {
+  min-height: 0;
+  grid-template-rows: auto auto auto;
+  background: rgba(24, 20, 36, 0.6);
+  box-shadow: 0 16px 40px -26px rgba(255, 79, 139, 0.6);
+}
+
+.vc-hero-art {
+  inset-inline-start: auto;
+  width: 48%;
+  opacity: 0.8;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+
+html[dir="rtl"] .vc-hero-art {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  transform: scaleX(-1);
+}
+
+.vc-hero::after {
+  background: linear-gradient(90deg, rgba(16, 12, 26, 0.9) 0%, rgba(16, 12, 26, 0.55) 55%, rgba(16, 12, 26, 0.1) 100%);
+}
+
+.vc-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  padding: 18px 22px 6px;
+}
+
+.vc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vc-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle, var(--fg-muted));
+}
+
+.vc-stat-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f7f2ee;
+}
+
+.vc-hero-body {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px 16px;
+}
+
+.vc-hero-state {
+  margin: 0;
+}
+
+.btn.primary.btn-launch.vc-hero-play {
+  height: 44px;
+  padding-inline: 22px;
+  font-size: 18px;
+}
+
+.vc-chips {
+  padding: 10px 22px 12px;
+}
+
+@media (max-width: 900px) {
+  .vc-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Settings rows grouped in rounded cards */
+:root[data-theme="ember"] :is(.quick-card, .card, .vc-card) {
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: var(--vc-panel);
+  border: 1px solid var(--vc-hair);
+}
+
+:root[data-theme="ember"] :is(.quick-card, .card) > :last-child .setting-row:last-child,
+:root[data-theme="ember"] .card > .setting-row:last-child,
+:root[data-theme="ember"] .quick-grid > .quick-item:last-child {
+  border-bottom: 0;
+}
+
+:root[data-theme="ember"] .card-head {
+  padding-top: 10px;
+}
+
+:root[data-theme="ember"] .vc-card {
+  padding: 14px 16px;
+}
+
+:root[data-theme="ember"] .discord-banner {
+  border-radius: 14px;
+}
+
+/* Slim status bar */
+:root[data-theme="ember"] .actionbar {
+  height: 52px;
+  padding-inline: 16px 12px;
+}
+
+:root[data-theme="ember"] .actionbar .btn.primary.btn-launch {
+  height: 36px;
+  font-size: 16px;
+}
+
+/* ---- Cheat codes -------------------------------------------------------- */
+.cheat-code {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 340px;
+}
+
+.cheat-key {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(45, 226, 230, 0.35);
+  background: rgba(45, 226, 230, 0.08);
+  color: #e9fbfb;
+  font: 700 14px/1 var(--font-sans);
+  box-shadow: 0 0 10px -4px rgba(45, 226, 230, 0.7);
+}
+
+.cheat-search {
+  align-self: center;
+  width: min(260px, 40%);
+}
+
+.cheat-warning {
+  margin-top: 6px;
+  color: #ffb347;
+}

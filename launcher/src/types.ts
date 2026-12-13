@@ -14,7 +14,7 @@ export type Language =
   | 'pl'
   | 'tr'
   | 'ko'
-export type Tab = 'Play' | 'Setup' | 'Settings' | 'Mods' | 'Runtimes' | 'Reshade' | 'Dlss' | 'Discord' | 'Console'
+export type Tab = 'Play' | 'Setup' | 'Settings' | 'Mods' | 'Runtimes' | 'Cheats' | 'Reshade' | 'Dlss' | 'Discord' | 'Console'
 export type ProcessKind = 'play' | 'shaders' | 'profile'
 export type SettingsTab = 'graphics' | 'upscaling' | 'keybinds' | 'game' | 'advanced'
 export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'
@@ -94,6 +94,7 @@ export interface Definition {
 }
 
 export interface Bootstrap {
+  glass?: boolean
   appVersion: string
   systemLanguage: string | null
   config: Config

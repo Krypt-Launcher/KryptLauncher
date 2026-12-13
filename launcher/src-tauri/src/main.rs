@@ -34,6 +34,7 @@ struct Launcher {
     settings_io: Arc<Mutex<bool>>,
     runner: process::Runner,
     presence: Arc<discord_rpc::Presence>,
+    glass: bool,
 }
 
 type Reply<T> = std::result::Result<T, String>;
@@ -53,6 +54,7 @@ struct Bootstrap {
     single_key_actions: &'static [&'static str],
     definitions: Vec<settings::Definition>,
     notice: Option<String>,
+    glass: bool,
 }
 
 #[tauri::command]
@@ -70,6 +72,7 @@ fn bootstrap(state: State<'_, Launcher>) -> Bootstrap {
         single_key_actions: bindings::SINGLE_KEY_ACTIONS,
         definitions: settings::definitions(),
         notice,
+        glass: state.glass,
     }
 }
 
@@ -637,17 +640,29 @@ fn main() {
             };
             let webview_data = base.join("webview");
             fs::create_dir_all(&webview_data)?;
+            let glass = hardware::windows_11();
             app.manage(Launcher {
                 base,
                 operations: Arc::default(),
                 settings_io: Arc::default(),
                 runner: process::Runner::default(),
                 presence: Arc::default(),
+                glass,
             });
             let window = &app.config().app.windows[0];
-            let result = tauri::WebviewWindowBuilder::from_config(app, window)?
-                .data_directory(webview_data)
-                .build();
+            let mut builder = tauri::WebviewWindowBuilder::from_config(app, window)?
+                .data_directory(webview_data);
+            if glass {
+                // Frosted glass over the desktop, like Windows 11 apps.
+                builder = builder
+                    .transparent(true)
+                    .background_color(tauri::window::Color(0, 0, 0, 0))
+                    .effects(tauri::utils::config::WindowEffectsConfig {
+                        effects: vec![tauri::window::Effect::Acrylic],
+                        ..Default::default()
+                    });
+            }
+            let result = builder.build();
             #[cfg(windows)]
             if let Err(error) = &result {
                 show_window_error(error);

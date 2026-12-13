@@ -90,3 +90,20 @@ pub fn detect() -> Hardware {
         os: std::env::consts::OS.to_owned(),
     }
 }
+
+/// Windows 11 (build 22000+), where the launcher window can use the frosted
+/// Acrylic glass background.
+#[cfg(windows)]
+pub fn windows_11() -> bool {
+    use windows::{Wdk::System::SystemServices::RtlGetVersion, Win32::System::SystemInformation::OSVERSIONINFOW};
+    let mut version = OSVERSIONINFOW {
+        dwOSVersionInfoSize: std::mem::size_of::<OSVERSIONINFOW>() as u32,
+        ..Default::default()
+    };
+    unsafe { RtlGetVersion(&mut version) }.is_ok() && version.dwBuildNumber >= 22000
+}
+
+#[cfg(not(windows))]
+pub fn windows_11() -> bool {
+    false
+}
