@@ -1690,5 +1690,12 @@ export default {
   "{0} trophies reset. A backup was made first.": "{0} trophées réinitialisés. Une sauvegarde a été faite avant.",
   "{0} trophies unlocked in debug mode.": "{0} trophées débloqués en mode debug.",
   "Advanced tools: force or reset trophies, simulate notifications, watch the tracker, add trigger rules.": "Outils avancés : forcer ou réinitialiser des trophées, simuler des notifications, suivre le tracker, ajouter des règles de déclenchement.",
-  "Open": "Ouvrir"
+  "Open": "Ouvrir",
+  "Discord status": "Statut Discord",
+  "Show my Discord status": "Afficher mon statut Discord",
+  "Krypt sets everything up for you. Turn it off if you do not want your friends to see that you are playing.": "Krypt s’occupe de tout. Désactive-le si tu ne veux pas que tes amis voient que tu joues.",
+  "What your friends see": "Ce que voient tes amis",
+  "elapsed time": "temps écoulé",
+  "In the launcher: “{0}”. Other people also see a “{1}” button.": "Dans le launcher : « {0} ». Les autres voient aussi un bouton « {1} ».",
+  "Discord did not answer: {0}": "Discord n’a pas répondu : {0}"
 } satisfies Record<string, string>

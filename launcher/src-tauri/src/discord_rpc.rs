@@ -54,7 +54,7 @@ pub const KRYPT_APPLICATION_ID: &str = "1581778481870540982";
 impl Default for DiscordConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             application_id: KRYPT_APPLICATION_ID.into(),
             details: "Joue à GTA VI".into(),
             state: "Vice City".into(),
@@ -82,16 +82,15 @@ pub enum Mode {
     Playing,
 }
 
+/// Everything shown in Discord is Krypt's own and fixed; the player only
+/// chooses whether it is on. Older files with custom texts keep only their
+/// on/off choice.
 pub fn load(dir: &Path) -> DiscordConfig {
-    let mut config: DiscordConfig = fs::read_to_string(dir.join(FILE))
+    let enabled = fs::read_to_string(dir.join(FILE))
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default();
-    // Settings saved before Krypt had its own application keep working.
-    if config.application_id.trim().is_empty() {
-        config.application_id = KRYPT_APPLICATION_ID.into();
-    }
-    config
+        .and_then(|text| serde_json::from_str::<DiscordConfig>(&text).ok())
+        .map_or(true, |saved| saved.enabled);
+    DiscordConfig { enabled, ..DiscordConfig::default() }
 }
 
 pub fn save(dir: &Path, config: &DiscordConfig) -> Result<()> {
@@ -426,9 +425,11 @@ mod tests {
     }
 
     #[test]
-    fn defaults_are_valid_and_disabled() {
-        let config = DiscordConfig::default();
+    fn defaults_are_valid_and_switch_off_works() {
+        let mut config = DiscordConfig::default();
         validate(&config).unwrap();
+        assert!(activity(&config, Mode::Playing, None).is_some());
+        config.enabled = false;
         assert!(activity(&config, Mode::Playing, None).is_none());
     }
 
@@ -491,15 +492,16 @@ mod tests {
     }
 
     #[test]
-    fn save_and_load_round_trip() {
+    fn only_the_switch_is_kept() {
         let dir = tempfile::tempdir().unwrap();
+        assert!(load(dir.path()).enabled, "on by default");
         let mut config = enabled();
+        config.enabled = false;
         config.state = "Leonida".into();
         save(dir.path(), &config).unwrap();
-        assert_eq!(load(dir.path()), config);
-        let mut bad = config.clone();
-        bad.application_id = "1".into();
-        assert!(save(dir.path(), &bad).is_err());
-        assert_eq!(load(dir.path()).state, "Leonida");
+        let back = load(dir.path());
+        assert!(!back.enabled);
+        assert_eq!(back.state, DiscordConfig::default().state);
+        assert_eq!(back.application_id, KRYPT_APPLICATION_ID);
     }
 }

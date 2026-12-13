@@ -3260,7 +3260,7 @@ function renderPane(): void {
       replaceContent(pane, renderDlssPane(hardware, config.paths.larpExe))
       break
     case 'Discord':
-      replaceContent(pane, renderDiscordPane())
+      replaceContent(pane, renderDiscordPane(KRYPT_MARK))
       break
     case 'Console':
       pane.innerHTML = renderConsole()

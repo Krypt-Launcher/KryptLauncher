@@ -311,7 +311,6 @@ async fn install_update(
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("discord", "https://discord.gg/PAzqCp5sev"),
-    ("discord-developers", "https://discord.com/developers/applications"),
     ("releases", "https://github.com/morodevx/Krypt/releases"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
@@ -429,8 +428,9 @@ fn discord_load(state: State<'_, Launcher>) -> discord_rpc::DiscordConfig {
 }
 
 #[tauri::command]
-fn discord_save(state: State<'_, Launcher>, config: discord_rpc::DiscordConfig) -> Reply<()> {
-    reply(discord_rpc::validate(&config).and_then(|_| discord_rpc::save(&state.base, &config)))
+fn discord_save(state: State<'_, Launcher>, enabled: bool) -> Reply<()> {
+    let config = discord_rpc::DiscordConfig { enabled, ..discord_rpc::DiscordConfig::default() };
+    reply(discord_rpc::save(&state.base, &config))
 }
 
 /// Called by the UI when the game starts or stops. Errors are returned so the
@@ -445,8 +445,8 @@ async fn discord_update(state: State<'_, Launcher>, mode: discord_rpc::Mode, sta
 
 /// Shows the given (unsaved) settings in Discord right away, as the launcher activity.
 #[tauri::command]
-async fn discord_test(state: State<'_, Launcher>, config: discord_rpc::DiscordConfig) -> Reply<()> {
-    let mut config = config;
+async fn discord_test(state: State<'_, Launcher>) -> Reply<()> {
+    let mut config = discord_rpc::DiscordConfig::default();
     config.enabled = true;
     config.show_in_launcher = true;
     reply(discord_rpc::validate(&config))?;
