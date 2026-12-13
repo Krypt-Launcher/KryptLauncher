@@ -8,6 +8,7 @@
 
 pub mod db;
 pub mod notify;
+pub mod rules;
 pub mod store;
 pub mod tracker;
 

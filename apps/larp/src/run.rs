@@ -48,6 +48,8 @@ pub fn run(
     drop(prepared);
     drop(original);
     larp_hle::runtime::set_main_image(image.base());
+    // Trophy trigger rules on values in the title's image (launcher-made, opt-in).
+    larp_hle::trophy_events::start_watches();
     larp_hle::runtime::set_image_path(image.base(), exe);
     larp_hle::modules::kernel::set_title_args(exe, title_args);
     println!(

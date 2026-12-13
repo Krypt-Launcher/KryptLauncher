@@ -20,18 +20,6 @@ pub enum Grade {
     Platinum,
 }
 
-impl Grade {
-    /// PlayStation trophy points, used for the level bar.
-    pub fn points(self) -> u32 {
-        match self {
-            Grade::Bronze => 15,
-            Grade::Silver => 30,
-            Grade::Gold => 90,
-            Grade::Platinum => 300,
-        }
-    }
-}
-
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Trophy {

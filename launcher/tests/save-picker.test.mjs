@@ -20,7 +20,7 @@ const chosen = { ...automatic, label: 'Chosen folder', chosen: true }
 function fixture() {
   const requests = []
   const state = {
-    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
+    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     config: { paths: { dataDir: 'A' }, launch: {} }, tab: 'Setup', requests,
     setupLoading: false, setupBusy: null, setupResults: {}, saveSources: [automatic],
     savesExtra: null, saveSourcesRequest: 0, saveSourcesNotice: undefined, notice: undefined,

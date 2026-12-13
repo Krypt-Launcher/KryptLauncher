@@ -217,19 +217,28 @@ pub fn start(
                     s.state.events_file = Some(path.clone());
                 }
                 let exists = path.is_file();
-                if !exists && !flush_play {
-                    continue;
-                }
                 let result = super::change(&base, |progress, list| {
                     if flush_play {
                         progress.playtime += unsaved_play;
                     }
-                    if !exists {
-                        return Ok((Vec::new(), Vec::new(), progress.events_offset));
-                    }
-                    let (mut events, offset) = read_new(&path, progress.events_offset, &shared)?;
-                    let new = apply(progress, list, &mut events);
+                    let (mut events, offset) = if exists {
+                        read_new(&path, progress.events_offset, &shared)?
+                    } else {
+                        (Vec::new(), progress.events_offset)
+                    };
+                    let mut new = apply(progress, list, &mut events);
                     progress.events_offset = offset;
+                    // Trigger rules (event, file, memory results).
+                    let mut rules = super::rules::load(&base, GAME);
+                    if !rules.is_empty() {
+                        let (fired, log) =
+                            super::rules::evaluate(&mut rules, progress, list, &events);
+                        if !log.is_empty() {
+                            super::rules::save(&base, GAME, &rules)?;
+                            events.extend(log);
+                        }
+                        new.extend(fired);
+                    }
                     Ok((new, events, offset))
                 });
                 if flush_play {
@@ -265,15 +274,6 @@ pub fn start(
             }
         })
         .expect("start the trophy tracker");
-}
-
-/// Adds simulated or rule events to the in-memory viewer (never to the file).
-pub fn remember(shared: &Handle, event: Event) {
-    let mut s = shared.lock().unwrap_or_else(|e| e.into_inner());
-    if s.events.len() == KEEP_EVENTS {
-        s.events.pop_front();
-    }
-    s.events.push_back(event);
 }
 
 #[cfg(test)]

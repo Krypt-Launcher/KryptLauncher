@@ -3,6 +3,7 @@ import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
+import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
@@ -4096,7 +4097,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Mods') void refreshMods()
     if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
-    if (tab === 'Trophies') void loadTrophies(() => tab === 'Trophies' && renderPane())
+    if (tab === 'Trophies') void loadRules().then(() => loadTrophies(() => tab === 'Trophies' && renderPane()))
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
   if (focus) el('tab-' + next)?.focus()
@@ -4116,6 +4117,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     return
   }
   if (name.startsWith('trophies-')) {
+    if (await runTrophiesExtraAction(name, triggerBtn, config, () => tab === 'Trophies' && renderPane())) return
     await runTrophiesAction(name, triggerBtn, () => tab === 'Trophies' && renderPane())
     return
   }
@@ -4869,6 +4871,7 @@ function wireEvents(): void {
     event => {
       capturedButton = null
       if (updateInstalling || (event.target instanceof Element && event.target.closest('dialog.version-picker'))) return
+      if (handleTrophyDebugKey(event, tab === 'Trophies', () => tab === 'Trophies' && renderPane())) return
       if (capturingBind) {
         if (event.key !== 'Escape' && event.target instanceof Element && event.target.closest('#notice button')) return
         event.preventDefault()

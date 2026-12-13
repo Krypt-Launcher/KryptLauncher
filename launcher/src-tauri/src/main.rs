@@ -646,6 +646,53 @@ fn trophies_tracker(state: State<'_, Launcher>) -> TrackerView {
 }
 
 #[tauri::command]
+fn trophies_rules(state: State<'_, Launcher>) -> Vec<trophies::rules::Rule> {
+    trophies::rules::load(&state.base, trophies::GAME)
+}
+
+/// Adds a trigger rule, and refreshes the memory rules file the launch reads.
+#[tauri::command]
+fn trophies_add_rule(state: State<'_, Launcher>, config: Config, rule: trophies::rules::Rule) -> Reply<Vec<trophies::rules::Rule>> {
+    reply((|| {
+        let list = trophies::db::load(&state.base, trophies::GAME);
+        let build = dlss5::game_key(&config.paths.game_dir);
+        let rule = trophies::rules::prepare(rule, &list, &build)?;
+        let rules = trophies::rules::add(&state.base, trophies::GAME, rule)?;
+        if let Ok(root) = process::runtime_dir(&config.paths.larp_exe) {
+            trophies::rules::write_watch_file(&root, &rules)?;
+        }
+        Ok(rules)
+    })())
+}
+
+#[tauri::command]
+fn trophies_remove_rule(state: State<'_, Launcher>, config: Config, id: String) -> Reply<Vec<trophies::rules::Rule>> {
+    reply((|| {
+        let rules = trophies::rules::remove(&state.base, trophies::GAME, &id)?;
+        if let Ok(root) = process::runtime_dir(&config.paths.larp_exe) {
+            trophies::rules::write_watch_file(&root, &rules)?;
+        }
+        Ok(rules)
+    })())
+}
+
+/// Reveals one more hint level (Trophy Hunter mode), up to 3.
+#[tauri::command]
+async fn trophies_reveal_hint(state: State<'_, Launcher>, id: String) -> Reply<u8> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        trophies::change(&base, |p, list| {
+            anyhow::ensure!(list.get(&id).is_some(), "Unknown trophy");
+            let level = p.hints.entry(id).or_insert(0);
+            *level = (*level + 1).min(3);
+            Ok(*level)
+        })
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
 async fn trophies_view(state: State<'_, Launcher>) -> Reply<trophies::View> {
     let base = state.base.clone();
     async_runtime::spawn_blocking(move || trophies::view(&base)).await.map_err(|e| e.to_string())
@@ -956,6 +1003,10 @@ fn main() {
             dlss5_check_placed,
             relaunch_as_admin,
             trophies_view,
+            trophies_rules,
+            trophies_add_rule,
+            trophies_remove_rule,
+            trophies_reveal_hint,
             trophies_track,
             trophies_tracker,
             trophies_settings,

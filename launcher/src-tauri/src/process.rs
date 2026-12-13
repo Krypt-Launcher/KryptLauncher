@@ -301,6 +301,7 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_DLSS_PATH",
     "LARP_DLSS5",
     "LARP_TROPHY_EVENTS",
+    "LARP_TROPHY_WATCH",
     "LARP_FSR_PATH",
     "LARP_XESS_PATH",
     "LARP_STREAMLINE_DIR",
@@ -444,6 +445,10 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     }
     // Trophies: the runtime appends what the game reports to this file.
     child.env("LARP_TROPHY_EVENTS", root.join(crate::trophies::tracker::EVENTS_FILE));
+    // Memory trigger rules, only those made on this build of the game.
+    if let Some(watch) = crate::trophies::rules::watch_env(root, &crate::dlss5::game_key(&paths.game_dir)) {
+        child.env("LARP_TROPHY_WATCH", watch);
+    }
     // DLSS 5: only when the player switched it on for this build of the game.
     if crate::dlss5::wanted_at_launch(root, &paths.game_dir) {
         child.env("LARP_DLSS5", "1");

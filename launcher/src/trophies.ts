@@ -291,6 +291,13 @@ function settingsCard(v: TrophyView): string {
       ${toggle('notifications', 'Notifications', 'Show a notification when you unlock a trophy.')}
       ${toggle('sound', 'Sound', 'Play a short sound with the notification.')}
       ${toggle('hunterMode', 'Trophy Hunter mode', 'Shows step-by-step hints without spoilers on trophies you do not have yet.')}
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">${tx('Trophy Debug mode')}</span>
+          <p class="setting-desc">${tx('Advanced tools: force or reset trophies, simulate notifications, watch the tracker, add trigger rules.')}</p>
+        </div>
+        <button type="button" class="btn sm" data-action="trophies-debug-on"${busy ? ' disabled' : ''}>${tx('Open')}</button>
+      </div>
     </section>`
 }
 
