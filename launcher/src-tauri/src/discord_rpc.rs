@@ -47,11 +47,15 @@ pub struct DiscordConfig {
     pub button2_url: String,
 }
 
+/// Krypt's own Discord application (made by M&M Dev). Players can still
+/// enter another one in the Discord page.
+pub const KRYPT_APPLICATION_ID: &str = "1581778481870540982";
+
 impl Default for DiscordConfig {
     fn default() -> Self {
         Self {
             enabled: false,
-            application_id: String::new(),
+            application_id: KRYPT_APPLICATION_ID.into(),
             details: "Joue à GTA VI".into(),
             state: "Vice City".into(),
             show_in_launcher: true,
@@ -79,10 +83,15 @@ pub enum Mode {
 }
 
 pub fn load(dir: &Path) -> DiscordConfig {
-    fs::read_to_string(dir.join(FILE))
+    let mut config: DiscordConfig = fs::read_to_string(dir.join(FILE))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // Settings saved before Krypt had its own application keep working.
+    if config.application_id.trim().is_empty() {
+        config.application_id = KRYPT_APPLICATION_ID.into();
+    }
+    config
 }
 
 pub fn save(dir: &Path, config: &DiscordConfig) -> Result<()> {
