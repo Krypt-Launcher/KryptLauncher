@@ -37,6 +37,7 @@ struct Launcher {
     runner: process::Runner,
     presence: Arc<discord_rpc::Presence>,
     glass: bool,
+    tracker: trophies::tracker::Handle,
 }
 
 type Reply<T> = std::result::Result<T, String>;
@@ -130,6 +131,9 @@ fn updater_drains_saves_rejects_late_writes_and_reopens_only_on_failure() {
 #[tauri::command]
 fn save_config(state: State<'_, Launcher>, config: Config) -> Reply<()> {
     let _lock = settings_write(&state.settings_io)?;
+    // Keep the trophy tracker on the runtime folder of the chosen krypt.exe.
+    state.tracker.lock().unwrap_or_else(|e| e.into_inner()).root =
+        process::runtime_dir(&config.paths.larp_exe).ok();
     reply(config.save(&state.base))
 }
 
@@ -617,6 +621,30 @@ fn relaunch_as_admin(app: tauri::AppHandle) -> Reply<()> {
 
 // Trophies (see trophies/). Reads and writes are quick local file work.
 
+/// Tells the tracker which runtime folder to watch (the page calls it with the config).
+#[tauri::command]
+fn trophies_track(state: State<'_, Launcher>, config: Config) -> Reply<()> {
+    let root = process::runtime_dir(&config.paths.larp_exe).ok();
+    state.tracker.lock().unwrap_or_else(|e| e.into_inner()).root = root;
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrackerView {
+    state: trophies::tracker::TrackerState,
+    events: Vec<trophies::tracker::Event>,
+}
+
+#[tauri::command]
+fn trophies_tracker(state: State<'_, Launcher>) -> TrackerView {
+    let shared = state.tracker.lock().unwrap_or_else(|e| e.into_inner());
+    TrackerView {
+        state: shared.state.clone(),
+        events: shared.events.iter().rev().cloned().collect(),
+    }
+}
+
 #[tauri::command]
 async fn trophies_view(state: State<'_, Launcher>) -> Reply<trophies::View> {
     let base = state.base.clone();
@@ -809,6 +837,7 @@ fn main() {
     std::hint::black_box(BUILD_ID);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             updater::cleanup_old_launcher();
             let legacy = Path::new("F:/UserData/larp-launcher");
@@ -826,13 +855,28 @@ fn main() {
             let webview_data = base.join("webview");
             fs::create_dir_all(&webview_data)?;
             let glass = hardware::windows_11();
+            let runner = process::Runner::default();
+            let tracker = trophies::tracker::Handle::default();
+            {
+                let playing_runner = runner.clone();
+                let handle = app.handle().clone();
+                let notify_base = base.clone();
+                trophies::tracker::start(
+                    base.clone(),
+                    tracker.clone(),
+                    move || playing_runner.playing(),
+                    Box::new(move |ids, list| trophies::notify::unlocked(&handle, &notify_base, ids, list)),
+                );
+            }
+            trophies::notify::register_app_id();
             app.manage(Launcher {
                 base,
                 operations: Arc::default(),
                 settings_io: Arc::default(),
-                runner: process::Runner::default(),
+                runner,
                 presence: Arc::default(),
                 glass,
+                tracker,
             });
             let window = &app.config().app.windows[0];
             let mut builder = tauri::WebviewWindowBuilder::from_config(app, window)?
@@ -912,6 +956,8 @@ fn main() {
             dlss5_check_placed,
             relaunch_as_admin,
             trophies_view,
+            trophies_track,
+            trophies_tracker,
             trophies_settings,
             trophies_debug_unlock,
             trophies_reset,

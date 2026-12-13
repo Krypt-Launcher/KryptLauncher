@@ -433,3 +433,22 @@ export async function runTrophiesAction(name: string, button: HTMLButtonElement 
   }
   return false
 }
+
+// ---- Live tracking ----------------------------------------------------------
+
+/** Points the tracker at the runtime folder and shows unlocks as they come. */
+export async function initTrophyTracking(config: { paths: { larpExe: string } }, rerender: () => unknown): Promise<void> {
+  const { listen } = await import('@tauri-apps/api/event')
+  const { showTrophyToast } = await import('./toast')
+  await invoke('trophies_track', { config }).catch(() => undefined)
+  if (trackingStarted) return
+  trackingStarted = true
+  await listen<{ id: string; name: string; grade: Grade; gamerscore: number; category: string }[]>('trophy-unlocked', async event => {
+    const settings = view?.progress.settings ?? (await invoke<TrophyView>('trophies_view')).progress.settings
+    if (settings.notifications) {
+      for (const trophy of event.payload) showTrophyToast(trophy, settings.sound)
+    }
+    await loadTrophies(rerender)
+  })
+}
+let trackingStarted = false

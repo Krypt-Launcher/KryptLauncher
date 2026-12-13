@@ -811,3 +811,27 @@ html[dir="rtl"] .vc-hero-art {
 .trophy-source, .trophy-card-intro { margin: 10px 16px 14px; opacity: .6; font-size: .8rem; }
 .trophy-head-actions { display: flex; gap: 8px; }
 @media (max-width: 900px) { .trophy-hero { grid-template-columns: auto 1fr; } .trophy-grades { grid-column: 1 / -1; } }
+
+/* Trophy notification */
+.trophy-toast {
+  position: fixed; top: 64px; right: 20px; z-index: 9999;
+  display: flex; gap: 14px; align-items: center;
+  min-width: 320px; max-width: 420px; padding: 14px 18px 14px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(30,26,43,.96), rgba(21,18,31,.96));
+  border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  transform: translateX(120%); opacity: 0;
+  transition: transform .45s cubic-bezier(.2,.9,.25,1.1), opacity .3s;
+}
+.trophy-toast.is-in { transform: none; opacity: 1; }
+.trophy-toast::before {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px;
+  background: linear-gradient(#ffb347, #ff7a45, #ff4f8b);
+}
+.trophy-toast.grade-platinum { border-color: rgba(185,230,255,.5); box-shadow: 0 0 40px rgba(155,92,255,.35), 0 18px 50px rgba(0,0,0,.55); }
+.trophy-toast-text { display: grid; gap: 2px; }
+.trophy-toast-kicker { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; opacity: .7; }
+.trophy-toast-name { font-weight: 800; font-size: 1.05rem; }
+.trophy-toast-grade { font-size: .85rem; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .trophy-toast { transition: opacity .2s; transform: none; } }

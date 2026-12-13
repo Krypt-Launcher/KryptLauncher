@@ -2,7 +2,7 @@ import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
-import { handleTrophiesInput, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
+import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
@@ -5271,6 +5271,7 @@ async function main(): Promise<void> {
   void refreshSetup()
 
   void initDiscord(() => updateDashboard())
+  void initTrophyTracking(config, () => tab === 'Trophies' && renderPane())
   void invoke<Hardware>('hardware_info')
     .then(result => {
       hardware = result

@@ -124,7 +124,10 @@ fn now_secs() -> u64 {
 
 fn checksum(progress: &Progress) -> String {
     let bytes = serde_json::to_vec(progress).expect("progress serializes");
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 pub fn game_dir(base: &Path, game: &str) -> PathBuf {
@@ -143,8 +146,14 @@ fn backups_dir(base: &Path, game: &str) -> PathBuf {
 fn read_envelope(path: &Path) -> Result<Progress> {
     let text = fs::read_to_string(path)?;
     let envelope: Envelope = serde_json::from_str(&text).context("not a progress file")?;
-    ensure!(checksum(&envelope.progress) == envelope.sha256, "checksum mismatch");
-    ensure!(envelope.progress.schema == SCHEMA, "unsupported progress format");
+    ensure!(
+        checksum(&envelope.progress) == envelope.sha256,
+        "checksum mismatch"
+    );
+    ensure!(
+        envelope.progress.schema == SCHEMA,
+        "unsupported progress format"
+    );
     Ok(envelope.progress)
 }
 
@@ -181,12 +190,24 @@ pub fn load(base: &Path, game: &str) -> Loaded {
             // Keep the damaged file for inspection, then fall back.
             let aside = path.with_file_name(format!("progress.damaged-{}.json", now_secs()));
             let _ = fs::rename(&path, &aside);
-            crate::dlss::log(base, &format!("Trophies: {game} progress was damaged; set aside as {}", aside.display()));
+            crate::dlss::log(
+                base,
+                &format!(
+                    "Trophies: {game} progress was damaged; set aside as {}",
+                    aside.display()
+                ),
+            );
             for backup in list_backups(base, game) {
                 let file = backups_dir(base, game).join(format!("{}.json", backup.id));
                 if let Ok(progress) = read_envelope(&file) {
                     let _ = write_main(base, game, &progress);
-                    crate::dlss::log(base, &format!("Trophies: {game} progress restored from backup {}", backup.id));
+                    crate::dlss::log(
+                        base,
+                        &format!(
+                            "Trophies: {game} progress restored from backup {}",
+                            backup.id
+                        ),
+                    );
                     return Loaded {
                         progress,
                         recovered_from: Some(backup.id),
@@ -224,7 +245,8 @@ fn backup_current(base: &Path, game: &str) -> Result<Option<String>> {
         n += 1;
         id = format!("{created}-{n}");
     }
-    fs::write(dir.join(format!("{id}.json")), envelope_text(&progress)).context("Backing up trophy progress")?;
+    fs::write(dir.join(format!("{id}.json")), envelope_text(&progress))
+        .context("Backing up trophy progress")?;
     for old in list_backups(base, game).into_iter().skip(KEEP_BACKUPS) {
         let _ = fs::remove_file(dir.join(format!("{}.json", old.id)));
     }
@@ -254,7 +276,11 @@ pub fn list_backups(base: &Path, game: &str) -> Vec<BackupInfo> {
             let id = name.strip_suffix(".json")?.to_owned();
             let created = id.split('-').next()?.parse().ok()?;
             let unlocked = read_envelope(&e.path()).ok()?.unlocked.len();
-            Some(BackupInfo { id, created, unlocked })
+            Some(BackupInfo {
+                id,
+                created,
+                unlocked,
+            })
         })
         .collect();
     list.sort_by(|a, b| b.created.cmp(&a.created).then(b.id.cmp(&a.id)));
@@ -269,7 +295,10 @@ pub fn restore_backup(base: &Path, game: &str, id: &str) -> Result<Progress> {
     let progress = read_envelope(&backups_dir(base, game).join(format!("{id}.json")))
         .context("This backup is missing or damaged; nothing was changed.")?;
     save(base, &progress)?;
-    crate::dlss::log(base, &format!("Trophies: {game} progress restored from backup {id}"));
+    crate::dlss::log(
+        base,
+        &format!("Trophies: {game} progress restored from backup {id}"),
+    );
     Ok(progress)
 }
 
@@ -289,7 +318,14 @@ pub fn unlock(
         return Ok(Vec::new());
     }
     let playtime = Some(progress.playtime);
-    progress.unlocked.insert(trophy.id.clone(), Unlock { at, source, playtime });
+    progress.unlocked.insert(
+        trophy.id.clone(),
+        Unlock {
+            at,
+            source,
+            playtime,
+        },
+    );
     let mut new = vec![trophy.id.clone()];
     if let Some(platinum) = list.platinum()
         && !progress.unlocked.contains_key(&platinum.id)
@@ -306,9 +342,14 @@ pub fn unlock(
             .filter_map(|t| progress.unlocked.get(&t.id))
             .any(|u| u.source == Source::Debug);
         let platinum_source = if forced { Source::Debug } else { Source::Game };
-        progress
-            .unlocked
-            .insert(platinum.id.clone(), Unlock { at, source: platinum_source, playtime });
+        progress.unlocked.insert(
+            platinum.id.clone(),
+            Unlock {
+                at,
+                source: platinum_source,
+                playtime,
+            },
+        );
         new.push(platinum.id.clone());
     }
     Ok(new)
@@ -335,14 +376,21 @@ pub fn export(progress: &Progress) -> String {
 
 /// Reads an exported file: checksum, game and every trophy id are checked.
 pub fn parse_import(text: &str, list: &TrophyList) -> Result<Progress> {
-    let envelope: Envelope = serde_json::from_str(text).context("This is not a Krypt trophy file")?;
+    let envelope: Envelope =
+        serde_json::from_str(text).context("This is not a Krypt trophy file")?;
     ensure!(
         checksum(&envelope.progress) == envelope.sha256,
         "This trophy file was modified or damaged; nothing was imported."
     );
-    ensure!(envelope.progress.game == list.game, "This trophy file is for another game");
+    ensure!(
+        envelope.progress.game == list.game,
+        "This trophy file is for another game"
+    );
     for id in envelope.progress.unlocked.keys() {
-        ensure!(list.get(id).is_some(), "This trophy file names an unknown trophy ({id})");
+        ensure!(
+            list.get(id).is_some(),
+            "This trophy file names an unknown trophy ({id})"
+        );
     }
     Ok(envelope.progress)
 }
@@ -370,15 +418,22 @@ mod tests {
 
         // Damage the main file: the backup (one unlock) comes back.
         let main = main_file(base.path(), "gta6");
-        let text = fs::read_to_string(&main).unwrap().replace("gunslinger", "gunslingex");
+        let text = fs::read_to_string(&main)
+            .unwrap()
+            .replace("gunslinger", "gunslingex");
         fs::write(&main, text).unwrap();
         let loaded = load(base.path(), "gta6");
         assert!(loaded.recovered_from.is_some());
         assert_eq!(loaded.progress.unlocked.len(), 1);
-        assert!(fs::read_dir(game_dir(base.path(), "gta6"))
-            .unwrap()
-            .flatten()
-            .any(|e| e.file_name().to_string_lossy().starts_with("progress.damaged-")));
+        assert!(
+            fs::read_dir(game_dir(base.path(), "gta6"))
+                .unwrap()
+                .flatten()
+                .any(|e| e
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("progress.damaged-"))
+        );
     }
 
     #[test]
@@ -398,7 +453,11 @@ mod tests {
         assert_eq!(last.len(), 2, "the platinum came with the last one");
         assert_eq!(p.unlocked["vice-got-a-price"].source, Source::Debug);
         assert!(unlock(&mut p, &list, "nope", Source::Game, 3).is_err());
-        assert!(unlock(&mut p, &list, "trust", Source::Game, 3).unwrap().is_empty());
+        assert!(
+            unlock(&mut p, &list, "trust", Source::Game, 3)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -410,7 +469,9 @@ mod tests {
         assert_eq!(parse_import(&text, &list).unwrap(), p);
         assert!(parse_import(&text.replace("\"at\": 1", "\"at\": 2"), &list).is_err());
         let mut other = p.clone();
-        other.unlocked.insert("unknown-trophy".into(), p.unlocked["trust"].clone());
+        other
+            .unlocked
+            .insert("unknown-trophy".into(), p.unlocked["trust"].clone());
         assert!(parse_import(&export(&other), &list).is_err());
     }
 

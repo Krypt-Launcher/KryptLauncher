@@ -728,6 +728,12 @@ pub extern "system" fn WinHttpConnect(
         && !loopback_name(&name)
     {
         once("HTTP connection blocked", format!("{name}:{port}"));
+        // Xbox network services (achievements, events, stats) are where a
+        // title reports unlocks: shown to the trophy tracker and in the log.
+        if name.to_ascii_lowercase().ends_with("xboxlive.com") {
+            crate::trophy_events::event_once("xbox-live-request", &format!("{name}:{port}"));
+            tracing::info!(host = %name, port, "trophies: the title contacted an Xbox network service (blocked)");
+        }
         // SAFETY: no pointers.
         unsafe { SetLastError(ERROR_WINHTTP_CANNOT_CONNECT) };
         return std::ptr::null_mut();

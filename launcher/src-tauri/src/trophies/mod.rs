@@ -7,7 +7,9 @@
 //! tracker, the page and Trophy Debug mode never write over each other.
 
 pub mod db;
+pub mod notify;
 pub mod store;
+pub mod tracker;
 
 use std::{path::Path, sync::Mutex};
 
@@ -39,14 +41,26 @@ pub struct View {
 }
 
 /// Loads, changes and saves the progress under the lock.
-pub fn change<T>(base: &Path, edit: impl FnOnce(&mut Progress, &db::TrophyList) -> Result<T>) -> Result<T> {
+pub fn change<T>(
+    base: &Path,
+    edit: impl FnOnce(&mut Progress, &db::TrophyList) -> Result<T>,
+) -> Result<T> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let list = db::load(base, GAME);
     let mut progress = store::load(base, GAME).progress;
     let before = progress.clone();
     let result = edit(&mut progress, &list)?;
     if progress != before {
-        store::save(base, &progress)?;
+        // Only real changes earn a backup; play time and the read position
+        // change every minute and would push the useful backups out.
+        let meaningful = progress.unlocked != before.unlocked
+            || progress.settings != before.settings
+            || progress.hints != before.hints;
+        if meaningful {
+            store::save(base, &progress)?;
+        } else {
+            store::save_quiet(base, &progress)?;
+        }
     }
     Ok(result)
 }
@@ -97,13 +111,20 @@ pub fn export(base: &Path, to: &Path) -> Result<()> {
 }
 
 pub fn import(base: &Path, from: &Path) -> Result<usize> {
-    let text = std::fs::read_to_string(from).map_err(|e| anyhow::anyhow!("Could not read {}: {e}", from.display()))?;
+    let text = std::fs::read_to_string(from)
+        .map_err(|e| anyhow::anyhow!("Could not read {}: {e}", from.display()))?;
     let count = change(base, |p, list| {
         let imported = store::parse_import(&text, list)?;
         *p = imported;
         Ok(p.unlocked.len())
     })?;
-    crate::dlss::log(base, &format!("Trophies: imported {count} unlock(s) from {}", from.display()));
+    crate::dlss::log(
+        base,
+        &format!(
+            "Trophies: imported {count} unlock(s) from {}",
+            from.display()
+        ),
+    );
     Ok(count)
 }
 
@@ -113,7 +134,8 @@ pub fn restore(base: &Path, id: &str) -> Result<Progress> {
 }
 
 pub fn install_list(base: &Path, from: &Path) -> Result<String> {
-    let text = std::fs::read_to_string(from).map_err(|e| anyhow::anyhow!("Could not read {}: {e}", from.display()))?;
+    let text = std::fs::read_to_string(from)
+        .map_err(|e| anyhow::anyhow!("Could not read {}: {e}", from.display()))?;
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     db::install_list(base, GAME, &text)
 }

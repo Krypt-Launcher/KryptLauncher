@@ -1605,5 +1605,7 @@ export default {
   "Import this progress?": "Importer cette progression ?",
   "Your current progress is backed up first, then replaced by the file. The file is checked before anything changes.": "Votre progression actuelle est sauvegardée d’abord, puis remplacée par le fichier. Le fichier est vérifié avant tout changement.",
   "{0} trophies imported.": "{0} trophées importés.",
-  "Your current progress is backed up first, then replaced by this backup.": "Votre progression actuelle est sauvegardée d’abord, puis remplacée par cette sauvegarde."
+  "Your current progress is backed up first, then replaced by this backup.": "Votre progression actuelle est sauvegardée d’abord, puis remplacée par cette sauvegarde.",
+  "Simulation · trophy unlocked": "Simulation · trophée obtenu",
+  "Trophy unlocked": "Trophée obtenu"
 } satisfies Record<string, string>

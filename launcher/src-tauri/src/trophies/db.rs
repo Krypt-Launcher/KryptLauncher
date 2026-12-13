@@ -76,13 +76,18 @@ impl TrophyList {
 
 /// Parses and checks a list. A list that fails any check is never used.
 pub fn parse(text: &str) -> Result<TrophyList> {
-    let list: TrophyList = serde_json::from_str(text).context("The trophy list is not valid JSON")?;
+    let list: TrophyList =
+        serde_json::from_str(text).context("The trophy list is not valid JSON")?;
     validate(&list)?;
     Ok(list)
 }
 
 pub fn validate(list: &TrophyList) -> Result<()> {
-    ensure!(list.schema == SCHEMA, "Unsupported trophy list format {}", list.schema);
+    ensure!(
+        list.schema == SCHEMA,
+        "Unsupported trophy list format {}",
+        list.schema
+    );
     ensure!(!list.trophies.is_empty(), "The trophy list is empty");
     ensure!(
         list.list_version.len() == 10 && list.list_version.as_bytes()[4] == b'-',
@@ -92,15 +97,33 @@ pub fn validate(list: &TrophyList) -> Result<()> {
     for trophy in &list.trophies {
         ensure!(
             !trophy.id.is_empty()
-                && trophy.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
+                && trophy
+                    .id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
             "Invalid trophy id {:?}",
             trophy.id
         );
-        ensure!(ids.insert(trophy.id.as_str()), "Trophy {} is listed twice", trophy.id);
-        ensure!(!trophy.name.trim().is_empty(), "Trophy {} has no name", trophy.id);
+        ensure!(
+            ids.insert(trophy.id.as_str()),
+            "Trophy {} is listed twice",
+            trophy.id
+        );
+        ensure!(
+            !trophy.name.trim().is_empty(),
+            "Trophy {} has no name",
+            trophy.id
+        );
     }
-    let platinums = list.trophies.iter().filter(|t| t.grade == Grade::Platinum).count();
-    ensure!(platinums <= 1, "A list cannot have more than one platinum trophy");
+    let platinums = list
+        .trophies
+        .iter()
+        .filter(|t| t.grade == Grade::Platinum)
+        .count();
+    ensure!(
+        platinums <= 1,
+        "A list cannot have more than one platinum trophy"
+    );
     Ok(())
 }
 
@@ -116,7 +139,9 @@ pub fn load(base: &Path, game: &str) -> TrophyList {
 }
 
 fn update_path(base: &Path, game: &str) -> std::path::PathBuf {
-    base.join("trophies").join("db").join(format!("{game}.json"))
+    base.join("trophies")
+        .join("db")
+        .join(format!("{game}.json"))
 }
 
 /// Saves a newer list (already downloaded or imported). Refuses an invalid,
@@ -148,7 +173,10 @@ mod tests {
         let list = parse(BUILT_IN).unwrap();
         assert_eq!(list.game, "gta6");
         assert_eq!(list.trophies.len(), 55);
-        assert_eq!(list.trophies.iter().map(|t| t.gamerscore).sum::<u32>(), 1000);
+        assert_eq!(
+            list.trophies.iter().map(|t| t.gamerscore).sum::<u32>(),
+            1000
+        );
         assert_eq!(list.platinum().unwrap().id, "vice-got-a-price");
         let mut orders: Vec<u32> = list.trophies.iter().map(|t| t.order).collect();
         orders.dedup();
@@ -165,13 +193,26 @@ mod tests {
         list.list_version = "2099-01-01".into();
         list.trophies[1].xbox_id = Some("12".into());
         let newer = serde_json::to_string(&list).unwrap();
-        assert_eq!(install_list(base.path(), "gta6", &newer).unwrap(), "2099-01-01");
-        assert_eq!(load(base.path(), "gta6").trophies[1].xbox_id.as_deref(), Some("12"));
+        assert_eq!(
+            install_list(base.path(), "gta6", &newer).unwrap(),
+            "2099-01-01"
+        );
+        assert_eq!(
+            load(base.path(), "gta6").trophies[1].xbox_id.as_deref(),
+            Some("12")
+        );
 
         let mut broken = list.clone();
         broken.list_version = "2100-01-01".into();
         broken.trophies[2].id = broken.trophies[1].id.clone();
-        assert!(install_list(base.path(), "gta6", &serde_json::to_string(&broken).unwrap()).is_err());
+        assert!(
+            install_list(
+                base.path(),
+                "gta6",
+                &serde_json::to_string(&broken).unwrap()
+            )
+            .is_err()
+        );
         assert!(install_list(base.path(), "other", &newer).is_err());
     }
 }
