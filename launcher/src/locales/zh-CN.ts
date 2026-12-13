@@ -1216,7 +1216,7 @@ export default {
   "Join the Discord to play": "加入 Discord 才能开始游戏",
   "Krypt requires joining its Discord server before the first launch. You will get update announcements, help and news.": "首次启动前，Krypt 需要你加入其 Discord 服务器。你会收到更新公告、帮助和新闻。",
   "I joined, play": "我已加入，开始游戏",
-  "by morodevx": "作者：morodevx",
+  "by M&M Dev": "作者：M&M Dev",
   "Installing the files the game needs. This only happens once…": "正在安装游戏所需的文件。只需进行一次…",
   "check {0} in PC Setup": "在「电脑检查」中查看{0}",
   "close browsers and overlays (Discord, GeForce Experience, RivaTuner)": "关闭浏览器和叠加层（Discord、GeForce Experience、RivaTuner）",

@@ -1020,7 +1020,7 @@ export default {
   "Join the Discord to play": "انضم إلى Discord لتلعب",
   "Krypt requires joining its Discord server before the first launch. You will get update announcements, help and news.": "يتطلب Krypt الانضمام إلى خادم Discord الخاص به قبل التشغيل الأول. ستجد هناك إعلانات التحديثات والمساعدة والأخبار.",
   "I joined, play": "انضممت، العب",
-  "by morodevx": "من morodevx",
+  "by M&M Dev": "من M&M Dev",
   "Installing the files the game needs. This only happens once…": "جارٍ تثبيت الملفات التي تحتاجها اللعبة. يحدث هذا مرة واحدة فقط…",
   "check {0} in PC Setup": "تحقّق من {0} في «إعداد الكمبيوتر»",
   "close browsers and overlays (Discord, GeForce Experience, RivaTuner)": "أغلق المتصفحات وبرامج العرض فوق اللعبة (Discord وGeForce Experience وRivaTuner)",
