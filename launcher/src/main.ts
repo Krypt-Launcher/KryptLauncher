@@ -5057,6 +5057,11 @@ function mountShell(): void {
           ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>
         </button>
         <span class="title-center" id="title-center" data-tauri-drag-region>Krypt</span>
+        <div class="title-actions">
+        <button type="button" class="btn primary btn-launch title-launch" id="topbar-launch" data-action="topbar-launch">
+          ${icons.play}<span>${tx('Play')}</span>
+        </button>
+        </div>
         <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
           <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
           <button type="button" class="win-btn" id="win-max-btn" data-action="win-max" title="${tx('Maximize')}" aria-label="${tx('Maximize window')}">${icons.winMax}</button>
@@ -5126,9 +5131,7 @@ function mountShell(): void {
         <button type="button" class="btn text" data-process="shaders" disabled>
           ${icons.shaders}<span>${tx('Prepare Shaders')}</span>
         </button>
-        <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch">
-          ${icons.play}<span>${tx('Play')}</span>
-        </button>
+        <span class="status-version" id="status-version">v${esc(boot?.appVersion ?? '')}</span>
       </footer>
     </div>
 
