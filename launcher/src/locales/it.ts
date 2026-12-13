@@ -1083,5 +1083,7 @@ export default {
   "Community": "Community",
   "System": "Sistema",
   "Cheat codes": "Trucchi",
-  "Codes to enter in game with the D-pad.": "Codici da inserire in gioco con la croce direzionale."
+  "Codes to enter in game with the D-pad.": "Codici da inserire in gioco con la croce direzionale.",
+  "Trophies": "Trofei",
+  "Your progress, console style.": "I tuoi progressi, come su console."
 } satisfies Record<string, string>

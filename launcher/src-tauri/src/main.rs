@@ -14,6 +14,7 @@ mod reshade;
 mod runtimes;
 mod save_import;
 mod settings;
+mod trophies;
 mod updater;
 
 use std::{
@@ -614,6 +615,63 @@ fn relaunch_as_admin(app: tauri::AppHandle) -> Reply<()> {
     })())
 }
 
+// Trophies (see trophies/). Reads and writes are quick local file work.
+
+#[tauri::command]
+async fn trophies_view(state: State<'_, Launcher>) -> Reply<trophies::View> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || trophies::view(&base)).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn trophies_settings(state: State<'_, Launcher>, settings: trophies::store::Settings) -> Reply<()> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::set_settings(&base, settings)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_debug_unlock(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<Vec<String>> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::debug_unlock(&base, &ids)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_reset(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<usize> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::reset(&base, &ids)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_export(state: State<'_, Launcher>, path: PathBuf) -> Reply<()> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::export(&base, &path)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_import(state: State<'_, Launcher>, path: PathBuf) -> Reply<usize> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::import(&base, &path)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_restore(state: State<'_, Launcher>, id: String) -> Reply<()> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::restore(&base, &id).map(|_| ())).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn trophies_install_list(state: State<'_, Launcher>, path: PathBuf) -> Reply<String> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || trophies::install_list(&base, &path)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
 #[tauri::command]
 async fn reshade_status(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<reshade::Status> {
     let base = state.base.clone();
@@ -853,6 +911,14 @@ fn main() {
             dlss5_remove,
             dlss5_check_placed,
             relaunch_as_admin,
+            trophies_view,
+            trophies_settings,
+            trophies_debug_unlock,
+            trophies_reset,
+            trophies_export,
+            trophies_import,
+            trophies_restore,
+            trophies_install_list,
             reshade_status,
             reshade_install,
             reshade_set_preset,

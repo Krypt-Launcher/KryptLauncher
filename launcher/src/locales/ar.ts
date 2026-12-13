@@ -1083,5 +1083,7 @@ export default {
   "Community": "المجتمع",
   "System": "النظام",
   "Cheat codes": "رموز الغش",
-  "Codes to enter in game with the D-pad.": "رموز تُدخل في اللعبة بأزرار الاتجاه."
+  "Codes to enter in game with the D-pad.": "رموز تُدخل في اللعبة بأزرار الاتجاه.",
+  "Trophies": "الجوائز",
+  "Your progress, console style.": "تقدمك بأسلوب منصات الألعاب."
 } satisfies Record<string, string>

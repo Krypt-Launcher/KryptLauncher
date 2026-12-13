@@ -1299,5 +1299,7 @@ export default {
   "Community": "커뮤니티",
   "System": "시스템",
   "Cheat codes": "치트 코드",
-  "Codes to enter in game with the D-pad.": "게임에서 방향 패드로 입력하는 코드."
+  "Codes to enter in game with the D-pad.": "게임에서 방향 패드로 입력하는 코드.",
+  "Trophies": "트로피",
+  "Your progress, console style.": "콘솔 스타일의 진행 상황."
 } satisfies Record<string, string>

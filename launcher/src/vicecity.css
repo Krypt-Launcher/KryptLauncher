@@ -750,3 +750,64 @@ html[dir="rtl"] .vc-hero-art {
 .dlss5-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .dlss5-drop { margin: 4px 16px 12px; opacity: 0.7; font-size: 0.85rem; }
 .dlss5-card .readiness-pill { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ===== Trophies ===== */
+.trophy-badge {
+  --size: 40px;
+  width: var(--size); height: var(--size); flex: none;
+  display: inline-grid; place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.18), 0 4px 14px rgba(0,0,0,.35);
+}
+.trophy-badge svg { width: 58%; height: 58%; }
+.trophy-badge.grade-bronze { background: radial-gradient(circle at 35% 30%, #e7a36b, #8a4a25 70%); }
+.trophy-badge.grade-silver { background: radial-gradient(circle at 35% 30%, #f1f3f7, #8a93a6 70%); color: #1d1a29; }
+.trophy-badge.grade-gold { background: radial-gradient(circle at 35% 30%, #ffe08a, #c98a12 70%); color: #2a1a00; }
+.trophy-badge.grade-platinum { background: radial-gradient(circle at 35% 30%, #c9f2ff, #5b7fd6 55%, #9b5cff 90%); }
+.trophy-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 20px 22px; }
+.trophy-ring {
+  --pct: 0;
+  width: 112px; height: 112px; border-radius: 50%;
+  display: grid; place-content: center; text-align: center;
+  background:
+    radial-gradient(closest-side, var(--bg-elevated, #15121f) 78%, transparent 79%),
+    conic-gradient(#ff4f8b 0, #ff7a45 calc(var(--pct) * 0.5%), #ffb347 calc(var(--pct) * 1%), rgba(255,255,255,.08) 0);
+}
+.trophy-ring-value { font-size: 1.7rem; font-weight: 800; font-style: italic; }
+.trophy-ring-label { font-size: .75rem; opacity: .7; text-transform: uppercase; letter-spacing: .08em; }
+.trophy-hero-line { margin: 6px 0 10px; font-weight: 600; }
+.trophy-progress { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 8px; }
+.trophy-progress span { display: block; height: 100%; background: linear-gradient(90deg, #ff4f8b, #ff7a45, #ffb347); }
+.trophy-grades { display: grid; grid-template-columns: repeat(4, auto); gap: 14px; }
+.trophy-grade-count { display: grid; justify-items: center; gap: 4px; min-width: 58px; }
+.trophy-grade-num { font-weight: 800; font-size: 1.1rem; }
+.trophy-grade-num small { opacity: .55; font-weight: 600; }
+.trophy-grade-name { font-size: .72rem; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+.trophy-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.trophy-search { flex: 1 1 180px; min-width: 160px; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.chip:hover { background: rgba(255,255,255,.08); }
+.chip.is-active { background: linear-gradient(90deg, rgba(255,79,139,.28), rgba(255,122,69,.28)); border-color: rgba(255,122,69,.6); }
+.trophy-list { list-style: none; margin: 0; padding: 4px 0; }
+.trophy-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.trophy-row:not(.is-unlocked) .trophy-badge { filter: grayscale(.85) brightness(.6); }
+.trophy-row.is-secret .trophy-name { font-style: italic; opacity: .8; }
+.trophy-name { font-weight: 700; }
+.trophy-desc { margin: 2px 0 4px; opacity: .8; font-size: .9rem; }
+.trophy-when { font-size: .8rem; color: #7ee2a8; }
+.trophy-when.is-locked { color: inherit; opacity: .5; }
+.trophy-debug-tag { color: #ffb347; }
+.trophy-unconfirmed { font-size: .7rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: rgba(255,179,71,.14); color: #ffcf8a; vertical-align: middle; }
+.trophy-side { display: grid; justify-items: end; gap: 4px; }
+.trophy-grade { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.06); }
+.trophy-grade.grade-gold { color: #ffd66b; }
+.trophy-grade.grade-silver { color: #dfe4ee; }
+.trophy-grade.grade-bronze { color: #e9a774; }
+.trophy-grade.grade-platinum { color: #b9e6ff; }
+.trophy-rarity { font-size: .72rem; opacity: .65; }
+.trophy-rarity.rarity-ultra, .trophy-rarity.rarity-very { color: #ff9ec2; opacity: 1; }
+.trophy-source, .trophy-card-intro { margin: 10px 16px 14px; opacity: .6; font-size: .8rem; }
+.trophy-head-actions { display: flex; gap: 8px; }
+@media (max-width: 900px) { .trophy-hero { grid-template-columns: auto 1fr; } .trophy-grades { grid-column: 1 / -1; } }

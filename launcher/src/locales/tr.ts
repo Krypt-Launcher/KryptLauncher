@@ -1083,5 +1083,7 @@ export default {
   "Community": "Topluluk",
   "System": "Sistem",
   "Cheat codes": "Hile kodları",
-  "Codes to enter in game with the D-pad.": "Oyunda yön tuşlarıyla girilecek kodlar."
+  "Codes to enter in game with the D-pad.": "Oyunda yön tuşlarıyla girilecek kodlar.",
+  "Trophies": "Kupalar",
+  "Your progress, console style.": "İlerlemen, konsol tarzında."
 } satisfies Record<string, string>

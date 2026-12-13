@@ -1328,5 +1328,7 @@ export default {
   "Community": "社群",
   "System": "系統",
   "Cheat codes": "作弊碼",
-  "Codes to enter in game with the D-pad.": "在遊戲中用方向鍵輸入的代碼。"
+  "Codes to enter in game with the D-pad.": "在遊戲中用方向鍵輸入的代碼。",
+  "Trophies": "獎盃",
+  "Your progress, console style.": "主機風格的進度。"
 } satisfies Record<string, string>

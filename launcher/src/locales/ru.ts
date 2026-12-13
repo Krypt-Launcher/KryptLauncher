@@ -1343,5 +1343,7 @@ export default {
   "Community": "Сообщество",
   "System": "Система",
   "Cheat codes": "Чит-коды",
-  "Codes to enter in game with the D-pad.": "Коды для ввода в игре крестовиной."
+  "Codes to enter in game with the D-pad.": "Коды для ввода в игре крестовиной.",
+  "Trophies": "Трофеи",
+  "Your progress, console style.": "Ваш прогресс в стиле консоли."
 } satisfies Record<string, string>

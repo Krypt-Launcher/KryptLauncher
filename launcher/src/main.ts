@@ -2,6 +2,7 @@ import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
+import { handleTrophiesInput, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
@@ -103,10 +104,13 @@ const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="t
 
 const GAMEPAD_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 4.5h6.8a3.1 3.1 0 0 1 3 2.4l.6 3a1.8 1.8 0 0 1-3.1 1.6L10.6 10H5.4l-1.3 1.5A1.8 1.8 0 0 1 1 9.9l.6-3a3.1 3.1 0 0 1 3-2.4Z"/><path d="M5.2 6.4v2M4.2 7.4h2"/><circle cx="10.6" cy="6.9" r=".5" fill="currentColor"/><circle cx="11.8" cy="8" r=".5" fill="currentColor"/></svg>`
 
+const TROPHY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h7v3.2a3.5 3.5 0 0 1-7 0V2.5Z"/><path d="M4.5 3.5H2.6v1a2.2 2.2 0 0 0 2.1 2.2M11.5 3.5h1.9v1a2.2 2.2 0 0 1-2.1 2.2"/><path d="M8 9.2v2.3M5.5 13.5h5l-.6-2H6.1l-.6 2Z"/></svg>`
+
 const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Play', label: 'Play', icon: icons.play, group: 'Game' },
   { id: 'Settings', label: 'Settings', icon: icons.settings, group: 'Game' },
   { id: 'Mods', label: 'Mods', icon: icons.mods, group: 'Game' },
+  { id: 'Trophies', label: 'Trophies', icon: TROPHY_ICON, group: 'Game' },
   { id: 'Cheats', label: 'Cheat codes', icon: GAMEPAD_ICON, group: 'Game' },
   { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
   { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark, group: 'Graphics' },
@@ -774,6 +778,8 @@ function getTopbarSubtitle(): string {
         ? t('{0} / {1} verified · SHA-256', verified, recommended.length)
         : t('Signed runtimes & MFG-Unlocker')
     }
+    case 'Trophies':
+      return t('Your progress, console style.')
     case 'Cheats':
       return t('Codes to enter in game with the D-pad.')
     case 'Reshade':
@@ -3240,6 +3246,9 @@ function renderPane(): void {
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
       break
+    case 'Trophies':
+      replaceContent(pane, renderTrophiesPane())
+      break
     case 'Cheats':
       replaceContent(pane, renderCheatsPane())
       break
@@ -4087,6 +4096,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Mods') void refreshMods()
     if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
+    if (tab === 'Trophies') void loadTrophies(() => tab === 'Trophies' && renderPane())
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
   if (focus) el('tab-' + next)?.focus()
@@ -4101,8 +4111,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     await runReshadeAction(name, triggerBtn, config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     return
   }
-  if (name.startsWith('dlss-')) {
+  if (name.startsWith('dlss-') || name.startsWith('dlss5-')) {
     await runDlssAction(name, triggerBtn, config, () => tab === 'Dlss' && renderPane())
+    return
+  }
+  if (name.startsWith('trophies-')) {
+    await runTrophiesAction(name, triggerBtn, () => tab === 'Trophies' && renderPane())
     return
   }
   if (name.startsWith('discord-')) {
@@ -4784,6 +4798,7 @@ function wireEvents(): void {
 
     if (handleDiscordInput(target, () => refreshDiscordButtons(document))) return
     if (handleCheatsInput(target, () => tab === 'Cheats' && renderPane())) return
+    if (handleTrophiesInput(target, () => tab === 'Trophies' && renderPane())) return
     if (handleReshadeInput(target, () => tab === 'Reshade' && renderPane())) return
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
