@@ -9,6 +9,7 @@ mod hardware;
 mod mods;
 mod pcsetup;
 mod process;
+mod reshade;
 mod runtimes;
 mod save_import;
 mod settings;
@@ -483,6 +484,62 @@ async fn dlss_restore(state: State<'_, Launcher>, larp_exe: PathBuf, id: String)
     .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+async fn reshade_status(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<reshade::Status> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        let root = process::runtime_dir(&larp_exe)?;
+        Ok(reshade::status(&base, &root))
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+/// Runs a ReShade change while no game or other launcher operation is running.
+async fn reshade_change<T: Send + 'static>(
+    state: State<'_, Launcher>,
+    larp_exe: PathBuf,
+    change: impl FnOnce(&Path, &Path) -> Result<T> + Send + 'static,
+) -> Reply<T> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&larp_exe)?;
+            change(&state.base, &root)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn reshade_install(
+    state: State<'_, Launcher>,
+    larp_exe: PathBuf,
+    preset: String,
+    replace_foreign: bool,
+) -> Reply<String> {
+    reshade_change(state, larp_exe, move |base, root| {
+        reshade::install(base, root, &preset, replace_foreign)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn reshade_set_preset(state: State<'_, Launcher>, larp_exe: PathBuf, preset: String) -> Reply<()> {
+    reshade_change(state, larp_exe, move |base, root| reshade::set_preset(base, root, &preset)).await
+}
+
+#[tauri::command]
+async fn reshade_uninstall(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<()> {
+    reshade_change(state, larp_exe, reshade::uninstall).await
+}
+
+#[tauri::command]
+async fn reshade_restore(state: State<'_, Launcher>, larp_exe: PathBuf, id: String) -> Reply<()> {
+    reshade_change(state, larp_exe, move |base, root| reshade::restore(base, root, &id)).await
+}
+
 fn open_directory(path: &Path) -> Result<()> {
     let explorer = std::env::var_os("WINDIR")
         .map(PathBuf::from)
@@ -645,6 +702,11 @@ fn main() {
             dlss_status,
             dlss_backup,
             dlss_restore,
+            reshade_status,
+            reshade_install,
+            reshade_set_preset,
+            reshade_uninstall,
+            reshade_restore,
         ])
         .run(tauri::generate_context!())
         .expect("LARP Launcher failed to start");

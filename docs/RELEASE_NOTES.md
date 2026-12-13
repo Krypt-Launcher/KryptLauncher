@@ -1,3 +1,10 @@
+## Nouveautés de la 0.8.0, édition Vice City
+
+- Nouveau look néon et tableau de bord avec gros bouton **Lancer le jeu**.
+- Page **ReShade** : installation en un clic depuis reshade.me, 4 presets, désinstallation et sauvegardes.
+- Page **NVIDIA DLSS** : versions, compatibilité de ta carte, mise à jour sûre avec sauvegarde.
+- Page **Discord** : ton statut « en jeu » sur Discord (Rich Presence).
+
 ## Installer Krypt en 3 étapes
 
 1. Télécharge **Krypt-Setup.exe** juste en dessous (dans « Assets »).

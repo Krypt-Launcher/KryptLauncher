@@ -1319,5 +1319,7 @@ export default {
   "Quick access": "快速存取",
   "All release notes": "全部更新說明",
   "NVIDIA DLSS": "NVIDIA DLSS",
-  "Versions, compatibility and backups.": "版本、相容性和備份。"
+  "Versions, compatibility and backups.": "版本、相容性和備份。",
+  "ReShade": "ReShade",
+  "Visual effects and presets for the game.": "遊戲的視覺效果與預設。"
 } satisfies Record<string, string>

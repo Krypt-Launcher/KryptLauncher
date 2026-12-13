@@ -369,3 +369,74 @@ html[dir="rtl"] .vc-hero::after {
     transform: none;
   }
 }
+
+/* ---- ReShade presets ---------------------------------------------------- */
+.reshade-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.reshade-preset {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.reshade-preset input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reshade-preset:hover {
+  border-color: rgba(45, 226, 230, 0.4);
+}
+
+.reshade-preset.is-chosen {
+  border-color: #ff4f8b;
+  background: rgba(255, 79, 139, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 79, 139, 0.35), 0 0 18px -6px rgba(255, 79, 139, 0.6);
+}
+
+.reshade-preset:has(input:focus-visible) {
+  outline: 2px solid #2de2e6;
+  outline-offset: 2px;
+}
+
+.reshade-preset-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.reshade-preset-name small {
+  font-weight: 600;
+  color: var(--fg-subtle, var(--fg-muted));
+}
+
+.reshade-active {
+  margin-inline-start: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(45, 226, 230, 0.15);
+  color: #2de2e6;
+}
+
+@media (max-width: 760px) {
+  .reshade-presets {
+    grid-template-columns: 1fr;
+  }
+}

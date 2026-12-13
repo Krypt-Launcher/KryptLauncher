@@ -415,7 +415,7 @@ pub fn list(root: Option<&Path>) -> Vec<Status> {
 
 // reqwest's outer display often contains only the URL. Classify the causes
 // without sending network details or URL parameters to the UI (#819).
-fn transfer_problem(error: &(dyn std::error::Error + 'static)) -> String {
+pub(crate) fn transfer_problem(error: &(dyn std::error::Error + 'static)) -> String {
     let mut cause = Some(error);
     let mut connection = false;
     while let Some(err) = cause {

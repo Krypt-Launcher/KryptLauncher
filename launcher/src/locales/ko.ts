@@ -1290,5 +1290,7 @@ export default {
   "Quick access": "빠른 실행",
   "All release notes": "전체 릴리스 노트",
   "NVIDIA DLSS": "NVIDIA DLSS",
-  "Versions, compatibility and backups.": "버전, 호환성 및 백업."
+  "Versions, compatibility and backups.": "버전, 호환성 및 백업.",
+  "ReShade": "ReShade",
+  "Visual effects and presets for the game.": "게임용 시각 효과와 프리셋."
 } satisfies Record<string, string>

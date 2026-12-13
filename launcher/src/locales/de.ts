@@ -1074,5 +1074,7 @@ export default {
   "Quick access": "Schnellzugriff",
   "All release notes": "Alle Versionshinweise",
   "NVIDIA DLSS": "NVIDIA DLSS",
-  "Versions, compatibility and backups.": "Versionen, Kompatibilität und Sicherungen."
+  "Versions, compatibility and backups.": "Versionen, Kompatibilität und Sicherungen.",
+  "ReShade": "ReShade",
+  "Visual effects and presets for the game.": "Visuelle Effekte und Presets für das Spiel."
 } satisfies Record<string, string>

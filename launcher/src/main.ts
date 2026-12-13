@@ -2,6 +2,7 @@ import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
+import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
 import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
@@ -105,6 +106,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'Settings', label: 'Settings', icon: icons.settings },
   { id: 'Mods', label: 'Mods', icon: icons.mods },
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes },
+  { id: 'Reshade', label: 'ReShade', icon: icons.palette },
   { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark },
   { id: 'Discord', label: 'Discord', icon: icons.chat },
   { id: 'Console', label: 'Console', icon: icons.console },
@@ -768,6 +770,8 @@ function getTopbarSubtitle(): string {
         ? t('{0} / {1} verified · SHA-256', verified, recommended.length)
         : t('Signed runtimes & MFG-Unlocker')
     }
+    case 'Reshade':
+      return t('Visual effects and presets for the game.')
     case 'Dlss':
       return t('Versions, compatibility and backups.')
     case 'Discord':
@@ -1613,6 +1617,7 @@ function renderDashboardExtras(): string {
           ${shortcut('data-tab="Settings"', icons.settings, 'Settings')}
           ${shortcut('data-tab="Mods"', icons.mods, 'Mods')}
           ${shortcut('data-tab="Setup"', icons.setup, 'PC Setup')}
+          ${shortcut('data-tab="Reshade"', icons.palette, 'ReShade')}
           ${shortcut('data-tab="Dlss"', icons.spark, 'NVIDIA DLSS')}
           ${shortcut('data-tab="Discord"', icons.chat, 'Discord')}
           ${shortcut('data-action="open-logs"', icons.folder, 'Open Logs Folder')}
@@ -3208,6 +3213,9 @@ function renderPane(): void {
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
       break
+    case 'Reshade':
+      replaceContent(pane, renderReshadePane(config.paths.larpExe))
+      break
     case 'Dlss':
       replaceContent(pane, renderDlssPane(hardware, config.paths.larpExe))
       break
@@ -4047,6 +4055,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Runtimes' && !runtimeBusy) void refreshRuntimes()
     if (tab === 'Setup') void refreshSetup()
     if (tab === 'Mods') void refreshMods()
+    if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     if (tab === 'Dlss') void loadDlss(config.paths.larpExe, () => tab === 'Dlss' && renderPane())
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
@@ -4058,6 +4067,10 @@ function selectTab(next: Tab, focus = false): void {
  * ============================================================================ */
 
 async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<void> {
+  if (name.startsWith('reshade-')) {
+    await runReshadeAction(name, triggerBtn, config.paths.larpExe, () => tab === 'Reshade' && renderPane())
+    return
+  }
   if (name.startsWith('dlss-')) {
     await runDlssAction(name, triggerBtn, config.paths.larpExe, () => tab === 'Dlss' && renderPane())
     return
@@ -4734,6 +4747,7 @@ function wireEvents(): void {
     const target = event.target as HTMLInputElement
 
     if (handleDiscordInput(target, () => refreshDiscordButtons(document))) return
+    if (handleReshadeInput(target, () => tab === 'Reshade' && renderPane())) return
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
       cacheEdit = { value: target.value }
