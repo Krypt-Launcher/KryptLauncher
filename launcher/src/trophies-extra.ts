@@ -84,7 +84,8 @@ const CATEGORY_NAME: Record<string, string> = {
   platinum: 'Platinum',
 }
 
-addTrophySection(v => {
+/** Trophy statistics, shown on the Statistics page. */
+export function trophyStatsHtml(v: TrophyView): string {
   const { trophies } = v.list
   const unlocked = v.progress.unlocked
   const genuine = Object.entries(unlocked).filter(([, u]) => u.source !== 'debug')
@@ -113,8 +114,9 @@ addTrophySection(v => {
     debug: Object.values(unlocked).filter(u => u.source === 'debug').length,
   }
   return `
-    <section class="card trophy-stats" aria-label="${tx('Statistics')}">
-      <div class="card-head"><span class="section-title">${tx('Statistics')}</span></div>
+    <section class="card trophy-stats" aria-label="${tx('Trophies')}">
+      <div class="trophy-toolbar"><span class="section-title">${tx('Trophies')} · ${Object.keys(unlocked).length} / ${trophies.length}</span>
+        <button type="button" class="btn sm" data-tab="Trophies">${tx('See all')}</button></div>
       <div class="trophy-stat-grid">
         <div><span class="trophy-stat-value">${esc(pace)}</span><span class="trophy-stat-label">${tx('trophies per hour of play')}</span></div>
         <div><span class="trophy-stat-value">${esc(avgGap)}</span><span class="trophy-stat-label">${tx('of play between two trophies')}</span></div>
@@ -134,7 +136,7 @@ addTrophySection(v => {
       }
       <p class="setting-desc trophy-card-intro">${tx('Statistics count only trophies from the game and your rules, never the ones forced in debug mode. Krypt has no server, so there is no comparison with other players.')}</p>
     </section>`
-})
+}
 
 // ---- Trophy Debug mode -----------------------------------------------------
 

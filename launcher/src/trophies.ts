@@ -3,7 +3,7 @@
 // backend (src-tauri/src/trophies); this file only shows them.
 import { invoke } from '@tauri-apps/api/core'
 import { confirmDialog } from './dlss'
-import { t } from './i18n'
+import { getLanguage, t } from './i18n'
 import { esc } from './ui'
 
 export type Grade = 'bronze' | 'silver' | 'gold' | 'platinum'
@@ -149,7 +149,7 @@ export function gradeLabel(grade: Grade, mode: Mode, gamerscore: number): string
 }
 
 function formatDate(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(seconds * 1000).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function formatPlaytime(seconds: number): string {
@@ -169,52 +169,55 @@ function summary(v: TrophyView): string {
   const score = got.reduce((sum, tr) => sum + tr.gamerscore, 0)
   const totalScore = trophies.reduce((sum, tr) => sum + tr.gamerscore, 0)
   const points = got.reduce((sum, tr) => sum + POINTS[tr.grade], 0)
+  const totalPoints = trophies.reduce((sum, tr) => sum + POINTS[tr.grade], 0)
   const grades = GRADES.map(g => {
     const all = trophies.filter(tr => tr.grade === g)
     const have = all.filter(tr => unlocked[tr.id]).length
     return `<div class="trophy-grade-count grade-${g}">
-      ${trophyIcon(g === 'platinum' ? 'platinum' : 'misc', g, 28)}
-      <span class="trophy-grade-num">${have}<small>/${all.length}</small></span>
       <span class="trophy-grade-name">${tx(GRADE_LABEL[g])}</span>
+      <span class="trophy-grade-num">${trophyIcon(g === 'platinum' ? 'platinum' : 'misc', g, 18)}${have} / ${all.length}</span>
     </div>`
   }).join('')
   const scoreLine =
-    mode === 'ps5'
-      ? tx('{0} trophy points', points)
-      : mode === 'xbox'
-        ? tx('{0} / {1} G', score, totalScore)
-        : `${tx('{0} / {1} G', score, totalScore)} · ${tx('{0} trophy points', points)}`
+    mode === 'xbox'
+      ? tx('{0} / {1} G', score, totalScore)
+      : tx('{0} points out of {1} (weighted by grade, as on PlayStation)', points, totalPoints) +
+        (mode === 'hybrid' ? ` · ${tx('{0} / {1} G', score, totalScore)}` : '')
+  // Story against the rest, like a base game and its add-ons.
+  const part = (label: string, list: Trophy[]) => {
+    const have = list.filter(tr => unlocked[tr.id]).length
+    const pct = list.length ? Math.round((have / list.length) * 100) : 0
+    return `<div class="trophy-part"><div class="trophy-part-head"><span>${tx(label)}</span><span>${have} / ${list.length}</span></div>
+      <div class="trophy-progress thin"><span style="width:${pct}%"></span></div></div>`
+  }
+  const story = trophies.filter(tr => tr.category === 'story')
+  const rest = trophies.filter(tr => tr.category !== 'story' && tr.category !== 'platinum')
   return `
     <section class="trophy-hero card">
-      <div class="trophy-ring" style="--pct:${percent}">
-        <span class="trophy-ring-value">${percent}%</span>
-        <span class="trophy-ring-label">${tx('complete')}</span>
+      <div class="trophy-hero-top">
+        <span class="trophy-hero-pct">${percent}%</span>
+        <div class="trophy-hero-text">
+          <span class="trophy-kicker">${tx('Completion')}</span>
+          <span class="trophy-hero-line">${tx('{0} of {1} trophies', got.length, trophies.length)}</span>
+          <span class="trophy-hero-sub">${scoreLine}</span>
+        </div>
       </div>
-      <div class="trophy-hero-text">
-        <span class="card-title">Grand Theft Auto VI</span>
-        <p class="trophy-hero-line">${tx('{0} of {1} trophies', got.length, trophies.length)} · ${scoreLine}</p>
-        <div class="trophy-progress"><span style="width:${percent}%"></span></div>
-        <p class="setting-desc">${tx('Play time measured by Krypt: {0}', formatPlaytime(v.progress.playtime))}</p>
-      </div>
+      <div class="trophy-progress"><span style="width:${percent}%"></span></div>
+      <div class="trophy-parts">${part('Story', story)}${part('Rest of the game', rest)}</div>
       <div class="trophy-grades">${grades}</div>
     </section>`
 }
 
-function controls(v: TrophyView): string {
-  const mode = v.progress.settings.mode
-  const chip = (value: Filter, label: string) =>
-    `<button type="button" class="chip${filter === value ? ' is-active' : ''}" data-action="trophies-filter" data-filter="${value}" aria-pressed="${filter === value}">${tx(label)}</button>`
-  const modeChip = (value: Mode, label: string) =>
-    `<button type="button" class="chip${mode === value ? ' is-active' : ''}" data-action="trophies-mode" data-mode="${value}" aria-pressed="${mode === value}"${busy ? ' disabled' : ''}>${esc(label)}</button>`
+function controls(): string {
+  const option = (value: Filter, label: string) =>
+    `<option value="${value}"${filter === value ? ' selected' : ''}>${tx(label)}</option>`
   return `
     <div class="trophy-toolbar">
-      <div class="chip-row" role="group" aria-label="${tx('Filter')}">
-        ${chip('all', 'All')}${chip('unlocked', 'Unlocked')}${chip('locked', 'Missing')}${chip('hidden', 'Hidden')}${chip('rare', 'Rare')}
-      </div>
+      <span class="section-title">${tx('All trophies')}</span>
       <input type="search" class="input trophy-search" id="trophy-search" placeholder="${tx('Search a trophy')}" value="${esc(search)}" aria-label="${tx('Search a trophy')}">
-      <div class="chip-row" role="group" aria-label="${tx('Display')}">
-        ${modeChip('ps5', 'PS5')}${modeChip('xbox', 'Xbox')}${modeChip('hybrid', t('Hybrid'))}
-      </div>
+      <select class="input trophy-filter" id="trophy-filter" aria-label="${tx('Filter')}">
+        ${option('all', 'All')}${option('unlocked', 'Unlocked')}${option('locked', 'Missing')}${option('hidden', 'Hidden')}${option('rare', 'Rare')}
+      </select>
     </div>`
 }
 
@@ -244,24 +247,24 @@ function row(tr: Trophy, v: TrophyView): string {
   const unlock = v.progress.unlocked[tr.id]
   const secret = tr.hidden && !unlock
   const mode = v.progress.settings.mode
-  const r = rarity(tr.grade)
   const name = secret ? t('Hidden trophy') : tr.name
   const desc = secret ? t('Keep playing to reveal it.') : tr.description
-  const status = unlock
-    ? `<span class="trophy-when">${tx('Unlocked {0}', formatDate(unlock.at))}${unlock.source === 'debug' ? ` · <span class="trophy-debug-tag">${tx('forced (debug)')}</span>` : ''}${unlock.source === 'rule' ? ` · ${tx('by a rule')}` : ''}</span>`
-    : `<span class="trophy-when is-locked">${tx('Not unlocked')}</span>`
+  const extra = unlock?.source === 'debug' ? ` · <span class="trophy-debug-tag">${tx('forced (debug)')}</span>` : unlock?.source === 'rule' ? ` · ${tx('by a rule')}` : ''
+  const when = unlock
+    ? `<span class="trophy-when">${esc(formatDate(unlock.at))}${extra}</span>`
+    : `<span class="trophy-when is-locked">${tx('Locked')}</span>`
+  const info = !tr.confirmed && !secret ? ` <span class="trophy-info-dot" title="${tx('Public guides do not agree yet on how it unlocks.')}">ⓘ</span>` : ''
   return `
     <li class="trophy-row${unlock ? ' is-unlocked' : ''}${secret ? ' is-secret' : ''}">
       ${trophyIcon(secret ? 'misc' : tr.category, tr.grade)}
       <div class="trophy-info">
-        <span class="trophy-name">${esc(name)}${!tr.confirmed && !secret ? ` <span class="trophy-unconfirmed" title="${tx('Public guides do not agree yet on how it unlocks.')}">${tx('to confirm')}</span>` : ''}</span>
+        <span class="trophy-name">${esc(name)}${info}</span>
         <p class="trophy-desc">${esc(desc)}</p>
-        ${status}
         ${v.progress.settings.hunterMode && !unlock ? hintsHtml(tr, v) : ''}
       </div>
       <div class="trophy-side">
+        ${when}
         <span class="trophy-grade grade-${tr.grade}">${esc(gradeLabel(tr.grade, mode, tr.gamerscore))}</span>
-        <span class="trophy-rarity rarity-${r.key}">${esc(r.label)}</span>
       </div>
     </li>`
 }
@@ -288,6 +291,15 @@ function settingsCard(v: TrophyView): string {
   return `
     <section class="card" aria-label="${tx('Trophy settings')}">
       <div class="card-head"><span class="section-title">${tx('Trophy settings')}</span></div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-label">${tx('Display')}</span>
+          <p class="setting-desc">${tx('How grades and points are shown.')}</p>
+        </div>
+        <select class="input trophy-mode" id="trophy-mode" aria-label="${tx('Display')}"${busy ? ' disabled' : ''}>
+          ${(['ps5', 'xbox', 'hybrid'] as Mode[]).map(m => `<option value="${m}"${s.mode === m ? ' selected' : ''}>${m === 'ps5' ? 'PS5' : m === 'xbox' ? 'Xbox' : tx('Hybrid')}</option>`).join('')}
+        </select>
+      </div>
       ${toggle('notifications', 'Notifications', 'Show a notification when you unlock a trophy.')}
       ${toggle('sound', 'Sound', 'Play a short sound with the notification.')}
       ${toggle('hunterMode', 'Trophy Hunter mode', 'Shows step-by-step hints without spoilers on trophies you do not have yet.')}
@@ -349,7 +361,7 @@ export function renderTrophiesPane(): string {
       ${summary(v)}
       ${extras.map(render => render(v)).join('')}
       <section class="card" aria-label="${tx('Trophies')}">
-        ${controls(v)}
+        ${controls()}
         ${
           list.length
             ? `<ul class="trophy-list">${list.map(tr => row(tr, v)).join('')}</ul>`
@@ -363,6 +375,15 @@ export function renderTrophiesPane(): string {
 }
 
 export function handleTrophiesInput(target: HTMLInputElement, rerender: () => unknown): boolean {
+  if (target.id === 'trophy-filter') {
+    filter = target.value as Filter
+    rerender()
+    return true
+  }
+  if (target.id === 'trophy-mode' && view) {
+    void saveSettings({ ...view.progress.settings, mode: target.value as Mode }, rerender)
+    return true
+  }
   if (target.id === 'trophy-search') {
     search = target.value.trim()
     rerender()

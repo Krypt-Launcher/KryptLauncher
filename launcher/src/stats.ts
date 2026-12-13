@@ -3,6 +3,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { getLanguage, t } from './i18n'
 import { type TrophyView, formatPlaytime } from './trophies'
+import { trophyStatsHtml } from './trophies-extra'
 import { esc } from './ui'
 
 interface Session {
@@ -42,12 +43,8 @@ function startOfDay(secs: number): number {
   return Math.floor(d.getTime() / 1000)
 }
 
-function tile(value: string, label: string): string {
-  return `<div class="stat-tile"><span class="stat-value">${esc(value)}</span><span class="stat-label">${tx(label)}</span></div>`
-}
-
 /** Play time per day for the last 14 days, as a simple bar chart. */
-function days(sessions: Session[]): string {
+function days(sessions: Session[]): { bars: string; week: number } {
   const today = startOfDay(Date.now() / 1000)
   const lang = getLanguage()
   const buckets = Array.from({ length: 14 }, (_, i) => ({ day: today - (13 - i) * DAY, secs: 0 }))
@@ -69,31 +66,11 @@ function days(sessions: Session[]): string {
       </div>`
     })
     .join('')
-  return `
-    <section class="card stats-days" aria-label="${tx('Last 14 days')}">
-      <div class="card-head"><span class="section-title">${tx('Last 14 days')}</span><span class="stats-aside">${tx('This week: {0}', formatPlaytime(week))}</span></div>
-      <div class="day-bars">${bars}</div>
-    </section>`
+  return { bars: `<div class="day-bars" role="img" aria-label="${tx('Play time per day, last 14 days')}">${bars}</div>`, week }
 }
 
 function trophyCard(): string {
-  if (!trophies) return ''
-  const list = trophies.list.trophies
-  const got = list.filter(tr => trophies?.progress.unlocked[tr.id])
-  const pct = list.length ? Math.round((got.length / list.length) * 100) : 0
-  const last = Object.entries(trophies.progress.unlocked).sort((a, b) => b[1].at - a[1].at)[0]
-  const lastName = last ? list.find(tr => tr.id === last[0])?.name : undefined
-  return `
-    <section class="card stats-trophies" aria-label="${tx('Trophies')}">
-      <div class="card-head"><span class="section-title">${tx('Trophies')}</span>
-        <button type="button" class="btn sm" data-tab="Trophies">${tx('See all')}</button></div>
-      <div class="stats-trophy-row">
-        <span class="stat-value">${got.length}/${list.length}</span>
-        <div class="trophy-progress"><span style="width:${pct}%"></span></div>
-        <span class="stats-aside">${pct} %</span>
-      </div>
-      ${lastName ? `<p class="setting-desc">${tx('Latest: {0}', lastName)}</p>` : ''}
-    </section>`
+  return trophies ? trophyStatsHtml(trophies) : ''
 }
 
 export function renderStatsPane(): string {
@@ -110,8 +87,9 @@ export function renderStatsPane(): string {
   }
   const longest = Math.max(...s.sessions.map(x => x.seconds), 0)
   const lang = getLanguage()
-  const recent = [...s.sessions]
-    .sort((a, b) => b.start - a.start)
+  const last = [...s.sessions].sort((a, b) => b.start - a.start)
+  const chart = days(s.sessions)
+  const recent = last
     .slice(0, 8)
     .map(x => {
       const d = new Date(x.start * 1000)
@@ -120,19 +98,29 @@ export function renderStatsPane(): string {
         <span class="stats-duration">${esc(formatPlaytime(x.seconds))}</span></li>`
     })
     .join('')
+  const lastPlayed = last[0] ? new Date(last[0].start * 1000).toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '—'
   return `
     <div class="runtimes-stack stats-pane">
-      <div class="stat-tiles">
-        ${tile(formatPlaytime(total), 'Total play time')}
-        ${tile(String(count), count > 1 ? 'Sessions' : 'Session')}
-        ${tile(formatPlaytime(Math.round(total / count)), 'Average session')}
-        ${tile(formatPlaytime(longest), 'Longest session')}
-      </div>
-      ${days(s.sessions)}
+      <section class="card stats-hero" aria-label="${tx('Play time')}">
+        <div class="trophy-hero-top">
+          <span class="stats-hero-value">${esc(formatPlaytime(total))}</span>
+          <div class="trophy-hero-text">
+            <span class="trophy-kicker">${tx('Play time')}</span>
+            <span class="trophy-hero-line">${tx(count > 1 ? '{0} sessions' : '{0} session', count)}</span>
+            <span class="trophy-hero-sub">${tx('This week: {0}', formatPlaytime(chart.week))}</span>
+          </div>
+        </div>
+        ${chart.bars}
+        <div class="stats-hero-grid">
+          <div><span>${tx('Average session')}</span><strong>${esc(formatPlaytime(Math.round(total / count)))}</strong></div>
+          <div><span>${tx('Longest session')}</span><strong>${esc(formatPlaytime(longest))}</strong></div>
+          <div><span>${tx('Last played')}</span><strong>${esc(lastPlayed)}</strong></div>
+        </div>
+      </section>
       ${trophyCard()}
       <section class="card" aria-label="${tx('Recent sessions')}">
-        <div class="card-head"><span class="section-title">${tx('Recent sessions')}</span></div>
-        <ul class="stats-sessions">${recent}</ul>
+        <div class="trophy-toolbar"><span class="section-title">${tx('Recent sessions')}</span></div>
+        <ul class="stats-list">${recent}</ul>
       </section>
       <p class="setting-desc stats-note">${tx('Only sessions started from Krypt are counted. Everything stays on this PC.')}</p>
     </div>`

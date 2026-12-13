@@ -1710,5 +1710,15 @@ export default {
   "Average session": "Session moyenne",
   "Longest session": "Plus longue session",
   "Recent sessions": "Sessions récentes",
-  "Only sessions started from Krypt are counted. Everything stays on this PC.": "Seules les sessions lancées depuis Krypt sont comptées. Tout reste sur ce PC."
+  "Only sessions started from Krypt are counted. Everything stays on this PC.": "Seules les sessions lancées depuis Krypt sont comptées. Tout reste sur ce PC.",
+  "{0} points out of {1} (weighted by grade, as on PlayStation)": "{0} points sur {1} (pondérés par rang, comme sur PlayStation)",
+  "Rest of the game": "Reste du jeu",
+  "All trophies": "Tous les trophées",
+  "Locked": "Verrouillé",
+  "How grades and points are shown.": "Comment les rangs et les points sont affichés.",
+  "Play time": "Temps de jeu",
+  "{0} sessions": "{0} sessions",
+  "{0} session": "{0} session",
+  "Last played": "Dernière partie",
+  "Play time per day, last 14 days": "Temps de jeu par jour, 14 derniers jours"
 } satisfies Record<string, string>
