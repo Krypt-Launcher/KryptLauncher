@@ -1720,5 +1720,7 @@ export default {
   "{0} sessions": "{0} sessions",
   "{0} session": "{0} session",
   "Last played": "Dernière partie",
-  "Play time per day, last 14 days": "Temps de jeu par jour, 14 derniers jours"
+  "Play time per day, last 14 days": "Temps de jeu par jour, 14 derniers jours",
+  "Tweaks": "Réglages",
+  "Krypt": "Krypt"
 } satisfies Record<string, string>

@@ -1087,5 +1087,7 @@ export default {
   "Trophies": "Trofeos",
   "Your progress, console style.": "Tu progreso, al estilo consola.",
   "Statistics": "Estadísticas",
-  "Your play time, measured by Krypt.": "Tu tiempo de juego, medido por Krypt."
+  "Your play time, measured by Krypt.": "Tu tiempo de juego, medido por Krypt.",
+  "Tweaks": "Ajustes",
+  "Krypt": "Krypt"
 } satisfies Record<string, string>

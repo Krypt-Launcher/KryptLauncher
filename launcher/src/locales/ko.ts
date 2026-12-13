@@ -1303,5 +1303,7 @@ export default {
   "Trophies": "트로피",
   "Your progress, console style.": "콘솔 스타일의 진행 상황.",
   "Statistics": "통계",
-  "Your play time, measured by Krypt.": "Krypt가 측정한 플레이 시간."
+  "Your play time, measured by Krypt.": "Krypt가 측정한 플레이 시간.",
+  "Tweaks": "조정",
+  "Krypt": "Krypt"
 } satisfies Record<string, string>

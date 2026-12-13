@@ -129,14 +129,14 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
  * The side menu: seven entries. Pages that belong together share one entry
  * and switch with a small bar at the top of the page; every page is kept.
  */
-const NAV: { label: string; icon: string; tabs: Tab[] }[] = [
-  { label: 'Play', icon: icons.play, tabs: ['Play'] },
-  { label: 'Statistics', icon: STATS_ICON, tabs: ['Stats'] },
-  { label: 'Trophies', icon: TROPHY_ICON, tabs: ['Trophies'] },
-  { label: 'Cheat codes', icon: GAMEPAD_ICON, tabs: ['Cheats'] },
-  { label: 'Settings', icon: icons.settings, tabs: ['Settings', 'Mods'] },
-  { label: 'Graphics', icon: icons.palette, tabs: ['Reshade', 'Dlss'] },
-  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Discord', 'Console'] },
+const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
+  { label: 'Play', icon: icons.play, tabs: ['Play'], group: 'Game' },
+  { label: 'Statistics', icon: STATS_ICON, tabs: ['Stats'], group: 'Game' },
+  { label: 'Trophies', icon: TROPHY_ICON, tabs: ['Trophies'], group: 'Game' },
+  { label: 'Cheat codes', icon: GAMEPAD_ICON, tabs: ['Cheats'], group: 'Game' },
+  { label: 'Settings', icon: icons.settings, tabs: ['Settings', 'Mods'], group: 'Tweaks' },
+  { label: 'Graphics', icon: icons.palette, tabs: ['Reshade', 'Dlss'], group: 'Tweaks' },
+  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Discord', 'Console'], group: 'Krypt' },
 ]
 
 function navOf(id: Tab) {
@@ -5117,6 +5117,7 @@ async function syncWindowMaxState(): Promise<void> {
 function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
+      <div class="app-backdrop" aria-hidden="true">${HERO_ART}<span class="app-backdrop-word">KRYPT</span></div>
       <div class="titlebar" data-tauri-drag-region>
         <button type="button" class="title-search" data-action="global-search" title="${tx('Search a setting')} (Ctrl+K)">
           ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>
@@ -5137,7 +5138,8 @@ function mountShell(): void {
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${NAV.map(
-              item => `<button type="button" class="nav-item" id="tab-${item.tabs[0]}" role="tab"
+              (item, index) => `${index === 0 || NAV[index - 1].group !== item.group ? `<span class="nav-group" role="presentation">${tx(item.group)}</span>` : ''}
+              <button type="button" class="nav-item" id="tab-${item.tabs[0]}" role="tab"
                 data-tab="${item.tabs[0]}" data-nav="${item.tabs.join(' ')}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${item.tabs.includes(tab)}">
                 ${item.icon}
                 <span class="nav-label">${tx(item.label)}</span>

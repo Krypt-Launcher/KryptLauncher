@@ -1087,5 +1087,7 @@ export default {
   "Trophies": "Kupalar",
   "Your progress, console style.": "İlerlemen, konsol tarzında.",
   "Statistics": "İstatistikler",
-  "Your play time, measured by Krypt.": "Krypt tarafından ölçülen oyun süren."
+  "Your play time, measured by Krypt.": "Krypt tarafından ölçülen oyun süren.",
+  "Tweaks": "Ayarlar",
+  "Krypt": "Krypt"
 } satisfies Record<string, string>

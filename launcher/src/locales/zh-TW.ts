@@ -1332,5 +1332,7 @@ export default {
   "Trophies": "獎盃",
   "Your progress, console style.": "主機風格的進度。",
   "Statistics": "統計",
-  "Your play time, measured by Krypt.": "由 Krypt 記錄的遊戲時間。"
+  "Your play time, measured by Krypt.": "由 Krypt 記錄的遊戲時間。",
+  "Tweaks": "調整",
+  "Krypt": "Krypt"
 } satisfies Record<string, string>

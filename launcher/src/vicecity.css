@@ -1029,3 +1029,136 @@ html[dir="rtl"] .vc-hero-art {
 .trophy-hint { background: rgba(255, 255, 255, 0.04); border-left: 0; font-size: .84rem; color: var(--fg-muted); }
 .trophy-hint-level { color: var(--fg); letter-spacing: .04em; }
 .trophy-hints .btn.ghost { padding-inline: 0; font-size: .82rem; color: var(--vc-pink); }
+
+/* ==========================================================================
+ * Library look (0.9): frosted panels over a blurred backdrop, cool slate
+ * neutrals, blue progress like a game library. Sunset stays on logo + Play.
+ * ========================================================================== */
+:root[data-theme="ember"] {
+  --kr-blue: #4c9bff;
+  --vc-glass: rgba(30, 34, 42, 0.55);
+  --vc-glass-hi: rgba(36, 41, 50, 0.58);
+  --vc-panel: rgba(24, 28, 35, 0.6);
+  --vc-panel-hi: rgba(34, 39, 48, 0.62);
+  --vc-edge: rgba(255, 255, 255, 0.08);
+  --vc-hair: rgba(255, 255, 255, 0.07);
+}
+:root[data-theme="ember"] .app-frame,
+:root.glass[data-theme="ember"] .app-frame {
+  position: relative;
+  background: #0f1217;
+}
+.app-backdrop { display: none; }
+:root[data-theme="ember"] .app-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: blur(26px) saturate(0.85);
+  opacity: 0.42;
+}
+:root[data-theme="ember"] .app-backdrop .vc-hero-art {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 90%;
+  height: 80%;
+  opacity: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.app-backdrop-word {
+  position: absolute;
+  inset-inline-start: 12%;
+  top: 22%;
+  font: italic 900 22vw/1 var(--font-display, sans-serif);
+  letter-spacing: 0.02em;
+  color: rgba(255, 210, 170, 0.22);
+}
+:root[data-theme="ember"] :is(.titlebar, .shell, .actionbar, .statusbar) { position: relative; z-index: 1; }
+:root[data-theme="ember"] .app-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 18, 23, 0.35), rgba(15, 18, 23, 0.75));
+}
+:root[data-theme="ember"] :is(.workspace, :root.glass .workspace) { background: transparent; }
+
+/* Frosted panels */
+:root[data-theme="ember"] :is(.card, .runtimes-header-bar, .stat-tile, .vc-card, .discord-banner, .trophy-hero, .stats-hero, .vc-hero) {
+  background: var(--vc-glass);
+  border: 1px solid var(--vc-edge);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="ember"] .rail-nav {
+  background: var(--vc-panel);
+  border: 1px solid var(--vc-edge);
+  border-radius: 14px;
+  padding: 10px 8px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.nav-group { padding: 12px 10px 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--fg-muted); opacity: 0.7; }
+.rail-nav > .nav-group:first-child { padding-top: 2px; }
+:root[data-theme="ember"] .nav-item { height: 34px; font-size: 13.5px; border-radius: 9px; }
+:root[data-theme="ember"] .nav-item[aria-selected="true"] { background: rgba(255, 255, 255, 0.12); }
+:root[data-theme="ember"] .nav-item[aria-selected="true"]::before { display: none; }
+:root[data-theme="ember"] .nav-item[aria-selected="true"] > svg { color: var(--fg); }
+
+/* Blue progress, like a library */
+:root[data-theme="ember"] :is(.trophy-progress span, .day-bar-track span) { background: var(--kr-blue); }
+:root[data-theme="ember"] .trophy-progress { background: rgba(255, 255, 255, 0.08); }
+:root[data-theme="ember"] .sub-nav { background: var(--vc-panel); border: 1px solid var(--vc-edge); }
+
+/* Quieter chrome: small page label instead of a big title, slim bottom bar */
+:root[data-theme="ember"] .page-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+:root[data-theme="ember"] .page-head::after { display: none; }
+:root[data-theme="ember"] .page-title { font-size: 15px; font-weight: 650; letter-spacing: 0; }
+:root[data-theme="ember"] .page-meta { font-size: 12.5px; color: var(--fg-muted); margin: 0; }
+:root[data-theme="ember"] .canvas-inner { max-width: 1120px; padding: 18px 28px 22px; }
+:root[data-theme="ember"] .actionbar {
+  height: 46px;
+  background: rgba(15, 18, 23, 0.55);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--vc-edge);
+}
+:root[data-theme="ember"] .actionbar .btn-launch {
+  height: 32px;
+  min-width: 0;
+  padding-inline: 16px 18px;
+  font-size: 13.5px;
+  font-style: normal;
+  font-stretch: normal;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border-radius: 8px;
+  box-shadow: none;
+}
+:root[data-theme="ember"] .wordmark-name { font-size: 22px; }
+:root[data-theme="ember"] .wordmark-name .krypt-mark { width: 28px; height: 28px; }
+:root[data-theme="ember"] .wordmark-by { font-size: 9.5px; }
+:root[data-theme="ember"] .app-backdrop { opacity: 0.8; filter: blur(30px) saturate(0.9); }
+:root[data-theme="ember"] .app-frame::after { background: linear-gradient(180deg, rgba(15, 18, 23, 0.2), rgba(15, 18, 23, 0.55)); }
+:root[data-theme="ember"] .vc-hero-play { font-style: normal; font-stretch: normal; text-transform: none; letter-spacing: 0.01em; box-shadow: none; }
+:root[data-theme="ember"] .card-title { font-style: normal; font-stretch: normal; text-transform: none; letter-spacing: 0; }
+:root[data-theme="ember"] .btn.primary.btn-launch,
+:root[data-theme="ember"] .btn.primary.btn-launch span {
+  font-family: inherit;
+  font-style: normal;
+  font-stretch: normal;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-weight: 700;
+}
+:root[data-theme="ember"] .btn.primary.btn-launch:not(.is-running):not(:disabled):hover { transform: none; box-shadow: none; filter: brightness(1.06); }
+:root[data-theme="ember"] .seg-btn[aria-checked="true"] { background: rgba(255, 255, 255, 0.16); color: var(--fg); }
+:root[data-theme="ember"] .segmented { background: rgba(0, 0, 0, 0.25); }
+:root[data-theme="ember"] .actionbar .btn.primary.btn-launch:not(.is-running):not(:disabled) { font-size: 13.5px; box-shadow: none; }
+:root[data-theme="ember"] .vc-hero .btn.primary.btn-launch:not(.is-running):not(:disabled) { font-size: 15px; box-shadow: none; }
