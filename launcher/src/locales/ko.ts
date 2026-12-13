@@ -1278,5 +1278,7 @@ export default {
   "{0}/{1} Verified": "{0}/{1} 검증됨",
   "{0}/{1} runtimes verified": "런타임 {0}/{1} 검증됨",
   "−1 Level": "−1단계",
-  "−2 Levels": "−2단계"
+  "−2 Levels": "−2단계",
+  "Discord": "Discord",
+  "Rich Presence on your Discord profile.": "Discord 프로필의 Rich Presence."
 } satisfies Record<string, string>

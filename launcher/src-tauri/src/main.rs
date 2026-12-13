@@ -3,6 +3,7 @@
 mod bindings;
 mod config;
 mod cpu;
+mod discord_rpc;
 mod hardware;
 mod mods;
 mod pcsetup;
@@ -30,6 +31,7 @@ struct Launcher {
     operations: Arc<Mutex<()>>,
     settings_io: Arc<Mutex<bool>>,
     runner: process::Runner,
+    presence: Arc<discord_rpc::Presence>,
 }
 
 type Reply<T> = std::result::Result<T, String>;
@@ -298,6 +300,7 @@ async fn install_update(
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("discord", "https://discord.gg/suMdR9XA5"),
+    ("discord-developers", "https://discord.com/developers/applications"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
@@ -407,6 +410,41 @@ fn open_mods_folder(config: Config, kind: String) -> Reply<()> {
     })())
 }
 
+#[tauri::command]
+fn discord_load(state: State<'_, Launcher>) -> discord_rpc::DiscordConfig {
+    discord_rpc::load(&state.base)
+}
+
+#[tauri::command]
+fn discord_save(state: State<'_, Launcher>, config: discord_rpc::DiscordConfig) -> Reply<()> {
+    reply(discord_rpc::validate(&config).and_then(|_| discord_rpc::save(&state.base, &config)))
+}
+
+/// Called by the UI when the game starts or stops. Errors are returned so the
+/// Discord page can show them, but they never block the game.
+#[tauri::command]
+async fn discord_update(state: State<'_, Launcher>, mode: discord_rpc::Mode, started_at: Option<u64>) -> Reply<()> {
+    let config = discord_rpc::load(&state.base);
+    let presence = state.presence.clone();
+    let result = async_runtime::spawn_blocking(move || presence.update(&config, mode, started_at)).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+/// Shows the given (unsaved) settings in Discord right away, as the launcher activity.
+#[tauri::command]
+async fn discord_test(state: State<'_, Launcher>, config: discord_rpc::DiscordConfig) -> Reply<()> {
+    let mut config = config;
+    config.enabled = true;
+    config.show_in_launcher = true;
+    reply(discord_rpc::validate(&config))?;
+    let presence = state.presence.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        presence.update(&config, discord_rpc::Mode::Launcher, Some(discord_rpc::now_secs()))
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
 fn open_directory(path: &Path) -> Result<()> {
     let explorer = std::env::var_os("WINDIR")
         .map(PathBuf::from)
@@ -509,6 +547,7 @@ fn main() {
                 operations: Arc::default(),
                 settings_io: Arc::default(),
                 runner: process::Runner::default(),
+                presence: Arc::default(),
             });
             let window = &app.config().app.windows[0];
             let result = tauri::WebviewWindowBuilder::from_config(app, window)?
@@ -561,6 +600,10 @@ fn main() {
             pc_fix,
             find_saves,
             import_saves,
+            discord_load,
+            discord_save,
+            discord_update,
+            discord_test,
         ])
         .run(tauri::generate_context!())
         .expect("LARP Launcher failed to start");

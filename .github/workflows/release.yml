@@ -8,7 +8,7 @@ name: Release
 
 on:
   push:
-    branches: [main, design-sunset]
+    branches: [main, design-sunset, refonte-vice-city]
     paths-ignore:
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'

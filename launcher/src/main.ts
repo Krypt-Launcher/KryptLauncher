@@ -1,6 +1,7 @@
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
+import { handleDiscordInput, loadDiscord, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
 import { invoke } from '@tauri-apps/api/core'
@@ -102,6 +103,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'Settings', label: 'Settings', icon: icons.settings },
   { id: 'Mods', label: 'Mods', icon: icons.mods },
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes },
+  { id: 'Discord', label: 'Discord', icon: icons.chat },
   { id: 'Console', label: 'Console', icon: icons.console },
 ]
 
@@ -763,6 +765,8 @@ function getTopbarSubtitle(): string {
         ? t('{0} / {1} verified · SHA-256', verified, recommended.length)
         : t('Signed runtimes & MFG-Unlocker')
     }
+    case 'Discord':
+      return t('Rich Presence on your Discord profile.')
     case 'Console':
       return t('{0} lines captured', logLines.length.toLocaleString(getLanguage()))
   }
@@ -3058,6 +3062,9 @@ function renderPane(): void {
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
       break
+    case 'Discord':
+      replaceContent(pane, renderDiscordPane())
+      break
     case 'Console':
       pane.innerHTML = renderConsole()
       appendConsoleLines(logLines, true)
@@ -3891,6 +3898,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Runtimes' && !runtimeBusy) void refreshRuntimes()
     if (tab === 'Setup') void refreshSetup()
     if (tab === 'Mods') void refreshMods()
+    if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
   if (focus) el('tab-' + next)?.focus()
 }
@@ -3900,6 +3908,10 @@ function selectTab(next: Tab, focus = false): void {
  * ============================================================================ */
 
 async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<void> {
+  if (name.startsWith('discord-')) {
+    await runDiscordAction(name, () => tab === 'Discord' && renderPane())
+    return
+  }
   switch (name) {
     case 'mods-refresh':
       await refreshMods()
@@ -4566,6 +4578,7 @@ function wireEvents(): void {
     if (updateInstalling) return
     const target = event.target as HTMLInputElement
 
+    if (handleDiscordInput(target, () => refreshDiscordButtons(document))) return
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
       cacheEdit = { value: target.value }
@@ -4956,6 +4969,7 @@ async function main(): Promise<void> {
       process = payload
       if (tab === 'Mods' && wasActive !== process.active) renderPane()
       if (process.active && !wasActive) resetLiveMetrics(process.kind)
+      if (process.kind === 'play' && process.active !== wasActive) void syncPresence(process.active ? 'playing' : 'launcher')
       if (!process.active) {
         stopping = false
         if (process.kind === 'shaders') shaderResult = { interrupted: process.cancelled || process.failed }
@@ -5030,6 +5044,7 @@ async function main(): Promise<void> {
   // Keep the Play checklist visible while recommendations load in the background.
   void refreshSetup()
 
+  void syncPresence('launcher')
   void invoke<Hardware>('hardware_info')
     .then(result => {
       hardware = result

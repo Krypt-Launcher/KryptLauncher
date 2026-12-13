@@ -1307,5 +1307,7 @@ export default {
   "{0}: {1} PC Setup fixes are not applied yet ({2}). Apply them below and try again.": "{0}：還有 {1} 項電腦檢查修復尚未應用（{2}）。請在下方應用後重試。",
   "{0}: {1} PC Setup {2} not applied yet ({3}). Apply them below and try again.": "{0}：「電腦設定」中還有 {1} 項修復{2}尚未套用（{3}）。請在下方套用後再試一次。",
   "−1 Level": "降低 1 級",
-  "−2 Levels": "降低 2 級"
+  "−2 Levels": "降低 2 級",
+  "Discord": "Discord",
+  "Rich Presence on your Discord profile.": "在你的 Discord 個人檔案中顯示 Rich Presence。"
 } satisfies Record<string, string>

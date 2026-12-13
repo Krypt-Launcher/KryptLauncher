@@ -1895,3 +1895,23 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+
+/* Discord Rich Presence page */
+.discord-row .input {
+  width: min(340px, 42vw);
+}
+.discord-status {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.discord-status.is-error {
+  border-color: color-mix(in srgb, #ff5a5a 55%, transparent);
+  background: color-mix(in srgb, #ff5a5a 12%, transparent);
+}
+.discord-note {
+  margin: 10px 0 0;
+  opacity: 0.8;
+}

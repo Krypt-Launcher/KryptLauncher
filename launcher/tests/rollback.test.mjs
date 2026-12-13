@@ -22,6 +22,7 @@ function fixture() {
   const requests = [], notices = []
   const regions = Array.from({ length: 5 }, () => ({ inert: false }))
   const state = {
+    handleDiscordInput: () => false, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     modsBusy: false, setupBusy: null, updateRevision: 0, capturingBind: null, regions,
     pathFields: [], cacheEdit: undefined, el: () => null,
     starting: false, process: undefined, runtimeBusy: false, updateInstalling: false, updateChecking: false,

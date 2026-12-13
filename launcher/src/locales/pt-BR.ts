@@ -1062,5 +1062,7 @@ export default {
   "{0}/{1} Verified": "{0}/{1} verificados",
   "{0}/{1} runtimes verified": "{0}/{1} runtimes verificados",
   "−1 Level": "−1 nível",
-  "−2 Levels": "−2 níveis"
+  "−2 Levels": "−2 níveis",
+  "Discord": "Discord",
+  "Rich Presence on your Discord profile.": "Rich Presence no seu perfil do Discord."
 } satisfies Record<string, string>
