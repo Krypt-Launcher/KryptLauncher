@@ -1,0 +1,156 @@
+/* ---------------------------------------------------------------------------
+ * Krypt "Vice City" layer for the default Krypt theme: neon pink, violet,
+ * orange and turquoise glows over a night background, frosted panels and
+ * short, smooth transitions. Other themes keep their own look. Everything
+ * here is Krypt's own colour and type; no game or publisher artwork.
+ * ------------------------------------------------------------------------- */
+:root[data-theme="ember"] {
+  --vc-pink: #ff4f8b;
+  --vc-orange: #ff7a45;
+  --vc-violet: #9b5cff;
+  --vc-teal: #2de2e6;
+  --vc-glass: rgba(30, 26, 43, 0.62);
+  --vc-glass-hi: rgba(46, 40, 64, 0.7);
+  --vc-edge: rgba(255, 255, 255, 0.07);
+  --vc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="ember"] .app-frame {
+  background:
+    radial-gradient(900px 520px at -8% -12%, rgba(255, 79, 139, 0.16), transparent 60%),
+    radial-gradient(760px 520px at 108% 112%, rgba(155, 92, 255, 0.18), transparent 62%),
+    radial-gradient(520px 360px at 92% -10%, rgba(45, 226, 230, 0.08), transparent 60%),
+    #0b0912;
+}
+
+:root[data-theme="ember"] :is(.shell, .rail, .actionbar) {
+  background: transparent;
+}
+
+/* Frosted main panel */
+:root[data-theme="ember"] .workspace {
+  background: var(--vc-glass);
+  border: 1px solid var(--vc-edge);
+  border-inline-end: 0;
+  border-block-end: 0;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Side navigation */
+:root[data-theme="ember"] .nav-item {
+  position: relative;
+  transition:
+    background-color 160ms var(--vc-ease),
+    color 160ms var(--vc-ease),
+    transform 160ms var(--vc-ease);
+}
+
+:root[data-theme="ember"] .nav-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.045);
+  transform: translateX(2px);
+}
+
+html[dir="rtl"]:root[data-theme="ember"] .nav-item:hover:not(:disabled) {
+  transform: translateX(-2px);
+}
+
+:root[data-theme="ember"] .nav-item[aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(255, 79, 139, 0.16), rgba(155, 92, 255, 0.1) 70%, transparent);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px rgba(255, 79, 139, 0.18);
+}
+
+:root[data-theme="ember"] .nav-item[aria-selected="true"]::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--vc-pink), var(--vc-orange));
+  box-shadow: 0 0 12px rgba(255, 79, 139, 0.8);
+}
+
+:root[data-theme="ember"] .nav-item[aria-selected="true"] > svg {
+  color: var(--vc-pink);
+  filter: drop-shadow(0 0 6px rgba(255, 79, 139, 0.55));
+}
+
+/* Page title: neon underline */
+:root[data-theme="ember"] .page-title {
+  font-style: italic;
+  font-stretch: 78%;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="ember"] .page-head::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--vc-pink), var(--vc-violet), var(--vc-teal));
+  box-shadow: 0 0 14px rgba(155, 92, 255, 0.55);
+}
+
+/* Panels */
+:root[data-theme="ember"] :is(.runtimes-header-bar, .discord-banner) {
+  background-color: var(--vc-glass-hi);
+  border: 1px solid var(--vc-edge);
+}
+
+:root[data-theme="ember"] .input:focus-visible {
+  border-color: var(--vc-teal);
+  box-shadow: 0 0 0 3px rgba(45, 226, 230, 0.18);
+}
+
+:root[data-theme="ember"] .switch input:checked + .switch-track {
+  box-shadow: 0 0 10px rgba(255, 79, 139, 0.45);
+}
+
+:root[data-theme="ember"] .dot.ok {
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* Bottom bar: thin neon line */
+:root[data-theme="ember"] .actionbar {
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(255, 79, 139, 0.45), rgba(155, 92, 255, 0.45), rgba(45, 226, 230, 0.3), transparent) 1;
+}
+
+:root[data-theme="ember"] .btn.primary.btn-launch:not(.is-running):not(:disabled) {
+  transition: box-shadow 200ms var(--vc-ease), filter 200ms var(--vc-ease), transform 200ms var(--vc-ease);
+}
+
+:root[data-theme="ember"] .btn.primary.btn-launch:not(.is-running):not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 30px -8px rgba(255, 79, 139, 0.8), 0 0 0 1px rgba(255, 179, 71, 0.35);
+}
+
+/* Page change: short fade and rise */
+@keyframes vc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+:root[data-theme="ember"] #pane > * {
+  animation: vc-enter 220ms var(--vc-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="ember"] #pane > *,
+  :root[data-theme="ember"] .nav-item,
+  :root[data-theme="ember"] .btn-launch {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
