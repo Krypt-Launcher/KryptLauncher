@@ -435,6 +435,33 @@ fn profiles_list(state: State<'_, Launcher>) -> profiles::Profiles {
     profiles::load(&state.base)
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProfileSummary {
+    #[serde(flatten)]
+    profile: profiles::Profile,
+    seconds: u64,
+    trophies: usize,
+}
+
+/// Every profile with its play time and trophy count, for the profile list.
+#[tauri::command]
+fn profiles_overview(state: State<'_, Launcher>) -> (String, Vec<ProfileSummary>) {
+    let all = profiles::load(&state.base);
+    let list = all
+        .profiles
+        .iter()
+        .map(|p| {
+            let dir = profiles::dir_of(&state.base, &p.id);
+            let stats = stats::load(&dir);
+            let seconds = stats.archived_seconds + stats.sessions.iter().map(|s| s.seconds).sum::<u64>();
+            let trophies = trophies::store::load(&dir, trophies::GAME).progress.unlocked.len();
+            ProfileSummary { profile: p.clone(), seconds, trophies }
+        })
+        .collect();
+    (all.active, list)
+}
+
 #[tauri::command]
 fn profiles_create(state: State<'_, Launcher>, name: String) -> Reply<profiles::Profiles> {
     reply(profiles::create(&state.base, &name))
@@ -1056,6 +1083,7 @@ fn main() {
             import_saves,
             stats_view,
             profiles_list,
+            profiles_overview,
             profiles_create,
             profiles_rename,
             profiles_switch,

@@ -4,6 +4,7 @@ import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
 import { loadStats, renderStatsPane } from './stats'
+import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
@@ -4126,6 +4127,12 @@ function flashCopied(button: HTMLButtonElement, ms: number): void {
   copyFeedback.set(button, { html, timer })
 }
 
+/** Shows who is playing in the side menu. */
+function refreshProfileChip(): void {
+  const slot = el('profile-chip-slot')
+  if (slot) slot.innerHTML = profileChip()
+}
+
 function selectTab(next: Tab, focus = false, fromMenu = false): void {
   // A menu entry opens the page last used inside it.
   if (fromMenu) next = lastInNav.get(navOf(next).label) ?? next
@@ -4161,6 +4168,14 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
   }
   if (name.startsWith('dlss-') || name.startsWith('dlss5-')) {
     await runDlssAction(name, triggerBtn, config, () => tab === 'Dlss' && renderPane())
+    return
+  }
+  if (name.startsWith('profiles-')) {
+    await runProfilesAction(name, triggerBtn, () => tab === 'Stats' && renderPane(), async () => {
+      await loadStats(() => tab === 'Stats' && renderPane())
+      refreshProfileChip()
+    })
+    refreshProfileChip()
     return
   }
   if (name.startsWith('trophies-')) {
@@ -5136,6 +5151,7 @@ function mountShell(): void {
             <span class="wordmark-name" data-tauri-drag-region>${KRYPT_MARK}Krypt</span>
             <span class="wordmark-by" data-tauri-drag-region>${tx('by M&M Dev')}</span>
           </div>
+          <div class="profile-chip-slot" id="profile-chip-slot"></div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${NAV.map(
               (item, index) => `${index === 0 || NAV[index - 1].group !== item.group ? `<span class="nav-group" role="presentation">${tx(item.group)}</span>` : ''}
@@ -5323,6 +5339,7 @@ async function main(): Promise<void> {
 
   void initDiscord(() => updateDashboard())
   void initTrophyTracking(config, () => tab === 'Trophies' && renderPane())
+  void loadProfiles().then(refreshProfileChip)
   void invoke<Hardware>('hardware_info')
     .then(result => {
       hardware = result

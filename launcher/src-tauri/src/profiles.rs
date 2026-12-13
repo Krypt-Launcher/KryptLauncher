@@ -27,7 +27,9 @@ pub const MAIN: &str = "main";
 const MAX_PROFILES: usize = 8;
 /// Xbox gamertags are at most 15 characters.
 const MAX_NAME: usize = 15;
-const COLORS: [&str; 6] = ["#ff4f8b", "#4f8bff", "#2fbf71", "#ffb347", "#9b5cff", "#2de2e6"];
+const COLORS: [&str; 6] = [
+    "#ff4f8b", "#4f8bff", "#2fbf71", "#ffb347", "#9b5cff", "#2de2e6",
+];
 
 static LOCK: Mutex<()> = Mutex::new(());
 static BASE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -92,7 +94,10 @@ impl Profiles {
 }
 
 fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 /// The Windows user name, as a first profile name.
@@ -107,7 +112,10 @@ fn default_name() -> String {
 pub fn clean_name(name: &str) -> Result<String> {
     let name: String = name.trim().chars().filter(|c| !c.is_control()).collect();
     ensure!(!name.is_empty(), "Give the profile a name.");
-    ensure!(name.chars().count() <= MAX_NAME, "A profile name has at most 15 characters.");
+    ensure!(
+        name.chars().count() <= MAX_NAME,
+        "A profile name has at most 15 characters."
+    );
     Ok(name)
 }
 
@@ -136,7 +144,11 @@ fn save(base: &Path, p: &Profiles) -> Result<()> {
 
 /// Launcher data folder of a profile.
 pub fn dir_of(base: &Path, id: &str) -> PathBuf {
-    if id == MAIN { base.to_path_buf() } else { base.join("profiles").join(id) }
+    if id == MAIN {
+        base.to_path_buf()
+    } else {
+        base.join("profiles").join(id)
+    }
 }
 
 /// Launcher data folder of the active profile (trophies, statistics).
@@ -154,9 +166,14 @@ pub fn create(base: &Path, name: &str) -> Result<Profiles> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let name = clean_name(name)?;
     let mut p = load(base);
-    ensure!(p.profiles.len() < MAX_PROFILES, "Krypt keeps up to 8 profiles.");
     ensure!(
-        !p.profiles.iter().any(|x| x.name.eq_ignore_ascii_case(&name)),
+        p.profiles.len() < MAX_PROFILES,
+        "Krypt keeps up to 8 profiles."
+    );
+    ensure!(
+        !p.profiles
+            .iter()
+            .any(|x| x.name.eq_ignore_ascii_case(&name)),
         "A profile already has this name."
     );
     let mut n = p.profiles.len();
@@ -168,7 +185,12 @@ pub fn create(base: &Path, name: &str) -> Result<Profiles> {
         n += 1;
     };
     let color = COLORS[p.profiles.len() % COLORS.len()].to_string();
-    p.profiles.push(Profile { id, name, color, created: now() });
+    p.profiles.push(Profile {
+        id,
+        name,
+        color,
+        created: now(),
+    });
     save(base, &p)?;
     Ok(p)
 }
@@ -178,7 +200,9 @@ pub fn rename(base: &Path, id: &str, name: &str) -> Result<Profiles> {
     let name = clean_name(name)?;
     let mut p = load(base);
     ensure!(
-        !p.profiles.iter().any(|x| x.id != id && x.name.eq_ignore_ascii_case(&name)),
+        !p.profiles
+            .iter()
+            .any(|x| x.id != id && x.name.eq_ignore_ascii_case(&name)),
         "A profile already has this name."
     );
     match p.profiles.iter_mut().find(|x| x.id == id) {
@@ -193,7 +217,10 @@ pub fn rename(base: &Path, id: &str, name: &str) -> Result<Profiles> {
 pub fn switch(base: &Path, id: &str) -> Result<Profiles> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut p = load(base);
-    ensure!(p.profiles.iter().any(|x| x.id == id), "This profile no longer exists.");
+    ensure!(
+        p.profiles.iter().any(|x| x.id == id),
+        "This profile no longer exists."
+    );
     p.active = id.into();
     save(base, &p)?;
     Ok(p)
@@ -204,11 +231,17 @@ pub fn delete(base: &Path, title_dir: Option<&Path>, id: &str) -> Result<Profile
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     ensure!(id != MAIN, "The first profile cannot be deleted.");
     let mut p = load(base);
-    ensure!(p.profiles.iter().any(|x| x.id == id), "This profile no longer exists.");
+    ensure!(
+        p.profiles.iter().any(|x| x.id == id),
+        "This profile no longer exists."
+    );
     let stamp = now();
     let park = |from: PathBuf, parent: &Path| -> Result<()> {
         if from.exists() {
-            let to = parent.join("profiles").join("_deleted").join(format!("{id}-{stamp}"));
+            let to = parent
+                .join("profiles")
+                .join("_deleted")
+                .join(format!("{id}-{stamp}"));
             fs::create_dir_all(to.parent().unwrap())?;
             fs::rename(&from, &to)
                 .with_context(|| format!("Could not move {} aside", from.display()))?;
@@ -262,8 +295,15 @@ mod tests {
         assert_eq!(p.active, MAIN);
         assert_eq!(p.profiles.len(), 1);
         assert!(!saves.exists());
-        let parked: Vec<_> = fs::read_dir(dir.path().join("profiles").join("_deleted")).unwrap().collect();
+        let parked: Vec<_> = fs::read_dir(dir.path().join("profiles").join("_deleted"))
+            .unwrap()
+            .collect();
         assert_eq!(parked.len(), 1);
-        assert_eq!(fs::read_dir(title.join("profiles").join("_deleted")).unwrap().count(), 1);
+        assert_eq!(
+            fs::read_dir(title.join("profiles").join("_deleted"))
+                .unwrap()
+                .count(),
+            1
+        );
     }
 }

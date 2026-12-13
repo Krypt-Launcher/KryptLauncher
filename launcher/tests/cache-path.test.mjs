@@ -28,7 +28,7 @@ function fixture() {
   const button = Object.assign(new HTMLElement({ action: 'open-cache' }), { id: 'open-cache', isConnected: true })
   const label = {}, dot = {}
   const state = {
-    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
+    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, runProfilesAction: async () => false, loadProfiles: async () => {}, profileChip: () => '', refreshProfileChip() {}, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     pathFields, gameTabPathKeys, pathStates: { cacheDir: { state: 'missing', detail: 'Not set' } },
     config: { paths: { cacheDir: input.value } }, ready: false, pathsReady: () => true,
     updateInstalling: false, updateRevision: 0, cacheEdit: undefined, capturingBind: null, capturedButton: null,

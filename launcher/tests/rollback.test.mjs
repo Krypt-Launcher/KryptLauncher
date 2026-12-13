@@ -22,7 +22,7 @@ function fixture() {
   const requests = [], notices = []
   const regions = Array.from({ length: 5 }, () => ({ inert: false }))
   const state = {
-    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
+    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, runProfilesAction: async () => false, loadProfiles: async () => {}, profileChip: () => '', refreshProfileChip() {}, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     modsBusy: false, setupBusy: null, updateRevision: 0, capturingBind: null, regions,
     pathFields: [], cacheEdit: undefined, el: () => null,
     starting: false, process: undefined, runtimeBusy: false, updateInstalling: false, updateChecking: false,

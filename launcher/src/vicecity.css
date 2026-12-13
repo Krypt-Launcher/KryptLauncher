@@ -1162,3 +1162,21 @@ html[dir="rtl"] .vc-hero-art {
 :root[data-theme="ember"] .segmented { background: rgba(0, 0, 0, 0.25); }
 :root[data-theme="ember"] .actionbar .btn.primary.btn-launch:not(.is-running):not(:disabled) { font-size: 13.5px; box-shadow: none; }
 :root[data-theme="ember"] .vc-hero .btn.primary.btn-launch:not(.is-running):not(:disabled) { font-size: 15px; box-shadow: none; }
+
+/* Player profiles */
+.profile-avatar { width: var(--size); height: var(--size); flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--tone); color: #fff; font-weight: 700; font-size: calc(var(--size) * 0.45); }
+.profile-chip-slot:empty { display: none; }
+.profile-chip { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 7px 10px; border: 1px solid var(--vc-edge); border-radius: 10px; background: var(--vc-panel); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: start; }
+.profile-chip:hover { background: rgba(255, 255, 255, 0.08); }
+.profile-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-list { list-style: none; margin: 0; padding: 0; }
+.profile-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 10px 16px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.profile-info { display: grid; gap: 2px; min-width: 0; }
+.profile-name { font-weight: 600; }
+.profile-meta { font-size: .8rem; color: var(--fg-muted); }
+.profile-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.profile-active { font-size: .82rem; color: var(--fg-muted); padding-inline: 8px; }
+.profile-rename { max-width: 220px; }
+.profile-new { display: flex; gap: 8px; padding: 10px 16px 4px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.profile-new .input { max-width: 260px; }
+.profile-note { padding: 4px 16px 12px; margin: 0; font-size: .8rem; color: var(--fg-muted); }

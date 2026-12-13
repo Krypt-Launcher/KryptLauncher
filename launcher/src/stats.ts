@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { getLanguage, t } from './i18n'
 import { type TrophyView, formatPlaytime } from './trophies'
 import { trophyStatsHtml } from './trophies-extra'
+import { loadProfiles, renderProfilesSection } from './profiles'
 import { esc } from './ui'
 
 interface Session {
@@ -29,6 +30,7 @@ export async function loadStats(rerender: () => unknown): Promise<void> {
     ;[stats, trophies] = await Promise.all([
       invoke<Stats>('stats_view'),
       invoke<TrophyView>('trophies_view').catch(() => undefined),
+      loadProfiles(),
     ])
     error = ''
   } catch (e) {
@@ -81,6 +83,7 @@ export function renderStatsPane(): string {
   const count = s.archivedSessions + s.sessions.length
   if (!count) {
     return `<div class="runtimes-stack stats-pane">
+      ${renderProfilesSection()}
       <div class="empty-state">${tx('No session yet. Start the game from Krypt and your play time shows up here.')}</div>
       ${trophyCard()}
     </div>`
@@ -101,6 +104,7 @@ export function renderStatsPane(): string {
   const lastPlayed = last[0] ? new Date(last[0].start * 1000).toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '—'
   return `
     <div class="runtimes-stack stats-pane">
+      ${renderProfilesSection()}
       <section class="card stats-hero" aria-label="${tx('Play time')}">
         <div class="trophy-hero-top">
           <span class="stats-hero-value">${esc(formatPlaytime(total))}</span>
