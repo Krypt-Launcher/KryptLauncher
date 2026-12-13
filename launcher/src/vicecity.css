@@ -834,7 +834,7 @@ html[dir="rtl"] .vc-hero-art {
 .trophy-debug-box .dlss5-actions { justify-content: flex-start; }
 .trophy-debug-state { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 16px 12px; font-size: .85rem; }
 .trophy-debug-state dt { opacity: .65; }
-.trophy-debug-state dd { margin: 0; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
+.trophy-debug-state dd { margin: 0; overflow-wrap: anywhere; }
 .trophy-rules { list-style: none; margin: 0 16px 10px; padding: 0; display: grid; gap: 6px; font-size: .88rem; }
 .trophy-rules li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
 .trophy-rule-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 0 16px 14px; }
