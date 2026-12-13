@@ -5,6 +5,7 @@ mod config;
 mod cpu;
 mod discord_rpc;
 mod dlss;
+mod dlss5;
 mod hardware;
 mod mods;
 mod pcsetup;
@@ -309,6 +310,7 @@ const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("releases", "https://github.com/morodevx/Krypt/releases"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
+    ("defender-history", "windowsdefender://threat/"),
 ];
 
 /// The folder `krypt.exe` runs from (its runtimes, the MFG ini), or the
@@ -485,6 +487,125 @@ async fn dlss_restore(state: State<'_, Launcher>, larp_exe: PathBuf, id: String)
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+// DLSS 5: a file the player adds themselves (see dlss5.rs). Every change
+// goes through `change_mod`, so it never runs while the game is running.
+
+#[tauri::command]
+async fn dlss5_status(state: State<'_, Launcher>, config: Config) -> Reply<dlss5::Status> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        let root = process::runtime_dir(&config.paths.larp_exe)?;
+        let key = dlss5::game_key(&config.paths.game_dir);
+        Ok(dlss5::status(&base, &root, &key, dlss5::verify_signature))
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn dlss5_inspect(path: PathBuf) -> Reply<dlss5::Inspection> {
+    let result = async_runtime::spawn_blocking(move || {
+        dlss5::inspect(&path, dlss5::verify_signature).map(|(inspection, _)| inspection)
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
+async fn dlss5_import(state: State<'_, Launcher>, config: Config, path: PathBuf, force: bool) -> Reply<dlss5::HistoryEntry> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&config.paths.larp_exe)?;
+            let key = dlss5::game_key(&config.paths.game_dir);
+            dlss5::import(&state.base, &root, &key, &path, force, dlss5::verify_signature)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn dlss5_use_version(state: State<'_, Launcher>, config: Config, sha256: String) -> Reply<dlss5::HistoryEntry> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&config.paths.larp_exe)?;
+            let key = dlss5::game_key(&config.paths.game_dir);
+            dlss5::use_version(&state.base, &root, &key, &sha256, dlss5::verify_signature)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn dlss5_set_enabled(state: State<'_, Launcher>, config: Config, enabled: bool) -> Reply<()> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&config.paths.larp_exe)?;
+            let key = dlss5::game_key(&config.paths.game_dir);
+            dlss5::set_enabled(&state.base, &root, &key, enabled, dlss5::verify_signature)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn dlss5_remove(state: State<'_, Launcher>, config: Config) -> Reply<Option<String>> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        change_mod(&state, || {
+            let root = process::runtime_dir(&config.paths.larp_exe)?;
+            let key = dlss5::game_key(&config.paths.game_dir);
+            dlss5::remove(&state.base, &root, &key)
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn dlss5_check_placed(state: State<'_, Launcher>, config: Config, sha256: String) -> Reply<dlss5::Placed> {
+    let base = state.base.clone();
+    let result = async_runtime::spawn_blocking(move || {
+        let root = process::runtime_dir(&config.paths.larp_exe)?;
+        Ok(dlss5::check_placed(&base, &root, &sha256))
+    })
+    .await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+/// Starts a new launcher as administrator (Windows asks first), then closes this one.
+#[tauri::command]
+fn relaunch_as_admin(app: tauri::AppHandle) -> Reply<()> {
+    reply((|| {
+        #[cfg(windows)]
+        {
+            use std::os::windows::ffi::OsStrExt;
+            use windows::Win32::UI::Shell::ShellExecuteW;
+            use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+            use windows::core::{PCWSTR, w};
+            let exe = std::env::current_exe().context("Finding the launcher")?;
+            let wide: Vec<u16> = exe.as_os_str().encode_wide().chain(Some(0)).collect();
+            // SAFETY: NUL-terminated strings that live for the call.
+            let result = unsafe {
+                ShellExecuteW(None, w!("runas"), PCWSTR(wide.as_ptr()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL)
+            };
+            anyhow::ensure!(result.0 as isize > 32, "Windows did not start Krypt as administrator");
+            app.exit(0);
+            Ok(())
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = app;
+            anyhow::bail!("Only available on Windows")
+        }
+    })())
 }
 
 #[tauri::command]
@@ -717,6 +838,14 @@ fn main() {
             dlss_status,
             dlss_backup,
             dlss_restore,
+            dlss5_status,
+            dlss5_inspect,
+            dlss5_import,
+            dlss5_use_version,
+            dlss5_set_enabled,
+            dlss5_remove,
+            dlss5_check_placed,
+            relaunch_as_admin,
             reshade_status,
             reshade_install,
             reshade_set_preset,

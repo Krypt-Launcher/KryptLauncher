@@ -729,3 +729,24 @@ html[dir="rtl"] .vc-hero-art {
   margin-top: 6px;
   color: #ffb347;
 }
+
+/* DLSS 5 card (file added by the player). */
+.krypt-confirm p { white-space: pre-line; }
+.badge-experimental {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffd29a;
+  background: rgba(255, 122, 69, 0.16);
+  border: 1px solid rgba(255, 122, 69, 0.4);
+  vertical-align: middle;
+}
+.dlss5-intro { margin: 0 16px 12px; }
+.dlss5-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dlss5-drop { margin: 4px 16px 12px; opacity: 0.7; font-size: 0.85rem; }
+.dlss5-card .readiness-pill { display: inline-flex; align-items: center; gap: 6px; }

@@ -22,6 +22,7 @@ use sha2::{Digest, Sha256};
 pub const FILES: &[&str] = &[
     "dlss/nvngx_dlss.dll",
     "dlss/nvngx_dlssd.dll",
+    "dlss/nvngx_dlssnr.dll",
     "streamline/nvngx_dlssg.dll",
     "streamline/sl.interposer.dll",
     "streamline/sl.common.dll",

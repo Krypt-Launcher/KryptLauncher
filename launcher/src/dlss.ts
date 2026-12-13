@@ -2,9 +2,11 @@
 // packages (NVIDIA's own GitHub, SHA-256 pinned); this page adds real file
 // versions, a compatibility check for the player's GPU, and backups.
 import { invoke } from '@tauri-apps/api/core'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { open } from '@tauri-apps/plugin-dialog'
 import { icons } from './controls'
 import { t } from './i18n'
-import type { Hardware, Package } from './types'
+import type { Config, Hardware, Package } from './types'
 import { esc } from './ui'
 
 interface FileInfo {
@@ -26,13 +28,45 @@ interface Status {
   backups: Backup[]
 }
 
+// DLSS 5: a file the player adds themselves (see src-tauri/src/dlss5.rs).
+interface Dlss5Inspection {
+  fileName: string
+  size: number
+  sha256: string
+  version: string | null
+  originalName: string | null
+  signer: string | null
+  errors: string[]
+  warnings: string[]
+}
+
+interface Dlss5Entry {
+  version: string | null
+  sha256: string
+  added: number
+  sourceName: string
+  signer: string
+  forced: boolean
+  backupId: string | null
+}
+
+interface Dlss5Status {
+  gameKey: string
+  installed: Dlss5Inspection | null
+  profile: { enabled: boolean; history: Dlss5Entry[] }
+}
+
+type Placed = 'ok' | 'missing' | 'changed'
+
 const PACKAGES = ['dlss', 'dlss-rr', 'streamline'] as const
 
 let status: Status | undefined
 let packages: Package[] = []
 let loading = false
 let busy = ''
-let message: { text: string; error: boolean } | undefined
+let message: { text: string; error: boolean; action?: 'admin' | 'defender' } | undefined
+let dlss5: Dlss5Status | undefined
+let dropListening = false
 
 const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...args))
 
@@ -114,22 +148,30 @@ export function compatibility(hardware: Hardware | undefined): { feature: string
     },
     {
       feature: 'DLSS 5',
-      support: { dot: 'hollow', text: t('Not available for this game') },
-      note: t('DLSS 5 must be built into a game by its developers with NVIDIA Streamline. Replacing a DLL cannot turn it on, so Krypt does not offer it.'),
+      support: !rtx
+        ? no(t('Needs a GeForce RTX card'))
+        : series !== null && series >= 50
+          ? { dot: 'warn', text: t('Experimental · add the file yourself') }
+          : no(t('Needs an RTX 50 card')),
+      note: t('NVIDIA has not published DLSS 5 for download. You can add an NVIDIA-signed DLSS 5 file that is already on your PC.'),
     },
   ]
 }
 
-export async function loadDlss(larpExe: string, rerender: () => unknown): Promise<void> {
+export async function loadDlss(config: Config, rerender: () => unknown): Promise<void> {
   if (loading) return
+  const larpExe = config.paths.larpExe
+  listenForDrops(config, rerender)
   loading = true
   rerender()
   try {
-    const [next, all] = await Promise.all([
+    const [next, all, nr] = await Promise.all([
       invoke<Status>('dlss_status', { larpExe }),
       invoke<Package[]>('runtime_status', { larpExe }),
+      invoke<Dlss5Status>('dlss5_status', { config }),
     ])
     status = next
+    dlss5 = nr
     packages = all.filter(p => (PACKAGES as readonly string[]).includes(p.id))
   } catch (error) {
     message = { text: t(String(error)), error: true }
@@ -171,10 +213,17 @@ function packageRow(pkg: Package): string {
 }
 
 export function renderDlssPane(hardware: Hardware | undefined, larpExe: string): string {
+  const series = hardware?.vendorId === 0x10de ? rtxSeries(hardware?.gpu) : null
   const compat = compatibility(hardware)
   const backups = status?.backups ?? []
   const note = message
-    ? `<p class="discord-status${message.error ? ' is-error' : ''}" role="status">${esc(message.text)}</p>`
+    ? `<p class="discord-status${message.error ? ' is-error' : ''}" role="status">${esc(message.text)}${
+        message.action === 'admin'
+          ? ` <button type="button" class="btn sm" data-action="dlss5-admin">${tx('Restart as administrator')}</button>`
+          : message.action === 'defender'
+            ? ` <button type="button" class="btn sm" data-action="dlss5-defender">${tx('Open protection history')}</button>`
+            : ''
+      }</p>`
     : ''
   const anyFile = status?.files.some(f => f.present) ?? false
   return `
@@ -209,6 +258,7 @@ export function renderDlssPane(hardware: Hardware | undefined, larpExe: string):
           )
           .join('')}
       </section>
+      ${renderDlss5(series, larpExe)}
       <section class="card" aria-label="${tx('Installed files')}">
         <div class="card-head"><span class="section-title">${tx('Installed files')}</span></div>
         ${loading && !packages.length ? `<div class="empty-state">${tx('Checking…')}</div>` : packages.map(packageRow).join('')}
@@ -235,16 +285,228 @@ export function renderDlssPane(hardware: Hardware | undefined, larpExe: string):
     </div>`
 }
 
+function renderDlss5(series: number | null, larpExe: string): string {
+  const file = dlss5?.installed
+  const profile = dlss5?.profile
+  const enabled = !!profile?.enabled && !!file
+  const off = busy || !larpExe ? ' disabled' : ''
+  const fileLine = file
+    ? `<span class="dot ${file.errors.length ? 'bad' : 'ok'}"></span><span>${esc(
+        file.errors.length
+          ? t('The file in place failed its checks: {0}', file.errors[0])
+          : t('Version {0} · signed by {1}', file.version ?? '?', file.signer ?? '?'),
+      )}</span>`
+    : `<span class="dot hollow"></span><span>${tx('No DLSS 5 file yet')}</span>`
+  const history = profile?.history ?? []
+  return `
+      <section class="card dlss5-card" aria-label="DLSS 5">
+        <div class="card-head">
+          <span class="section-title">DLSS 5 <span class="badge-experimental">${tx('Experimental')}</span></span>
+          <span class="readiness-pill"><span class="dot ${enabled ? 'ok' : 'hollow'}"></span><span>${enabled ? tx('On') : tx('Off')}</span></span>
+        </div>
+        <p class="setting-desc dlss5-intro">${tx('Krypt never downloads this file. Add a DLSS 5 file (nvngx_dlssnr.dll) that is already on your PC: Krypt checks its NVIDIA signature and version, backs up your current files, then puts it in the right place. DLSS 5 only turns on when you click, and you can turn it off at any time.')}</p>
+        ${series !== null && series < 50 ? `<p class="discord-status is-error">${tx('Your card is not an RTX 50: DLSS 5 will not run on it.')}</p>` : ''}
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">${tx('File in place')}</span>
+            <p class="setting-desc readiness-pill">${fileLine}</p>
+          </div>
+          <div class="dlss5-actions">
+            <button type="button" class="btn sm" data-action="dlss5-add"${off}>${icons.download}<span>${tx('Add my DLSS 5 file')}</span></button>
+            ${file ? `<button type="button" class="btn sm danger" data-action="dlss5-remove"${off}>${icons.revert}<span>${tx('Remove')}</span></button>` : ''}
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">${tx('Use DLSS 5 in the game')}</span>
+            <p class="setting-desc">${tx('Applies at the next launch. If DLSS 5 cannot start, the game keeps DLSS 4.5.')}</p>
+          </div>
+          <button type="button" class="btn sm ${enabled ? '' : 'primary'}" data-action="dlss5-toggle"${!file || file.errors.length ? ' disabled' : off}>
+            <span>${enabled ? tx('Turn off DLSS 5') : tx('Turn on DLSS 5')}</span>
+          </button>
+        </div>
+        <p class="setting-desc dlss5-drop">${tx('Tip: you can also drop the .dll file onto this window.')}</p>
+        ${
+          history.length
+            ? `<div class="card-head"><span class="section-title">${tx('DLSS 5 versions for this game')}</span></div>` +
+              history
+                .map(
+                  (h, i) => `
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">${esc(h.version ?? t('version unknown'))}${h.forced ? ` · ${tx('Force Override')}` : ''}${
+                file?.sha256 === h.sha256 ? ` · ${tx('in use')}` : ''
+              }</span>
+              <p class="setting-desc">${esc(formatDate(h.added))} · ${esc(h.sourceName)}</p>
+            </div>
+            ${
+              file?.sha256 === h.sha256
+                ? ''
+                : `<button type="button" class="btn sm" data-action="dlss5-use" data-sha="${esc(h.sha256)}" data-index="${i}"${off}>${icons.revert}<span>${tx('Use this version')}</span></button>`
+            }
+          </div>`,
+                )
+                .join('')
+            : ''
+        }
+      </section>`
+}
+
+/** Dropping a .dll on the window while the DLSS page is open starts the same import. */
+function listenForDrops(config: Config, rerender: () => unknown): void {
+  if (dropListening) return
+  dropListening = true
+  void getCurrentWebview()
+    .onDragDropEvent(event => {
+      if (event.payload.type !== 'drop') return
+      if (!document.querySelector('.dlss5-card')) return
+      const path = event.payload.paths.find(p => p.toLowerCase().endsWith('.dll'))
+      if (path) void importFile(config, path, rerender)
+    })
+    .catch(() => {
+      dropListening = false
+    })
+}
+
+function describe(inspection: Dlss5Inspection): string {
+  return [
+    t('File: {0}', inspection.fileName),
+    t('Version: {0}', inspection.version ?? t('version unknown')),
+    t('Signed by: {0}', inspection.signer ?? t('no valid signature')),
+  ].join('\n')
+}
+
+function showError(error: unknown): void {
+  const text = String(error)
+  if (text.startsWith('ACCESS_DENIED: ')) {
+    message = { text: t(text.slice('ACCESS_DENIED: '.length)), error: true, action: 'admin' }
+  } else {
+    message = { text: t(text), error: true }
+  }
+}
+
+async function importFile(config: Config, path: string, rerender: () => unknown): Promise<void> {
+  if (busy) return
+  busy = 'dlss5-add'
+  message = undefined
+  rerender()
+  try {
+    const inspection = await invoke<Dlss5Inspection>('dlss5_inspect', { path })
+    if (inspection.errors.length) {
+      message = { text: t(inspection.errors[0]) + ' ' + t('Nothing was changed.'), error: true }
+      return
+    }
+    let force = false
+    if (inspection.warnings.length) {
+      force = await confirmDialog(
+        t('Use Force Override?'),
+        describe(inspection) + '\n\n' + inspection.warnings.map(w => t(w)).join(' ') + ' ' + t('Krypt can still place it, but it may not work.'),
+        t('Force Override'),
+        true,
+      )
+      if (!force) return
+    } else if (
+      !(await confirmDialog(
+        t('Place this DLSS 5 file?'),
+        describe(inspection) + '\n\n' + t('Your current DLSS files are backed up first. Close the game before you continue.'),
+        t('Place the file'),
+      ))
+    ) {
+      return
+    }
+    const entry = await invoke<Dlss5Entry>('dlss5_import', { config, path, force })
+    // Antivirus programs act a moment after a DLL is written: check again.
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    const placed = await invoke<Placed>('dlss5_check_placed', { config, sha256: entry.sha256 })
+    message =
+      placed === 'ok'
+        ? { text: t('DLSS 5 file placed and verified. Turn it on below when you are ready.'), error: false }
+        : {
+            text: t('The file disappeared or changed right after it was placed. Your antivirus (Windows Security) has probably quarantined it.'),
+            error: true,
+            action: 'defender',
+          }
+  } catch (error) {
+    showError(error)
+  } finally {
+    busy = ''
+    await loadDlss(config, rerender)
+  }
+}
+
+async function runDlss5Action(name: string, button: HTMLButtonElement | undefined, config: Config, rerender: () => unknown): Promise<void> {
+  if (name === 'dlss5-add') {
+    const chosen = await open({
+      title: t('Choose your DLSS 5 file (nvngx_dlssnr.dll)'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: 'DLL', extensions: ['dll'] }],
+    })
+    if (typeof chosen === 'string') await importFile(config, chosen, rerender)
+    return
+  }
+  if (name === 'dlss5-admin') {
+    await invoke('relaunch_as_admin').catch(showError)
+    rerender()
+    return
+  }
+  if (name === 'dlss5-defender') {
+    await invoke('open_link', { name: 'defender-history' }).catch(showError)
+    return
+  }
+  busy = name
+  rerender()
+  try {
+    if (name === 'dlss5-toggle') {
+      const on = !dlss5?.profile.enabled
+      await invoke('dlss5_set_enabled', { config, enabled: on })
+      message = { text: on ? t('DLSS 5 will be used at the next launch.') : t('DLSS 5 is off. The game uses DLSS 4.5 again.'), error: false }
+    } else if (name === 'dlss5-remove') {
+      const ok = await confirmDialog(
+        t('Remove the DLSS 5 file?'),
+        t('DLSS 5 is turned off and the file is removed. A backup is kept, and the file stays in the version history.'),
+        t('Remove'),
+        true,
+      )
+      if (ok) {
+        await invoke('dlss5_remove', { config })
+        message = { text: t('DLSS 5 removed. A backup was kept.'), error: false }
+      }
+    } else if (name === 'dlss5-use') {
+      const sha256 = button?.dataset.sha ?? ''
+      const ok = await confirmDialog(
+        t('Use this DLSS 5 version?'),
+        t('Its saved copy is checked again (hash and NVIDIA signature), and your current files are backed up first.'),
+        t('Use this version'),
+      )
+      if (ok) {
+        await invoke('dlss5_use_version', { config, sha256 })
+        message = { text: t('Version restored and verified.'), error: false }
+      }
+    }
+  } catch (error) {
+    showError(error)
+  } finally {
+    busy = ''
+  }
+  await loadDlss(config, rerender)
+}
+
 export async function runDlssAction(
   name: string,
   button: HTMLButtonElement | undefined,
-  larpExe: string,
+  config: Config,
   rerender: () => unknown,
 ): Promise<void> {
   if (busy) return
+  const larpExe = config.paths.larpExe
+  if (name.startsWith('dlss5-')) {
+    await runDlss5Action(name, button, config, rerender)
+    return
+  }
   if (name === 'dlss-refresh') {
     message = undefined
-    await loadDlss(larpExe, rerender)
+    await loadDlss(config, rerender)
     return
   }
   busy = name
@@ -275,5 +537,5 @@ export async function runDlssAction(
   } finally {
     busy = ''
   }
-  await loadDlss(larpExe, rerender)
+  await loadDlss(config, rerender)
 }

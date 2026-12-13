@@ -4086,7 +4086,7 @@ function selectTab(next: Tab, focus = false): void {
     if (tab === 'Setup') void refreshSetup()
     if (tab === 'Mods') void refreshMods()
     if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
-    if (tab === 'Dlss') void loadDlss(config.paths.larpExe, () => tab === 'Dlss' && renderPane())
+    if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
     if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
   }
   if (focus) el('tab-' + next)?.focus()
@@ -4102,7 +4102,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     return
   }
   if (name.startsWith('dlss-')) {
-    await runDlssAction(name, triggerBtn, config.paths.larpExe, () => tab === 'Dlss' && renderPane())
+    await runDlssAction(name, triggerBtn, config, () => tab === 'Dlss' && renderPane())
     return
   }
   if (name.startsWith('discord-')) {
