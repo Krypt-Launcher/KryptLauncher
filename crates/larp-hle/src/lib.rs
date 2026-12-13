@@ -25,6 +25,7 @@ pub mod settings;
 // default endpoint refuses it, which otherwise leaves the game silent.
 pub mod spatial_fallback;
 pub mod trophy_events;
+pub mod trophy_xbl;
 pub mod vehicle;
 
 pub use host::HostPolicy;
