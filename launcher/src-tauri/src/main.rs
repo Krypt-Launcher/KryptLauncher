@@ -792,8 +792,9 @@ fn trophies_test_popup(app: tauri::AppHandle, state: State<'_, Launcher>, name: 
             .map(|config| config.language)
             .unwrap_or_else(|_| "auto".into());
         let system = config::system_language();
-        if let Err(error) = trophies::popup::show(&app, &base, &[name.as_str()], &language, system.as_deref()) {
-            dlss::log(&base, &format!("Trophies: test popup failed: {error}"));
+        match trophies::popup::show(&app, &base, &[name.as_str()], &language, system.as_deref()) {
+            Ok(()) => dlss::log(&base, "Trophies: test popup shown"),
+            Err(error) => dlss::log(&base, &format!("Trophies: test popup failed: {error}")),
         }
     });
 }
@@ -1007,6 +1008,10 @@ fn main() {
                 stats::start(base.clone(), move || playing_runner.playing());
             }
             trophies::notify::register_app_id();
+            {
+                let playing_runner = runner.clone();
+                trophies::popup::start_test_hotkey(app.handle().clone(), base.clone(), move || playing_runner.playing());
+            }
             app.manage(Launcher {
                 base,
                 operations: Arc::default(),
