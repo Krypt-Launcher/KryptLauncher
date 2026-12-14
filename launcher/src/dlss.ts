@@ -71,13 +71,23 @@ let dropListening = false
 const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...args))
 
 /** A modal yes/no question. Resolves true only when the player confirms. */
-export function confirmDialog(title: string, body: string, confirmLabel: string, danger = false): Promise<boolean> {
+export function confirmDialog(
+  title: string,
+  body: string,
+  confirmLabel: string,
+  danger = false,
+  rows: [string, string][] = [],
+): Promise<boolean> {
   return new Promise(resolve => {
     const dialog = document.createElement('dialog')
     dialog.className = 'version-picker krypt-confirm'
+    const list = rows.length
+      ? `<ul class="krypt-confirm-list">${rows.map(([name, value]) => `<li><span>${esc(name)}</span><span>${esc(value)}</span></li>`).join('')}</ul>`
+      : ''
     dialog.innerHTML = `
       <h2>${esc(title)}</h2>
       <p>${esc(body)}</p>
+      ${list}
       <div class="version-actions">
         <button class="btn" type="button" autofocus>${tx('Cancel')}</button>
         <button class="btn primary${danger ? ' danger' : ''}" type="button">${esc(confirmLabel)}</button>
@@ -96,6 +106,37 @@ export function confirmDialog(title: string, body: string, confirmLabel: string,
     document.getElementById('app')?.append(dialog) ?? document.body.append(dialog)
     dialog.showModal()
   })
+}
+
+/** Size of a download for people: “276 MB”, or “size unknown”. */
+export function downloadSize(bytes: number | null | undefined): string {
+  if (!bytes) return t('size unknown')
+  const mb = bytes / 1e6
+  return t('{0} MB', mb < 10 ? mb.toFixed(1) : String(Math.round(mb)))
+}
+
+/**
+ * Asks before any download: Krypt never downloads on its own. Lists each
+ * package with its size and the total when every size is known.
+ */
+export function confirmDownload(list: Package[]): Promise<boolean> {
+  if (!list.length) return Promise.resolve(false)
+  const rows: [string, string][] = list.map(pkg => [
+    pkg.status === 'Missing' ? pkg.title : t('{0} (update or repair)', pkg.title),
+    downloadSize(pkg.size),
+  ])
+  const known = list.every(pkg => pkg.size)
+  const total = list.reduce((sum, pkg) => sum + (pkg.size ?? 0), 0)
+  if (list.length > 1) rows.push([t('Total'), known ? downloadSize(total) : t('at least {0}', downloadSize(total))])
+  return confirmDialog(
+    list.length === 1 ? t('Download {0}?', list[0].title) : t('Download {0} components?', list.length),
+    list.length === 1
+      ? t('It comes from its official source and is checked (SHA-256) after the download. Nothing is downloaded without your OK.')
+      : t('They come from their official sources and are checked (SHA-256) after the download. Nothing is downloaded without your OK.'),
+    known && total ? t('Download {0}', downloadSize(total)) : t('Download'),
+    false,
+    rows,
+  )
 }
 
 /** RTX generation from the GPU name: 20, 30, 40, 50… or null when not an RTX card. */
@@ -537,9 +578,11 @@ export async function runDlssAction(
       message = { text: made ? t('Backup saved.') : t('No DLSS files to back up yet.'), error: false }
     } else if (name === 'dlss-install') {
       const id = button?.dataset.package ?? ''
-      await invoke<Backup | null>('dlss_backup', { larpExe, reason: 'before update ' + id })
-      await invoke<Package[]>('install_runtimes', { larpExe, id })
-      message = { text: t('Installed and verified.'), error: false }
+      if (await confirmDownload(packages.filter(pkg => pkg.id === id))) {
+        await invoke<Backup | null>('dlss_backup', { larpExe, reason: 'before update ' + id })
+        await invoke<Package[]>('install_runtimes', { larpExe, id })
+        message = { text: t('Installed and verified.'), error: false }
+      }
     } else if (name === 'dlss-restore') {
       const id = button?.dataset.backup ?? ''
       const ok = await confirmDialog(

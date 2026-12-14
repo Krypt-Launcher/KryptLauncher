@@ -150,6 +150,8 @@ export interface Package {
   status: 'Verified' | 'Installed' | 'Missing'
   missing: string[]
   mismatched: string[]
+  /** Download size in bytes, when known. */
+  size?: number | null
 }
 
 export interface RuntimeProgress {

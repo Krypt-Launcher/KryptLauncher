@@ -6,7 +6,7 @@ import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPa
 import { loadStats, renderStatsPane } from './stats'
 import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
-import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
+import { confirmDownload, downloadSize, loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, reshadeInstalled, renderReshadePane, runReshadeAction } from './reshade'
 import heroScene from './assets/leonida.jpg?url'
 import { ingestPerf, renderPerfInner, resetPerf } from './perf'
@@ -2966,7 +2966,7 @@ function renderRuntimes(): string {
                   ${highlight ? `<span class="runtime-tag">${tx(highlight)}</span>` : ''}
                   <span class="runtime-folder-tag">${esc(folderDisp)}</span>
                 </div>
-                <p class="runtime-detail">${tx(pkg.detail)}</p>
+                <p class="runtime-detail">${tx(pkg.detail)}${pkg.status !== 'Verified' && pkg.size ? ` · ${esc(downloadSize(pkg.size))}` : ''}</p>
                 ${missingNote ? `<p class="runtime-files-note">${esc(missingNote)}</p>` : ''}
                 ${mismatchNote ? `<p class="runtime-files-note">${esc(mismatchNote)}</p>` : ''}
               </div>
@@ -3713,7 +3713,6 @@ async function refreshRuntimes(rerender = true): Promise<void> {
   } finally {
     if (request === runtimeRequest) {
       runtimeLoading = false
-      maybeAutoInstallRuntimes()
       if (tab === 'Runtimes') renderPane()
       else if (tab === 'Play') {
         updateQuickGraphics()
@@ -3729,18 +3728,6 @@ async function refreshRuntimes(rerender = true): Promise<void> {
   }
 }
 
-let autoRuntimeInstallTried = false
-
-/** Krypt: install the recommended runtimes on their own the first time they are missing. */
-function maybeAutoInstallRuntimes(): void {
-  if (autoRuntimeInstallTried || runtimeBusy || isBusyProcess() || !config.paths.larpExe || !runtimesChecked) return
-  const { pending } = selectedRuntimes()
-  if (!pending.length) return
-  autoRuntimeInstallTried = true
-  setNotice(t('Installing the files the game needs. This only happens once…'))
-  void installRuntimeIds(pending.map(pkg => pkg.id))
-}
-
 /** Installs asked for while krypt.exe runs; done when it closes. */
 let queuedInstall: string[] | null = null
 
@@ -3753,15 +3740,24 @@ function queueInstall(ids: string[]): void {
 function runQueuedInstall(): void {
   const ids = queuedInstall
   queuedInstall = null
-  if (ids?.length) void installRuntimeIds(ids)
+  if (ids?.length) void installRuntimeIds(ids, true)
 }
 
-async function installRuntimeIds(ids: string[]): Promise<void> {
+/**
+ * Downloads runtimes, only after the player agreed in the confirmation
+ * (Krypt never downloads on its own). `confirmed`: already asked, for an
+ * install queued while the game ran.
+ */
+async function installRuntimeIds(ids: string[], confirmed = false): Promise<void> {
   if (!config.paths.larpExe) {
     setNotice(t('Krypt is not set up yet: open System > PC Setup first.'), true)
     return
   }
   if (!ids.length) return
+  if (!confirmed) {
+    const list = ids.map(id => packages.find(pkg => pkg.id === id)).filter((pkg): pkg is Package => !!pkg)
+    if (runtimeBusy || !(await confirmDownload(list))) return
+  }
   if (isBusyProcess()) {
     queueInstall(ids)
     return
