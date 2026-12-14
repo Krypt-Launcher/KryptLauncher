@@ -67,6 +67,8 @@ function curve(samples: number[]): string {
   </svg>`
 }
 
+const TREND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg>'
+
 /** The card's inside. `playing` says whether the game runs now. */
 export function renderPerfInner(playing: boolean, locale: string): string {
   const last = perf.fps.at(-1)
@@ -77,14 +79,14 @@ export function renderPerfInner(playing: boolean, locale: string): string {
       ? `<span class="neo-muted">${tx('last session')}</span>`
       : ''
   if (last == null) {
-    return `<div class="neo-card-head"><span>${tx('Performance in game')}</span>${live}</div>
+    return `<div class="neo-card-head"><span class="lh-head">${TREND}${tx('Performance in game')}</span>${live}</div>
       <p class="neo-empty">${playing ? tx('Waiting for the first numbers from the game…') : tx('Start the game: your frame rate shows up here while you play.')}</p>`
   }
   const vram =
     perf.vramMb != null && perf.budgetMb
       ? `<span>${tx('Video memory')}</span><div class="neo-bar"><i style="width:${Math.min(100, Math.round((perf.vramMb / perf.budgetMb) * 100))}%"></i></div><span>${esc(num(perf.vramMb / 1024, 1))} ${tx('GB')}</span>`
       : ''
-  return `<div class="neo-card-head"><span>${tx('Performance in game')}</span>${live}</div>
+  return `<div class="neo-card-head"><span class="lh-head">${TREND}${tx('Performance in game')}</span>${live}</div>
     <div class="neo-perf">
       <div>
         <div class="neo-fps">${esc(num(last))}<small>FPS</small></div>

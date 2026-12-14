@@ -7,7 +7,7 @@ import { loadStats, renderStatsPane } from './stats'
 import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
-import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
+import { handleReshadeInput, loadReshade, reshadeInstalled, renderReshadePane, runReshadeAction } from './reshade'
 import heroScene from './assets/leonida.jpg?url'
 import { ingestPerf, renderPerfInner, resetPerf } from './perf'
 import { initDiscord, presenceSummary, resendPresence, syncPresence } from './discord'
@@ -103,6 +103,7 @@ import './theme.css'
 import './style.css'
 import './shell.css'
 import './vicecity.css'
+import './leonida.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
 const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
@@ -131,14 +132,43 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
  * The side menu: seven entries. Pages that belong together share one entry
  * and switch with a small bar at the top of the page; every page is kept.
  */
+/** Stroke icons for the side menu and home cards (24×24, drawn for Krypt). */
+const LH = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const LH_ICONS = {
+  home: LH('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  boost: LH('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  screen: LH('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
+  pad: LH('<path d="M6 9h4M8 7v4M15 10h.01M18 8h.01"/><path d="M7 5h10a5 5 0 0 1 5 5v1a5 5 0 0 1-9 3h-2a5 5 0 0 1-9-3v-1a5 5 0 0 1 5-5z"/>'),
+  chart: LH('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  wrench: LH('<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19l-3 1 1-3 7.7-7.7M4 20l5-5"/>'),
+  gear: LH('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4z"/>'),
+  puzzle: LH('<path d="M10 3h4v3a2 2 0 1 0 4 0h3v4h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V6h7z"/>'),
+  discord: LH('<path d="M8.5 12h.01M15.5 12h.01"/><path d="M7 5c3-1 7-1 10 0l2 3c1 3 1 6 0 9l-3 2-1-2c-2 .5-4 .5-6 0l-1 2-3-2c-1-3-1-6 0-9z"/>'),
+  sync: LH('<path d="M21 12a9 9 0 0 1-15.5 6.3M3 12a9 9 0 0 1 15.5-6.3M18 2v4h-4M6 22v-4h4"/>'),
+  bars: LH('<path d="M5 20v-6M12 20V9M19 20V4"/>'),
+  chip: LH('<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
+  trend: LH('<path d="M3 17l6-6 4 4 8-8"/>'),
+  news: LH('<path d="M3 11v2l11 5V6zM14 8h3a3 3 0 0 1 0 6h-3M6 13l1 6h3l-1-5"/>'),
+  bolt: LH('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  scale: LH('<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>'),
+  gem: LH('<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z"/>'),
+  dot: LH('<circle cx="12" cy="12" r="7"/>'),
+  layers: LH('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  star: LH('<path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/>'),
+}
+
+/**
+ * The side menu, as on the validated mockup. Pages that belong together share
+ * one entry and switch with a small bar at the top of the page; every page is kept.
+ */
 const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
-  { label: 'Play', icon: icons.play, tabs: ['Play'], group: 'Game' },
-  { label: 'Statistics', icon: STATS_ICON, tabs: ['Stats'], group: 'Game' },
-  { label: 'Trophies', icon: TROPHY_ICON, tabs: ['Trophies'], group: 'Game' },
-  { label: 'Cheat codes', icon: GAMEPAD_ICON, tabs: ['Cheats'], group: 'Game' },
-  { label: 'Settings', icon: icons.settings, tabs: ['Settings', 'Mods'], group: 'Tweaks' },
-  { label: 'Graphics', icon: icons.palette, tabs: ['Reshade', 'Dlss'], group: 'Tweaks' },
-  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Console'], group: 'Krypt' },
+  { label: 'Home', icon: LH_ICONS.home, tabs: ['Play'], group: 'Game' },
+  { label: 'Optimization', icon: LH_ICONS.boost, tabs: ['Runtimes'], group: 'Game' },
+  { label: 'Graphics', icon: LH_ICONS.screen, tabs: ['Reshade', 'Dlss'], group: 'Game' },
+  { label: 'Mods & Extensions', icon: LH_ICONS.pad, tabs: ['Mods', 'Cheats'], group: 'Game' },
+  { label: 'Monitoring', icon: LH_ICONS.chart, tabs: ['Stats', 'Trophies'], group: 'Game' },
+  { label: 'Maintenance', icon: LH_ICONS.wrench, tabs: ['Setup', 'Console'], group: 'Game' },
+  { label: 'Settings', icon: LH_ICONS.gear, tabs: ['Settings'], group: 'Game' },
 ]
 
 function navOf(id: Tab) {
@@ -1423,46 +1453,68 @@ function renderGfxProfilesCard(): string {
   const recommended = recommendedGfxProfile()
   const selected = gfxPick ?? current
   const gpu = compactGpuName(hardware?.gpu)
+  const profileIcon = { performance: LH_ICONS.bolt, balanced: LH_ICONS.scale, quality: LH_ICONS.gem }
   const tiles = GFX_PROFILES.map(
     p => `<button type="button" class="neo-opt${p.id === selected ? ' is-on' : ''}" data-action="gfx-pick" data-profile="${p.id}" aria-pressed="${p.id === selected}">
-        ${esc(t(p.label))}<small>${tx(p.hint)}</small></button>`,
+        ${profileIcon[p.id]}${esc(t(p.label))}<small>${tx(p.hint)}</small></button>`,
   ).join('')
   const canApply = !!gfxPick && gfxPick !== current
   return `
     <section class="neo-card" aria-label="${tx('Graphics profiles')}">
-      <div class="neo-card-head"><span>${tx('Graphics profiles')}</span>${
+      <div class="neo-card-head"><span class="lh-head">${LH_ICONS.bars}${tx('Graphics profiles')}</span>${
         selected === recommended ? `<span class="neo-badge">★ ${tx('Recommended')}</span>` : ''
       }</div>
-      <p class="neo-sub">${current ? tx('Best balance for your {0}.', gpu) : tx('Custom settings. Pick a profile to start again from a clean base.')}</p>
+      <p class="neo-sub">${current ? tx('The best balance between quality and performance for your {0}.', gpu) : tx('Custom settings. Pick a profile to start again from a clean base.')}</p>
       <div class="neo-opts">${tiles}</div>
       <button type="button" class="neo-apply" data-action="gfx-apply"${canApply ? '' : ' disabled'}>✓ ${tx('Apply this profile')}</button>
     </section>`
 }
 
+/** One switch row of the Technologies card. Every switch writes a real game setting. */
+function techSwitch(icon: string, label: string, on: boolean, key: string, value: string, disabled = false, note = ''): string {
+  return `<div class="neo-tech lh-tech">${icon}<span>${esc(label)}${note ? `<em>${esc(note)}</em>` : ''}</span>
+    <button type="button" class="lh-sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-action="tech-toggle" data-key="${key}" data-value="${value}"${disabled ? ' disabled' : ''}></button></div>`
+}
+
+/**
+ * Switches as on the mockup. The game uses one upscaler at a time, so the
+ * DLSS, FSR and XeSS switches act as a single choice: turning one on picks it,
+ * turning it off goes back to Auto.
+ */
 function renderTechCard(): string {
   const up = settingValue('upscaler')
   const fg = settingValue('frame_generation')
   const fgOn = fg !== 'default' && fg !== 'off'
-  const upOptions = segmentedTitleControls.upscaler.filter(o => ['default', 'dlss', 'fsr', 'xess'].includes(o.value))
-  const capOptions = segmentedTitleControls.frame_rate.filter(o => ['default', '30', '60', '120'].includes(o.value))
-  const row = (label: string, note: string, control: string) =>
-    `<div class="neo-tech"><span>${esc(label)}${note ? `<em>${esc(note)}</em>` : ''}</span>${control}</div>`
+  const nvidia = isNvidiaGpu()
   const genName = (() => {
     const g = settingValue('frame_generator')
-    return g === 'default' ? (isNvidiaGpu() ? 'DLSS' : 'FSR') : formatChoiceLabel(g)
+    return g === 'default' ? (nvidia ? 'DLSS' : 'FSR') : formatChoiceLabel(g)
   })()
+  const reshade = reshadeInstalled()
   return `
-    <section class="neo-card" aria-label="${tx('Technologies')}">
-      <div class="neo-card-head"><span>${tx('Technologies')}</span>
+    <section class="neo-card" aria-label="${tx('Graphics technologies')}">
+      <div class="neo-card-head"><span class="lh-head">${LH_ICONS.chip}${tx('Graphics technologies')}</span>
         <button type="button" class="neo-link" data-jump-settings="graphics">${tx('All settings')} →</button></div>
-      ${row(t('Upscaler'), '', renderSegmentedHtml('setting', 'upscaler', up === 'off' ? 'default' : up, upOptions))}
-      ${row(t('Frame generation'), fgOn ? genName : '', renderSegmentedHtml('setting', 'frame_generation', fg, frameGenerationOptions()))}
-      ${isNvidiaGpu() ? row('NVIDIA Reflex', '', renderSegmentedHtml('setting', 'reflex', settingValue('reflex'), segmentedTitleControls.reflex.filter(o => ['default', 'off', 'on'].includes(o.value)))) : ''}
-      ${row(t('FPS cap'), '', renderSegmentedHtml('setting', 'frame_rate', settingValue('frame_rate'), capOptions))}
-      <div class="neo-tech"><span>ReShade</span><button type="button" class="neo-link" data-tab="Reshade">${tx('Manage')} ›</button></div>
+      ${techSwitch(LH_ICONS.dot, 'DLSS (NVIDIA)', up === 'dlss', 'upscaler', 'dlss', !nvidia, nvidia ? '' : t('NVIDIA RTX only'))}
+      ${techSwitch(LH_ICONS.dot, 'FSR (AMD)', up === 'fsr', 'upscaler', 'fsr')}
+      ${techSwitch(LH_ICONS.dot, 'XeSS (Intel)', up === 'xess', 'upscaler', 'xess')}
+      ${techSwitch(LH_ICONS.layers, t('Frame generation'), fgOn, 'frame_generation', '2x', false, fgOn ? genName + ' ' + formatChoiceLabel(fg) : '')}
+      <div class="neo-tech lh-tech">${LH_ICONS.star}<span>ReShade<em>${reshade === null ? '' : reshade ? tx('Installed') : tx('Not installed')}</em></span><button type="button" class="neo-link" data-tab="Reshade">${tx('Manage')} ›</button></div>
       ${renderXessBannerOnPlay()}
       ${renderMfgBannerOnPlay()}
     </section>`
+}
+
+/** Applies a Technologies switch. Off goes back to the game's default. */
+function toggleTech(key: string, value: string): void {
+  if (key !== 'upscaler' && key !== 'frame_generation') return
+  const current = settingValue(key)
+  const on = key === 'upscaler' ? current === value : current !== 'default' && current !== 'off'
+  const next = on ? 'default' : value
+  pendingSettingWrites[key] = next
+  values[key] = next
+  void flushSettingWrites(key === 'upscaler' ? t('Upscaler') : t('Frame generation'))
+  updateQuickGraphics()
 }
 
 function renderQuickGraphicsInner(): string {
@@ -1716,16 +1768,15 @@ function dashboardStats(): string {
 function renderDashboardHero(): string {
   const state = dashboardState()
   return `
-    <section class="neo-hero" aria-label="${tx('Dashboard')}">
-      <img class="neo-hero-art" src="${heroScene}" alt="">
-      <div class="neo-hero-actions">
-        <button type="button" class="btn primary btn-launch neo-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch the game')}</span></button>
+    <section class="lh-top" aria-label="${tx('Dashboard')}">
+      <div class="lh-launch">
+        <button type="button" class="btn primary btn-launch lh-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch Krypt')}</span></button>
         <p class="vc-hero-state" id="vc-hero-state"><span class="dot ${state.dot}"></span><span>${esc(state.text)}</span></p>
       </div>
-      <div class="neo-side">
+      <div class="lh-side">
         ${renderPcHelper()}
         <section class="neo-card neo-glass" aria-label="${tx('News')}">
-          <div class="neo-card-head"><span>${tx('News')}</span><button type="button" class="neo-link" data-action="open-link" data-link="releases">${tx('See all')} →</button></div>
+          <div class="neo-card-head"><span class="lh-head">${LH_ICONS.news}${tx('News')}</span><button type="button" class="neo-link" data-action="open-link" data-link="releases">${tx('See all')} →</button></div>
           <div id="vc-news">${renderNewsInner()}</div>
         </section>
       </div>
@@ -1744,7 +1795,7 @@ function newsLines(notes: string): string[] {
 function renderNewsInner(): string {
   if (!updateInfo) return `<p class="neo-empty">${tx('Checking…')}</p>`
   const first = newsLines(updateInfo.notes ?? '').find(line => !/^(nouveaut|what'?s new)/i.test(line)) ?? ''
-  return `<div class="neo-news"><span class="neo-thumb" aria-hidden="true"></span><p><b>${esc(updateInfo.releaseName || 'Krypt v' + updateInfo.latestVersion)}</b>${esc(first)}</p></div>`
+  return `<div class="neo-news"><span class="neo-thumb" aria-hidden="true" style="background-image:url('${heroScene}')"></span><p><b>${esc(updateInfo.releaseName || 'Krypt v' + updateInfo.latestVersion)}</b>${esc(first)}</p></div>`
 }
 
 /** Below the hero: only the release news. The side menu already reaches every page. */
@@ -1754,9 +1805,9 @@ function renderDashboardExtras(): string {
     `<button type="button" class="neo-card neo-tile" ${target}><span class="neo-tile-icon">${icon}</span><span><b>${tx(title)}</b><small>${tx(sub)}</small></span>${end}</button>`
   return `
     <div class="neo-tiles">
-      ${tile('data-tab="Mods"', icons.mods, 'Mods', 'Add and manage your mods', '<span class="neo-chev">›</span>')}
-      ${tile('data-action="open-link" data-link="discord"', icons.chat, 'Discord', 'Status shown to your friends', `<span class="neo-pill ${presence.dot}">${esc(presence.dot === 'ok' ? t('Active') : presence.text)}</span>`)}
-      ${tile('data-tab="Setup"', icons.setup, 'Maintenance', 'Check and repair the files', '<span class="neo-chev">›</span>')}
+      ${tile('data-tab="Mods"', LH_ICONS.puzzle, 'Mods & Extensions', 'Customize your experience', '<span class="neo-chev">›</span>')}
+      ${tile('data-action="open-link" data-link="discord"', LH_ICONS.discord, 'Discord Rich Presence', 'Shows your game on Discord', `<span class="neo-pill ${presence.dot}">${esc(presence.dot === 'ok' ? t('Active') : presence.text)}</span>`)}
+      ${tile('data-tab="Setup"', LH_ICONS.sync, 'Maintenance', 'Check, repair and optimize', '<span class="neo-chev">›</span>')}
     </div>`
 }
 
@@ -1780,7 +1831,7 @@ function updateDashboard(): void {
     hero.disabled = bar.disabled
     hero.title = bar.title
     hero.classList.toggle('is-running', running)
-    const label = running ? bar.querySelector('span')?.textContent ?? '' : starting ? t('Starting…') : t('Launch the game')
+    const label = running ? bar.querySelector('span')?.textContent ?? '' : starting ? t('Starting…') : t('Launch Krypt')
     hero.innerHTML = `${running ? icons.stop : icons.play}<span>${esc(label)}</span>`
   }
 }
@@ -3319,6 +3370,7 @@ function renderPane(): void {
   if (!canvas || !pane) return
 
   canvas.classList.toggle('is-console', tab === 'Console')
+  document.documentElement.dataset.tab = tab
   pane.setAttribute('aria-labelledby', 'tab-' + navOf(tab).tabs[0])
 
   switch (tab) {
@@ -4235,6 +4287,7 @@ function selectTab(next: Tab, focus = false, fromMenu = false): void {
     const canvas = el('canvas')
     if (canvas) canvas.scrollTop = 0
     if (tab === 'Settings' || tab === 'Play') void refreshSettings()
+    if (tab === 'Play' && reshadeInstalled() === null) void loadReshade(config.paths.larpExe, () => tab === 'Play' && updateQuickGraphics())
     if (tab === 'Runtimes' && !runtimeBusy) void refreshRuntimes()
     if (tab === 'Setup') void refreshSetup()
     if (tab === 'Mods') void refreshMods()
@@ -4386,6 +4439,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       }
       break
     }
+    case 'tech-toggle':
+      toggleTech(triggerBtn?.dataset.key ?? '', triggerBtn?.dataset.value ?? '')
+      break
     case 'gfx-apply':
       if (gfxPick) applyGfxProfile(gfxPick)
       break
@@ -5270,12 +5326,7 @@ function mountShell(): void {
             ).join('')}
           </nav>
           <div class="rail-footer">
-            <div class="rail-links">
-              <button type="button" class="rail-link discord" data-action="open-link" data-link="discord" title="${tx('Join the Krypt server on Discord')}">
-                <span class="rail-link-icon">${icons.chat}</span>
-                <span class="rail-link-text"><strong>${tx('Join Discord')}</strong><small>${tx('Krypt community')}</small></span>
-              </button>
-            </div>
+            <div class="lh-card" aria-hidden="true" style="background-image:url('${heroScene}')"><span>Leonida</span></div>
             <button type="button" class="rail-update-btn" id="rail-update-btn" data-action="check-update" title="${tx('Check for updates (GitHub, mirror git.gtahub.st)')}">
               <span class="rail-update-ver">v0.2.0</span>
               <span class="rail-update-label">${tx('Check updates')}</span>
@@ -5307,12 +5358,15 @@ function mountShell(): void {
             <span class="live-chip-label" id="topbar-live-label"></span>
           </span>
         </button>
+        <span class="lh-foot-spacer"></span>
+        <button type="button" class="lh-foot-link" data-action="open-link" data-link="discord" title="${tx('Join the Krypt server on Discord')}" aria-label="${tx('Join Discord')}">${LH_ICONS.discord}</button>
         <button type="button" class="btn text" data-process="shaders" disabled>
           ${icons.shaders}<span>${tx('Prepare Shaders')}</span>
         </button>
         <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch">
           ${icons.play}<span>${tx('Play')}</span>
         </button>
+        <span class="lh-sign" aria-hidden="true">Leonida</span>
       </footer>
     </div>
 

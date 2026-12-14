@@ -1794,5 +1794,16 @@ export default {
   "Add and manage your mods": "Ajoute et gère tes mods",
   "Status shown to your friends": "Statut affiché à tes amis",
   "Maintenance": "Maintenance",
-  "Check and repair the files": "Vérifie et répare les fichiers"
+  "Check and repair the files": "Vérifie et répare les fichiers",
+  "Home": "Accueil",
+  "Optimization": "Optimisation",
+  "Mods & Extensions": "Mods & Extensions",
+  "Monitoring": "Monitoring",
+  "Launch Krypt": "Lancer Krypt",
+  "Graphics technologies": "Technologies graphiques",
+  "NVIDIA RTX only": "NVIDIA RTX uniquement",
+  "The best balance between quality and performance for your {0}.": "Le meilleur équilibre entre qualité et performances pour ta {0}.",
+  "Customize your experience": "Personnalise ton expérience",
+  "Shows your game on Discord": "Affiche ton jeu sur Discord",
+  "Check, repair and optimize": "Vérifie, répare et optimise"
 } satisfies Record<string, string>

@@ -38,6 +38,11 @@ let message: { text: string; error: boolean } | undefined
 
 const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...args))
 
+/** Whether ReShade is installed next to krypt.exe (null until checked). */
+export function reshadeInstalled(): boolean | null {
+  return status ? !!status.installed : null
+}
+
 export async function loadReshade(larpExe: string, rerender: () => unknown): Promise<void> {
   if (loading || !larpExe) {
     rerender()
