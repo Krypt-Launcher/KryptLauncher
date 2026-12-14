@@ -122,3 +122,14 @@ test('first-person FOV includes default and every angle in both slider direction
   assert.equal(fovSlider(choices, 'invalid', 'Default').index, 0)
   assert.equal(fovSetting(choices, 52), 'default')
 })
+
+test('automatic interface size stays gentle on big screens', async () => {
+  const { autoZoomFor } = await import('../src/ui.ts')
+  assert.equal(autoZoomFor(1040, 700), 1)
+  assert.equal(autoZoomFor(1920, 1080), 1.15)
+  assert.equal(autoZoomFor(1536, 864), 1.05) // 1080p at 125 % Windows scaling
+  assert.equal(autoZoomFor(2560, 1440), 1.3)
+  assert.equal(autoZoomFor(3840, 2160), 1.3)
+  assert.equal(autoZoomFor(820, 560), 0.78)
+  assert.equal(autoZoomFor(600, 400), 0.75)
+})
