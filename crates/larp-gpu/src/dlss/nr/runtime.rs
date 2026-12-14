@@ -358,7 +358,14 @@ mod tests {
 
     #[test]
     fn ordinary_local_model_is_pinned_and_still_requires_a_signature() {
-        let root = std::env::temp_dir().join(format!("larp-nr-path-{}", std::process::id()));
+        // TEMP can hold 8.3 short names (GitHub runners use RUNNER~1),
+        // which the final path never matches. Start from the long path.
+        let temp = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+        let temp = temp
+            .to_str()
+            .and_then(|t| t.strip_prefix(r"\\?\"))
+            .map_or(temp.clone(), PathBuf::from);
+        let root = temp.join(format!("larp-nr-path-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join(RUNTIME);
         std::fs::write(&path, b"unsigned model").unwrap();
