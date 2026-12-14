@@ -1,3 +1,15 @@
+import {
+  GFX_PROFILE_IDS,
+  GFX_PROFILE_TEXT,
+  gfxChanges,
+  type GfxCheck,
+  type GfxContext,
+  type GfxPlan,
+  type GfxProfileId,
+  gfxPlan,
+  matchingGfxProfile,
+  recommendedGfxProfile,
+} from './gfxProfiles'
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
@@ -6,7 +18,7 @@ import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPa
 import { loadStats, renderStatsPane } from './stats'
 import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
-import { confirmDownload, downloadSize, loadDlss, renderDlssPane, runDlssAction } from './dlss'
+import { confirmDownload, downloadSize, loadDlss, renderDlssPane, rtxSeries, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, reshadeInstalled, renderReshadePane, runReshadeAction } from './reshade'
 import heroScene from './assets/leonida.jpg?url'
 import { ingestPerf, renderPerfInner, resetPerf } from './perf'
@@ -104,6 +116,7 @@ import './style.css'
 import './shell.css'
 import './vicecity.css'
 import './leonida.css'
+import './graphics.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
 const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
@@ -121,6 +134,7 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Stats', label: 'Statistics', icon: STATS_ICON, group: 'Game' },
   { id: 'Trophies', label: 'Trophies', icon: TROPHY_ICON, group: 'Game' },
   { id: 'Cheats', label: 'Cheat codes', icon: GAMEPAD_ICON, group: 'Game' },
+  { id: 'Graphics', label: 'Control center', icon: icons.settings, group: 'Graphics' },
   { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
   { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark, group: 'Graphics' },
   { id: 'Setup', label: 'PC Setup', icon: icons.setup, group: 'System' },
@@ -155,6 +169,7 @@ const LH_ICONS = {
   dot: LH('<circle cx="12" cy="12" r="7"/>'),
   layers: LH('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   star: LH('<path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/>'),
+  crown: LH('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>'),
 }
 
 /**
@@ -164,7 +179,7 @@ const LH_ICONS = {
 const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
   { label: 'Home', icon: LH_ICONS.home, tabs: ['Play'], group: 'Game' },
   { label: 'Optimization', icon: LH_ICONS.boost, tabs: ['Runtimes'], group: 'Game' },
-  { label: 'Graphics', icon: LH_ICONS.screen, tabs: ['Reshade', 'Dlss'], group: 'Game' },
+  { label: 'Graphics', icon: LH_ICONS.screen, tabs: ['Graphics', 'Reshade', 'Dlss'], group: 'Game' },
   { label: 'Mods & Extensions', icon: LH_ICONS.pad, tabs: ['Mods', 'Cheats'], group: 'Game' },
   { label: 'Monitoring', icon: LH_ICONS.chart, tabs: ['Stats', 'Trophies'], group: 'Game' },
   { label: 'Maintenance', icon: LH_ICONS.wrench, tabs: ['Setup', 'Console'], group: 'Game' },
@@ -865,6 +880,8 @@ function getTopbarSubtitle(): string {
       return t('Your play time, measured by Krypt.')
     case 'Cheats':
       return t('Codes to enter in game with the D-pad.')
+    case 'Graphics':
+      return t('Profiles, upscaling and frame generation in one place.')
     case 'Reshade':
       return t('Visual effects and presets for the game.')
     case 'Dlss':
@@ -1408,65 +1425,199 @@ function renderXessBannerOnPlay(): string {
 /* Home page, second row: graphics profiles and technologies. Both write the
  * same title settings as the Settings page (upscaler_mode, frame_generation,
  * upscaler, reflex, frame_rate); nothing here is display-only. */
-type GfxProfile = 'performance' | 'balanced' | 'quality'
-
-const GFX_PROFILES: { id: GfxProfile; label: string; hint: string; mode: string; fg: string }[] = [
-  { id: 'performance', label: 'Performance', hint: 'Highest FPS', mode: 'performance', fg: '2x' },
-  { id: 'balanced', label: 'Balanced', hint: 'Quality + FPS', mode: 'quality', fg: '2x' },
-  { id: 'quality', label: 'Quality', hint: 'Sharpest image', mode: 'native', fg: 'default' },
-]
-
+/** Graphics page: the advanced block stays as the player left it. */
+let gfxAdvancedOpen = false
 /** The profile tile picked but not applied yet (null: none picked). */
-let gfxPick: GfxProfile | null = null
+let gfxPick: GfxProfileId | null = null
+/** Ultra also raises the engine's experimental quality settings. */
+let gfxExperimental = false
+/** Last apply: the profile, what the read-back found, and when. */
+let gfxResult: { id: GfxProfileId; checks: GfxCheck[]; at: number; whilePlaying: boolean; missing: string[] } | null = null
+let gfxApplying = false
 
-function currentGfxProfile(): GfxProfile | null {
-  const mode = settingValue('upscaler_mode')
-  const fg = settingValue('frame_generation')
-  const fgOn = fg !== 'default' && fg !== 'off'
-  const match = GFX_PROFILES.find(p => p.mode === mode && (p.fg === 'default' ? !fgOn : fg === p.fg))
-  return match?.id ?? null
+function gfxContext(): Omit<GfxContext, 'experimental'> {
+  return { hardware, available: new Set(definitions.keys()) }
 }
 
-/** Balanced suits most cards; Performance for cards with under 8 GB of video memory. */
-function recommendedGfxProfile(): GfxProfile {
-  const vram = hardware?.vramBytes ?? 0
-  return vram > 0 && vram < 7.5 * 2 ** 30 ? 'performance' : 'balanced'
+/**
+ * A setting's value as the game uses it: `default` of one of Krypt's own
+ * options is its documented default (DLSS on an NVIDIA card for the
+ * upscaler, “on” for Reflex…), so “Auto” is not mistaken for “off”.
+ */
+function effectiveSetting(key: string): string {
+  const value = settingValue(key)
+  if (value !== 'default') return value
+  if (key === 'upscaler' || key === 'frame_generator') return isNvidiaGpu() ? 'dlss' : 'fsr'
+  const detail = definitions.get(key)?.defaultDetail
+  return detail && definitions.get(key)?.choices.includes(detail) ? detail : value
 }
 
-function applyGfxProfile(id: GfxProfile): void {
-  const profile = GFX_PROFILES.find(p => p.id === id)
-  if (!profile) return
-  const writes: Values = { upscaler_mode: profile.mode, frame_generation: profile.fg }
-  if (settingValue('upscaler') === 'off') writes.upscaler = 'default'
-  if (isNvidiaGpu()) writes.reflex = 'on'
-  for (const [key, value] of Object.entries(writes)) {
-    pendingSettingWrites[key] = value
-    values[key] = value
+function currentGfxProfile(): GfxProfileId | null {
+  return matchingGfxProfile(effectiveSetting, config.launch.console, gfxContext())
+}
+
+/** Readable name of a setting of a profile. */
+function gfxKeyLabel(key: string): string {
+  if (key === 'console') return t('Console profile')
+  return t(definitions.get(key)?.label ?? key)
+}
+
+function gfxValueLabel(key: string, value: string): string {
+  if (key === 'console') return value === 'series-x' ? 'Series X' : 'Series S'
+  if (value === 'default') return definitions.get(key)?.defaultDetail ? t('Auto') : t('Game default')
+  return formatChoiceLabel(value)
+}
+
+/** Runtimes a plan needs that are not installed yet. */
+function gfxMissingRuntimes(plan: GfxPlan): Package[] {
+  const ids = new Set<string>([plan.upscaler])
+  if (plan.generator) {
+    ids.add(plan.generator)
+    if (plan.generator === 'dlss') ids.add('streamline')
   }
-  gfxPick = null
-  void flushSettingWrites(t('Profile applied: {0}', t(profile.label)))
-  updateQuickGraphics()
+  if (plan.settings.ray_reconstruction === 'on') ids.add('dlss-rr')
+  return packages.filter(pkg => ids.has(pkg.id) && pkg.status !== 'Verified')
 }
 
-function renderGfxProfilesCard(): string {
+/**
+ * Applies a profile, then shows only what the read-back found. Game settings
+ * are read by the game when it starts: applied while it runs, they wait for
+ * the next launch, and the result says so.
+ */
+async function applyGfxProfile(id: GfxProfileId): Promise<void> {
+  if (gfxApplying) return
+  if (!config.paths.dataDir) {
+    setNotice(t('Configure Data Directory in Settings → Game & Paths to save settings.ini.'), true)
+    return
+  }
+  const plan = gfxPlan(id, { ...gfxContext(), experimental: gfxExperimental })
+  const next = structuredClone(config)
+  if (plan.launch.console) next.launch.console = plan.launch.console
+  gfxApplying = true
+  updateQuickGraphics()
+  // Pending edits of other settings go first, so the read-back sees one state.
+  await flushSettingWrites()
+  await settingsQueue
+  await configQueue
+  settingsRequest++
+  try {
+    const checks = await invoke<GfxCheck[]>('apply_graphics_profile', {
+      config: next,
+      changes: plan.settings,
+      launchKeys: plan.launch.console ? ['console'] : [],
+    })
+    const consoleCheck = checks.find(c => c.key === 'console')
+    if (consoleCheck?.ok) config.launch.console = consoleCheck.wanted
+    gfxResult = {
+      id,
+      checks,
+      at: Date.now(),
+      whilePlaying: !!process?.active && process.kind === 'play',
+      missing: gfxMissingRuntimes(plan).map(pkg => pkg.title),
+    }
+    gfxPick = null
+  } catch (error) {
+    gfxResult = {
+      id,
+      checks: [{ key: '', wanted: '', found: null, ok: false, error: String(error) }],
+      at: Date.now(),
+      whilePlaying: false,
+      missing: [],
+    }
+  } finally {
+    gfxApplying = false
+  }
+  try {
+    values = await invoke<Values>('load_settings', { dataDir: config.paths.dataDir })
+  } catch {
+    // the result above already reports what could not be read
+  }
+  updateQuickGraphics()
+  if (tab === 'Settings') refreshSettingsViewPreservingFocus()
+}
+
+/** The result of the last apply: green when every setting was read back. */
+function renderGfxResult(): string {
+  const r = gfxResult
+  if (!r) return ''
+  const name = t(GFX_PROFILE_TEXT[r.id].label)
+  const time = new Date(r.at).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
+  const failed = r.checks.filter(c => !c.ok)
+  const verified = r.checks.length - failed.length
+  if (failed.length) {
+    const lines = failed
+      .map(c => c.key
+        ? t('{0}: wanted {1}, found {2}', gfxKeyLabel(c.key), gfxValueLabel(c.key, c.wanted), c.found === null ? t('nothing (file not read)') : gfxValueLabel(c.key, c.found))
+        : '')
+      .filter(Boolean)
+    const reason = failed.find(c => c.error)?.error
+    return `<div class="gfx-result is-error" role="alert">
+      <b>${tx('Profile “{0}” was not fully applied.', name)}</b>
+      <span>${tx('{0} of {1} settings verified.', verified, r.checks.length)} ${lines.map(esc).join(' · ')}</span>
+      ${reason ? `<span class="gfx-result-reason">${esc(backendText(reason))}</span>` : ''}
+      <button type="button" class="neo-link" data-action="gfx-retry" data-profile="${r.id}">${tx('Try again')}</button>
+    </div>`
+  }
+  const notes = [
+    r.whilePlaying ? t('The game is running: it reads these settings when it starts, so they apply at the next launch.') : t('They apply when you start the game.'),
+    r.missing.length ? t('Not installed yet: {0}. The setting is saved, but it only works once you download it in Optimization.', r.missing.join(', ')) : '',
+  ].filter(Boolean)
+  return `<div class="gfx-result" role="status">
+    <b>${tx('Profile “{0}” applied and verified.', name)}</b>
+    <span>${tx('{0} of {1} settings read back from settings.ini and the launcher config at {2}.', verified, r.checks.length, time)}</span>
+    ${notes.map(n => `<span>${esc(n)}</span>`).join('')}
+  </div>`
+}
+
+/** What the picked profile will change, before applying. */
+function renderGfxChanges(id: GfxProfileId, limit: number): string {
+  const plan = gfxPlan(id, { ...gfxContext(), experimental: gfxExperimental })
+  const changes = gfxChanges(plan, effectiveSetting, config.launch.console)
+  if (!changes.length) return `<p class="gfx-changes-none">${tx('Nothing to change: your settings already match this profile.')}</p>`
+  const shown = changes.slice(0, limit)
+  const rows = shown
+    .map(c => `<li><span>${esc(gfxKeyLabel(c.key))}</span><span class="gfx-from">${esc(gfxValueLabel(c.key, c.from))}</span><span aria-hidden="true">→</span><span class="gfx-to">${esc(gfxValueLabel(c.key, c.to))}</span></li>`)
+    .join('')
+  const more = changes.length > shown.length ? `<li class="gfx-more">${tx('and {0} more', changes.length - shown.length)}</li>` : ''
+  return `<ul class="gfx-changes" aria-label="${tx('What this profile changes')}">${rows}${more}</ul>`
+}
+
+const GFX_ICON: Record<GfxProfileId, string> = {
+  performance: LH_ICONS.bolt,
+  balanced: LH_ICONS.scale,
+  quality: LH_ICONS.gem,
+  ultra: LH_ICONS.crown,
+}
+
+function renderGfxProfilesCard(full = false): string {
   const current = currentGfxProfile()
-  const recommended = recommendedGfxProfile()
+  const recommended = recommendedGfxProfile(hardware)
   const selected = gfxPick ?? current
   const gpu = compactGpuName(hardware?.gpu)
-  const profileIcon = { performance: LH_ICONS.bolt, balanced: LH_ICONS.scale, quality: LH_ICONS.gem }
-  const tiles = GFX_PROFILES.map(
-    p => `<button type="button" class="neo-opt${p.id === selected ? ' is-on' : ''}" data-action="gfx-pick" data-profile="${p.id}" aria-pressed="${p.id === selected}">
-        ${profileIcon[p.id]}${esc(t(p.label))}<small>${tx(p.hint)}</small></button>`,
-  ).join('')
-  const canApply = !!gfxPick && gfxPick !== current
+  const tiles = GFX_PROFILE_IDS.map(id => {
+    const isCurrent = id === current
+    return `<button type="button" class="neo-opt${id === selected ? ' is-on' : ''}" data-action="gfx-pick" data-profile="${id}" aria-pressed="${id === selected}">
+        ${isCurrent ? `<span class="neo-opt-current" title="${tx('Applied now')}">${icons.check}</span>` : ''}
+        ${GFX_ICON[id]}${esc(t(GFX_PROFILE_TEXT[id].label))}<small>${tx(GFX_PROFILE_TEXT[id].hint)}</small></button>`
+  }).join('')
+  const canApply = !!gfxPick && !gfxApplying
+  const sub = current
+    ? tx('Profile “{0}” is applied. Made for your {1}.', t(GFX_PROFILE_TEXT[current].label), gpu)
+    : tx('Custom settings. Pick a profile to start again from a clean base.')
+  const ultra = gfxPick === 'ultra'
+    ? `<label class="gfx-exp"><input type="checkbox" data-gfx-experimental="1"${gfxExperimental ? ' checked' : ''}> ${tx('Also raise the experimental engine settings (shadows, water, ray tracing). Their effect on PC is not measured yet.')}</label>`
+    : ''
   return `
-    <section class="neo-card" aria-label="${tx('Graphics profiles')}">
+    <section class="neo-card gfx-profiles-card" aria-label="${tx('Graphics profiles')}">
       <div class="neo-card-head"><span class="lh-head">${LH_ICONS.bars}${tx('Graphics profiles')}</span>${
         selected === recommended ? `<span class="neo-badge">★ ${tx('Recommended')}</span>` : ''
       }</div>
-      <p class="neo-sub">${current ? tx('The best balance between quality and performance for your {0}.', gpu) : tx('Custom settings. Pick a profile to start again from a clean base.')}</p>
+      <p class="neo-sub">${sub}</p>
       <div class="neo-opts">${tiles}</div>
-      <button type="button" class="neo-apply" data-action="gfx-apply"${canApply ? '' : ' disabled'}>✓ ${tx('Apply this profile')}</button>
+      ${gfxPick ? renderGfxChanges(gfxPick, full ? 40 : 4) : ''}
+      ${ultra}
+      <button type="button" class="neo-apply" data-action="gfx-apply"${canApply ? '' : ' disabled'}>${gfxApplying ? tx('Applying…') : `✓ ${gfxPick ? tx('Apply “{0}”', t(GFX_PROFILE_TEXT[gfxPick].label)) : tx('Apply this profile')}`}</button>
+      ${renderGfxResult()}
     </section>`
 }
 
@@ -1482,10 +1633,12 @@ function techSwitch(icon: string, label: string, on: boolean, key: string, value
  * turning it off goes back to Auto.
  */
 function renderTechCard(): string {
-  const up = settingValue('upscaler')
+  // What really runs: Auto is DLSS on an NVIDIA card, FSR elsewhere.
+  const up = effectiveSetting('upscaler')
   const fg = settingValue('frame_generation')
   const fgOn = fg !== 'default' && fg !== 'off'
   const nvidia = isNvidiaGpu()
+  const auto = settingValue('upscaler') === 'default' ? t('Auto') : ''
   const genName = (() => {
     const g = settingValue('frame_generator')
     return g === 'default' ? (nvidia ? 'DLSS' : 'FSR') : formatChoiceLabel(g)
@@ -1494,9 +1647,9 @@ function renderTechCard(): string {
   return `
     <section class="neo-card" aria-label="${tx('Graphics technologies')}">
       <div class="neo-card-head"><span class="lh-head">${LH_ICONS.chip}${tx('Graphics technologies')}</span>
-        <button type="button" class="neo-link" data-jump-settings="graphics">${tx('All settings')} →</button></div>
-      ${techSwitch(LH_ICONS.dot, 'DLSS (NVIDIA)', up === 'dlss', 'upscaler', 'dlss', !nvidia, nvidia ? '' : t('NVIDIA RTX only'))}
-      ${techSwitch(LH_ICONS.dot, 'FSR (AMD)', up === 'fsr', 'upscaler', 'fsr')}
+        <button type="button" class="neo-link" data-tab="Graphics">${tx('All settings')} →</button></div>
+      ${techSwitch(LH_ICONS.dot, 'DLSS (NVIDIA)', up === 'dlss', 'upscaler', 'dlss', !nvidia, nvidia ? (up === 'dlss' ? auto : '') : t('NVIDIA RTX only'))}
+      ${techSwitch(LH_ICONS.dot, 'FSR (AMD)', up === 'fsr', 'upscaler', 'fsr', false, up === 'fsr' ? auto : '')}
       ${techSwitch(LH_ICONS.dot, 'XeSS (Intel)', up === 'xess', 'upscaler', 'xess')}
       ${techSwitch(LH_ICONS.layers, t('Frame generation'), fgOn, 'frame_generation', '2x', false, fgOn ? genName + ' ' + formatChoiceLabel(fg) : '')}
       <div class="neo-tech lh-tech">${LH_ICONS.star}<span>ReShade<em>${reshade === null ? '' : reshade ? tx('Installed') : tx('Not installed')}</em></span><button type="button" class="neo-link" data-tab="Reshade">${tx('Manage')} ›</button></div>
@@ -1505,16 +1658,143 @@ function renderTechCard(): string {
     </section>`
 }
 
-/** Applies a Technologies switch. Off goes back to the game's default. */
+/**
+ * Applies a Technologies switch. Turning an upscaler off writes “off” (the
+ * game's own TAA): “default” would keep DLSS or FSR running.
+ */
 function toggleTech(key: string, value: string): void {
   if (key !== 'upscaler' && key !== 'frame_generation') return
-  const current = settingValue(key)
-  const on = key === 'upscaler' ? current === value : current !== 'default' && current !== 'off'
-  const next = on ? 'default' : value
+  const on = key === 'upscaler'
+    ? effectiveSetting('upscaler') === value
+    : !['default', 'off'].includes(settingValue(key))
+  const next = on ? 'off' : value
   pendingSettingWrites[key] = next
   values[key] = next
   void flushSettingWrites(key === 'upscaler' ? t('Upscaler') : t('Frame generation'))
   updateQuickGraphics()
+}
+
+/* ============================================================================
+ * GRAPHICS CONTROL CENTRE (Graphics > Settings): profiles, upscaling, frame
+ * generation and the advanced settings the build exposes, in one page.
+ * Every control writes a real setting; technologies the card or the build
+ * cannot use stay visible, greyed, with the reason.
+ * ============================================================================ */
+
+function drawGraphicsPage(): void {
+  const pane = el('pane')
+  const canvas = el('canvas')
+  if (!pane || tab !== 'Graphics') return
+  const top = canvas?.scrollTop ?? 0
+  renderPane()
+  if (canvas) canvas.scrollTop = top
+}
+
+/** Install state of a runtime as a small pill (with its download button). */
+function gfxRuntimePill(ids: string[]): string {
+  const list = ids.map(id => packages.find(pkg => pkg.id === id)).filter((pkg): pkg is Package => !!pkg)
+  if (!runtimesChecked || !list.length) return ''
+  const missing = list.filter(pkg => pkg.status !== 'Verified')
+  if (!missing.length) return `<span class="gfx-pill is-ok">${icons.check}${tx('Installed')}</span>`
+  return `<span class="gfx-pill is-warn">${icons.download}${tx('To download')}</span>`
+}
+
+interface GfxTech {
+  value: string
+  name: string
+  about: string
+  usable: boolean
+  why: string
+  runtimes: string[]
+}
+
+function renderGfxTechGrid(key: string, label: string, list: GfxTech[], current: string): string {
+  return `<div class="gfx-tech-grid" role="radiogroup" aria-label="${esc(label)}">${list
+    .map(item => {
+      const on = item.value === current
+      return `<button type="button" role="radio" class="gfx-tech${on ? ' is-on' : ''}" aria-checked="${on}" data-action="gfx-set" data-key="${key}" data-value="${item.value}"${item.usable ? '' : ' disabled'}>
+        <b>${esc(item.name)}</b><span>${esc(item.about)}</span>
+        ${item.usable ? gfxRuntimePill(item.runtimes) || `<span class="gfx-pill">${tx('Always available')}</span>` : `<span class="gfx-pill is-off">${esc(item.why)}</span>`}
+      </button>`
+    })
+    .join('')}</div>`
+}
+
+function gfxSegment(key: string, label: string, choices: [string, string][], current: string, disabledWhy = ''): string {
+  const buttons = choices
+    .map(([value, text]) => `<button type="button" role="radio" class="seg-btn" aria-checked="${value === current}" data-action="gfx-set" data-key="${key}" data-value="${value}"${disabledWhy ? ' disabled' : ''}>${esc(text)}</button>`)
+    .join('')
+  return `<div class="segmented sm" role="radiogroup" aria-label="${esc(label)}"${disabledWhy ? ` title="${esc(disabledWhy)}"` : ''}>${buttons}</div>`
+}
+
+function renderGraphicsPage(): string {
+  const kind = vendor(hardware)
+  const series = rtxSeries(hardware?.gpu)
+  const rtx = kind === 'nvidia' && series !== null
+  const arc = kind === 'intel' && /\barc\b/i.test(hardware?.gpu ?? '')
+  const gpu = compactGpuName(hardware?.gpu)
+  const up = effectiveSetting('upscaler')
+  const fg = settingValue('frame_generation')
+  const fgOn = !['default', 'off'].includes(fg)
+  const gen = effectiveSetting('frame_generator')
+
+  const upscalers: GfxTech[] = [
+    { value: 'dlss', name: 'NVIDIA DLSS', about: t('The sharpest on RTX cards.'), usable: rtx, why: t('NVIDIA RTX only'), runtimes: ['dlss'] },
+    { value: 'fsr', name: 'AMD FSR', about: t('Works on every card.'), usable: true, why: '', runtimes: ['fsr'] },
+    { value: 'xess', name: 'Intel XeSS', about: t('Made for Intel Arc, works elsewhere.'), usable: true, why: '', runtimes: ['xess'] },
+    { value: 'off', name: t('None (game TAA)'), about: t('Native picture, no upscaler.'), usable: true, why: '', runtimes: [] },
+  ]
+  const dlssFg = rtx && (series ?? 0) >= 40
+  const generators: GfxTech[] = [
+    { value: 'dlss', name: t('NVIDIA Frame Generation'), about: (series ?? 0) >= 50 ? t('Up to 4× natively on RTX 50.') : t('2× on RTX 40, more with MFG-Unlocker.'), usable: dlssFg, why: rtx ? t('RTX 40 or 50 only') : t('NVIDIA RTX only'), runtimes: ['dlss', 'streamline'] },
+    { value: 'fsr', name: t('AMD FSR Frame Generation'), about: t('2× on every card.'), usable: true, why: '', runtimes: ['fsr'] },
+    { value: 'xess', name: t('Intel XeSS Frame Generation'), about: arc ? t('Up to 4× on Intel Arc.') : t('2× here, up to 4× on Intel Arc.'), usable: true, why: '', runtimes: ['xess'] },
+  ]
+  const maxMultiplier = gen === 'fsr' || (gen === 'xess' && !isIntelGpu()) ? 2 : 4
+  const fgChoices: [string, string][] = [['off', t('Off')], ['2x', '2×'], ['3x', '3×'], ['4x', '4×']]
+    .filter(([v]) => v === 'off' || Number(v[0]) <= maxMultiplier) as [string, string][]
+  const modeChoices: [string, string][] = [
+    ['performance', t('Performance')],
+    ['balanced', t('Balanced')],
+    ['quality', t('Quality')],
+    ['ultra quality', t('Ultra quality')],
+    ['native', t('Native')],
+  ]
+
+  const profiles = renderGfxProfilesCard(true)
+  return `
+    <div class="gfx-page">
+      <p class="gfx-note">${tx('Changes made here are saved at once and used the next time the game starts. In game, F10 changes the same settings live.')}</p>
+      <section class="gfx-block" aria-labelledby="gfx-a">
+        <h2 class="gfx-block-head" id="gfx-a"><span class="gfx-letter">A</span>${tx('Graphics profiles')}<span class="gfx-sub">${tx('made for your {0} and this build', gpu)}</span></h2>
+        <p class="gfx-help">${tx('A profile sets upscaling, frame generation and detail in one go. Pick one, check what it changes, then apply. Krypt reads the files back to check.')}</p>
+        ${profiles}
+      </section>
+      <section class="gfx-block" aria-labelledby="gfx-b">
+        <h2 class="gfx-block-head" id="gfx-b"><span class="gfx-letter">B</span>${tx('Upscaling')}<span class="gfx-sub">${tx('the game draws a smaller picture, then enlarges it cleanly')}</span></h2>
+        ${renderGfxTechGrid('upscaler', t('Upscaler'), upscalers, up)}
+        <div class="gfx-inline"><div><b>${tx('Upscaling quality')}</b><span>${tx('Performance gives the most FPS, Native (DLAA) the finest picture.')}</span></div>
+          ${gfxSegment('upscaler_mode', t('Upscaling quality'), modeChoices, effectiveSetting('upscaler_mode'), up === 'off' ? t('Choose DLSS, FSR or XeSS to adjust this.') : '')}</div>
+      </section>
+      <section class="gfx-block" aria-labelledby="gfx-c">
+        <h2 class="gfx-block-head" id="gfx-c"><span class="gfx-letter">C</span>${tx('Frame generation')}<span class="gfx-sub">${tx('extra pictures between two real frames')}</span></h2>
+        ${renderGfxTechGrid('frame_generator', t('Frame generator'), generators, gen)}
+        <div class="gfx-inline"><div><b>${tx('Generated frames')}</b><span>${up === 'off' ? tx('Needs DLSS, FSR or XeSS upscaling.') : tx('Smoother, with a little more latency. Keep Reflex on.')}</span></div>
+          ${gfxSegment('frame_generation', t('Generated frames'), fgChoices, fgOn ? fg : 'off', up === 'off' ? t('Needs DLSS, FSR or XeSS upscaling.') : '')}</div>
+      </section>
+      <section class="gfx-block" aria-labelledby="gfx-d">
+        <details class="gfx-adv"${gfxAdvancedOpen ? ' open' : ''}>
+          <summary><h2 class="gfx-block-head" id="gfx-d"><span class="gfx-letter">D</span>${tx('Advanced settings')}<span class="gfx-sub">${tx('only what this build really exposes')}</span></h2></summary>
+          <div class="flat-rows">
+            ${['resolution', 'frame_rate', 'sync_interval', 'scaling_mode', 'taa', 'upscaler_sharpening', 'reflex', 'texture_detail', 'draw_scale'].map(renderFieldByKey).join('')}
+            <div class="setting-row is-unavailable"><div class="setting-info"><span class="setting-label">${tx('Dynamic resolution')}</span>
+              <p class="setting-desc">${tx('This build has no dynamic resolution. Use upscaling (B) instead.')}</p></div>
+              <div class="setting-control-cell"><span class="gfx-pill is-off">${tx('Not in this build')}</span></div></div>
+          </div>
+          <p class="gfx-note">${tx('The other engine settings stay in Settings › Advanced.')} <button type="button" class="neo-link" data-jump-settings="advanced">${tx('Open Settings')} →</button></p>
+        </details>
+      </section>
+    </div>`
 }
 
 function renderQuickGraphicsInner(): string {
@@ -1529,6 +1809,7 @@ function updatePerfCard(): void {
 function updateQuickGraphics(): void {
   const host = el('quick-graphics-body')
   if (host) replaceContent(host, renderQuickGraphicsInner())
+  if (tab === 'Graphics') drawGraphicsPage()
   updateChrome()
 }
 
@@ -2911,6 +3192,10 @@ function refreshSettingsViewPreservingFocus(): void {
     updateQuickGraphics()
     return
   }
+  if (tab === 'Graphics') {
+    drawGraphicsPage()
+    return
+  }
   if (tab !== 'Settings') return
   drawSettingsTabContent()
 }
@@ -3401,6 +3686,9 @@ function renderPane(): void {
     case 'Cheats':
       replaceContent(pane, renderCheatsPane())
       break
+    case 'Graphics':
+      replaceContent(pane, renderGraphicsPage())
+      break
     case 'Reshade':
       replaceContent(pane, renderReshadePane(config.paths.larpExe))
       break
@@ -3516,7 +3804,7 @@ async function refreshSettings(report = false): Promise<void> {
     const changed = JSON.stringify(snapshot) !== JSON.stringify(values)
     values = snapshot
     if (changed) {
-      if (tab === 'Play') updateQuickGraphics()
+      if (tab === 'Play' || tab === 'Graphics') updateQuickGraphics()
       else if (tab === 'Settings' && settingsTab !== 'keybinds' && settingsTab !== 'game') refreshSettingsViewPreservingFocus()
     }
     if (report) setNotice(t('Reloaded settings.ini from disk.'))
@@ -3785,7 +4073,7 @@ async function installRuntimeIds(ids: string[], confirmed = false): Promise<void
   } finally {
     runtimeBusy = false
     runtimeProgress = undefined
-    if (tab === 'Runtimes') renderPane()
+    if (tab === 'Runtimes' || tab === 'Graphics') renderPane()
     else if (tab === 'Play') {
       updateQuickGraphics()
       updateFactsBar()
@@ -4428,18 +4716,32 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       applyBestPreset()
       break
     case 'gfx-pick': {
-      const id = triggerBtn?.dataset.profile as GfxProfile | undefined
+      const id = triggerBtn?.dataset.profile as GfxProfileId | undefined
       if (id) {
-        gfxPick = id
+        gfxPick = id === currentGfxProfile() && gfxPick === null ? null : id
         updateQuickGraphics()
       }
+      break
+    }
+    case 'gfx-set': {
+      const key = triggerBtn?.dataset.key ?? ''
+      const value = triggerBtn?.dataset.value ?? ''
+      if (key && value && definitions.has(key)) {
+        saveTitleSetting(key, value)
+        drawGraphicsPage()
+      }
+      break
+    }
+    case 'gfx-retry': {
+      const id = triggerBtn?.dataset.profile as GfxProfileId | undefined
+      if (id) await applyGfxProfile(id)
       break
     }
     case 'tech-toggle':
       toggleTech(triggerBtn?.dataset.key ?? '', triggerBtn?.dataset.value ?? '')
       break
     case 'gfx-apply':
-      if (gfxPick) applyGfxProfile(gfxPick)
+      if (gfxPick) await applyGfxProfile(gfxPick)
       break
     case 'install-dlss-fg': {
       const stack = dlssFgStackState()
@@ -4937,6 +5239,11 @@ function wireEvents(): void {
     }
   })
 
+  // <details> toggle events do not bubble: listen in the capture phase.
+  app.addEventListener('toggle', event => {
+    const target = event.target as HTMLElement
+    if (target instanceof HTMLDetailsElement && target.classList.contains('gfx-adv')) gfxAdvancedOpen = target.open
+  }, true)
   app.addEventListener('change', event => {
     if (updateInstalling) return
     const target = event.target as HTMLInputElement | HTMLSelectElement
@@ -4944,6 +5251,9 @@ function wireEvents(): void {
       const action: ModChange = JSON.parse(decodeURIComponent(target.dataset.mod))
       const checked = target.checked
       void changeMods(() => setMod(action, checked))
+    } else if (target.dataset.gfxExperimental && target instanceof HTMLInputElement) {
+      gfxExperimental = target.checked
+      updateQuickGraphics()
     } else if (target.dataset.autoscroll && target instanceof HTMLInputElement) {
       setAutoScroll(target.checked)
     } else if (target.dataset.launcherLanguage) {

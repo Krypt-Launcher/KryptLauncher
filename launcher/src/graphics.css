@@ -1,0 +1,194 @@
+/* ---------------------------------------------------------------------------
+ * Graphics profiles (gfxProfiles.ts): four profile tiles, the list of what a
+ * profile changes, and the result read back after applying. Ember theme,
+ * Leonida glass; status colours only for the result.
+ * ------------------------------------------------------------------------ */
+.gfx-profiles-card { container: gfx-profiles / inline-size; }
+:root[data-theme="ember"] .gfx-profiles-card .neo-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container gfx-profiles (min-width: 430px) {
+  :root[data-theme="ember"] .gfx-profiles-card .neo-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+:root[data-theme="ember"] .gfx-profiles-card .neo-opt { position: relative; overflow-wrap: normal; hyphens: manual; }
+.neo-opt-current {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #8ff0b0;
+  background: rgba(74, 222, 128, 0.18);
+}
+.neo-opt-current svg { width: 10px; height: 10px; margin: 0; }
+
+.gfx-changes {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  list-style: none;
+  font-size: 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.gfx-changes li { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px auto; gap: 6px; align-items: baseline; }
+.gfx-changes li > span:first-child { color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
+.gfx-changes .gfx-from { color: var(--fg-subtle); }
+.gfx-changes .gfx-to { color: #fff; font-weight: 650; }
+.gfx-changes .gfx-more { display: block; color: var(--lh-muted); }
+.gfx-changes-none { margin: 10px 0 0; font-size: 12px; color: var(--lh-muted); }
+
+.gfx-exp { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--lh-muted); cursor: pointer; }
+.gfx-exp input { margin-top: 2px; accent-color: #ff3fa4; }
+
+.gfx-result {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+}
+.gfx-result b { color: #d7ffe4; font-size: 12.5px; }
+.gfx-result.is-error { background: rgba(248, 113, 113, 0.08); border-color: rgba(248, 113, 113, 0.35); }
+.gfx-result.is-error b { color: #ffd0d0; }
+.gfx-result .gfx-result-reason { font-family: var(--font-mono); font-size: 11px; overflow-wrap: anywhere; }
+.gfx-result .neo-link { justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-weight: 650; color: #ffd0d0; cursor: pointer; }
+
+/* ---------------------------------------------------------------------------
+ * Graphics › Settings: the control centre. Four lettered blocks (profiles,
+ * upscaling, frame generation, advanced) on Leonida glass. A technology the
+ * card cannot use is greyed out with the reason, never offered as usable.
+ * ------------------------------------------------------------------------ */
+.gfx-page { display: grid; gap: 14px; container: gfx-page / inline-size; }
+.gfx-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--lh-muted); }
+.gfx-block {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--lh-glass);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.gfx-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+.gfx-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(255, 63, 164, 0.18);
+  border: 1px solid var(--lh-edge);
+  align-self: center;
+}
+.gfx-sub { font-size: 12px; font-weight: 500; color: var(--lh-muted); }
+.gfx-help { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--fg); }
+.gfx-block .gfx-profiles-card { padding: 0; background: none; border: 0; box-shadow: none; }
+
+.gfx-tech-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container gfx-page (min-width: 640px) {
+  .gfx-tech-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+.gfx-tech {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.gfx-tech b { font-size: 13px; color: #fff; }
+.gfx-tech > span:not(.gfx-pill) { font-size: 11.5px; line-height: 1.4; color: var(--lh-muted); }
+.gfx-tech:hover:not(:disabled) { border-color: var(--lh-edge); }
+.gfx-tech:focus-visible { outline: 2px solid #ff3fa4; outline-offset: 2px; }
+.gfx-tech.is-on {
+  background: rgba(255, 63, 164, 0.12);
+  border-color: rgba(255, 63, 164, 0.7);
+  box-shadow: 0 0 0 1px rgba(255, 63, 164, 0.35), 0 0 18px rgba(255, 63, 164, 0.18);
+}
+.gfx-tech:disabled { cursor: not-allowed; opacity: 0.55; }
+.gfx-tech:disabled b { color: var(--fg); }
+
+.gfx-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: 999px;
+  color: var(--lh-muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+.gfx-pill svg { width: 11px; height: 11px; }
+.gfx-pill.is-ok { color: #8ff0b0; background: rgba(74, 222, 128, 0.14); }
+.gfx-pill.is-warn { color: #ffd28a; background: rgba(251, 191, 36, 0.14); }
+.gfx-pill.is-off { color: #e8dcff; background: rgba(255, 255, 255, 0.08); }
+
+.gfx-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 4px;
+}
+.gfx-inline > div:first-child { display: grid; gap: 2px; min-width: 180px; flex: 1 1 200px; }
+.gfx-inline b { font-size: 13px; color: #fff; }
+.gfx-inline span { font-size: 12px; color: var(--lh-muted); }
+.gfx-inline .segmented[title] { opacity: 0.55; }
+
+details.gfx-adv > summary { list-style: none; cursor: pointer; }
+details.gfx-adv > summary::-webkit-details-marker { display: none; }
+details.gfx-adv > summary .gfx-block-head::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid var(--lh-muted);
+  border-bottom: 2px solid var(--lh-muted);
+  transform: rotate(45deg);
+  align-self: center;
+  transition: transform 0.15s;
+}
+details.gfx-adv[open] > summary .gfx-block-head::after { transform: rotate(-135deg); }
+details.gfx-adv > summary:focus-visible { outline: 2px solid #ff3fa4; outline-offset: 4px; border-radius: 8px; }
+details.gfx-adv[open] > summary { margin-bottom: 10px; }
+details.gfx-adv .gfx-note { margin-top: 10px; }
+.setting-row.is-unavailable .setting-label { color: var(--fg-subtle); }
+@media (prefers-reduced-motion: reduce) {
+  .gfx-tech, details.gfx-adv > summary .gfx-block-head::after { transition: none; }
+}
+/* Inside block A the block title already names the profiles. */
+.gfx-block .gfx-profiles-card .neo-card-head .lh-head { display: none; }
+.gfx-block .gfx-profiles-card .neo-card-head:not(:has(.neo-badge)) { display: none; }
+.gfx-inline .segmented { flex: 0 1 auto; }
+.gfx-inline .seg-btn { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; }

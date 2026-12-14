@@ -1,6 +1,6 @@
 export type Values = Record<string, string>
 export type Language = 'auto' | 'en' | 'fr'
-export type Tab = 'Play' | 'Stats' | 'Setup' | 'Settings' | 'Mods' | 'Runtimes' | 'Cheats' | 'Trophies' | 'Reshade' | 'Dlss' | 'Console'
+export type Tab = 'Play' | 'Stats' | 'Setup' | 'Settings' | 'Mods' | 'Runtimes' | 'Cheats' | 'Trophies' | 'Graphics' | 'Reshade' | 'Dlss' | 'Console'
 export type ProcessKind = 'play' | 'shaders' | 'profile'
 export type SettingsTab = 'graphics' | 'upscaling' | 'keybinds' | 'game' | 'advanced'
 export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'

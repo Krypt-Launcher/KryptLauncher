@@ -6,6 +6,7 @@ mod cpu;
 mod discord_rpc;
 mod dlss;
 mod dlss5;
+mod gfx_profiles;
 mod hardware;
 mod mods;
 mod pcsetup;
@@ -137,6 +138,19 @@ fn save_config(state: State<'_, Launcher>, config: Config) -> Reply<()> {
     state.tracker.lock().unwrap_or_else(|e| e.into_inner()).root =
         process::runtime_dir(&config.paths.larp_exe).ok();
     reply(config.save(&state.base))
+}
+
+/// Applies a graphics profile: writes the game settings and the launch
+/// options, then reads both files back (`gfx_profiles`).
+#[tauri::command]
+fn apply_graphics_profile(
+    state: State<'_, Launcher>,
+    config: Config,
+    changes: Values,
+    launch_keys: Vec<String>,
+) -> Reply<Vec<gfx_profiles::Check>> {
+    let _lock = settings_write(&state.settings_io)?;
+    Ok(gfx_profiles::apply(&state.base, &config, &changes, &launch_keys))
 }
 
 #[tauri::command]
@@ -1065,6 +1079,7 @@ fn main() {
             check_path,
             save_config,
             load_settings,
+            apply_graphics_profile,
             save_settings,
             load_bindings,
             save_bindings,
