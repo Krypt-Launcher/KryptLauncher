@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr" data-theme="ember">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring · Trophées · Maquette Krypt</title>
+<style>
+/* Copied tokens: launcher/src/theme.css (ember), vicecity.css (--vc-*), leonida.css (--lh-*), shell.css. */
+@font-face { font-family: Archivo; src: url(../launcher/src/fonts/archivo-latin.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; }
+@font-face { font-family: Archivo; src: url(../launcher/src/fonts/archivo-italic-latin.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: italic; }
+:root[data-theme="ember"] {
+  color-scheme: dark;
+  --bg: #0d0b14; --bg-elevated: #15121f; --surface: #1e1a2b; --surface-hover: #282338;
+  --border: #2e2840; --border-strong: #4a4160; --fg: #f7f2ee; --fg-muted: #b3aac4; --fg-subtle: #857c99;
+  --accent: #ff4f8b; --accent-fg: #1a0610; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171;
+  --vc-pink: #ff4f8b; --vc-orange: #ff7a45; --vc-violet: #9b5cff; --vc-teal: #2de2e6;
+  --vc-glass: rgba(30, 26, 43, 0.62); --vc-edge: rgba(255, 255, 255, 0.07); --vc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lh-glass: rgba(24, 9, 40, 0.62); --lh-glass-strong: rgba(20, 7, 34, 0.78); --lh-edge: rgba(255, 120, 210, 0.25);
+  --lh-muted: #cdbfe6; --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff); --lh-top: 29vh;
+  --r: 8px; --r-in: 6px; --radius-md: 10px; --dur: 150ms; --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-ui: Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  --titlebar-height: 32px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--font-ui); font-size: 14px; color: var(--fg); background: #12061f; overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--vc-teal); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Window: backdrop, title bar, shell, bottom bar (shell.css + leonida.css) */
+.app { position: relative; height: 100vh; display: grid; grid-template-rows: var(--titlebar-height) minmax(0, 1fr) 48px; }
+.app-backdrop { position: absolute; inset: 0; background: #12061f; z-index: 0; }
+.app-backdrop img { position: absolute; inset: 0 auto auto 0; width: 100%; height: 74%; object-fit: cover; object-position: left top; }
+.app-backdrop::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(18,6,31,0) 0, rgba(18,6,31,0) 40%, rgba(18,6,31,0.55) 60%, #12061f 76%), linear-gradient(90deg, rgba(18,6,31,0.3), rgba(18,6,31,0) 30%); }
+.titlebar, .shell, .actionbar { position: relative; z-index: 1; }
+.titlebar { display: flex; align-items: center; padding-left: 12px; }
+.title-search { display: flex; align-items: center; gap: 8px; width: 230px; height: 26px; padding: 0 6px 0 10px; border-radius: 8px; font-size: 12px; color: var(--fg-muted);
+  background: rgba(18, 6, 31, 0.45); border: 1px solid var(--lh-edge); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.title-search svg { width: 13px; height: 13px; flex: none; }
+.title-search span { flex: 1; text-align: left; }
+.title-search kbd { font: 10.5px var(--font-ui); padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.08); color: var(--lh-muted); }
+.title-spacer { flex: 1; }
+.win-btn { width: 46px; height: 32px; border: 0; background: none; color: #f1e6ff; display: grid; place-items: center; }
+.win-btn svg { width: 14px; height: 14px; }
+.win-btn:hover { background: rgba(255,255,255,0.08); }
+
+.shell { display: flex; min-height: 0; }
+.rail { width: 222px; flex: none; margin: calc(var(--lh-top) - var(--titlebar-height)) 0 12px 16px; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--lh-glass); border: 1px solid var(--lh-edge); border-radius: 16px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 34px rgba(0,0,0,0.35); overflow-y: auto; }
+.profile-chip { display: flex; align-items: center; gap: 10px; height: 42px; padding: 7px 10px; margin-bottom: 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); font-size: 13.5px; font-weight: 600; text-align: left; }
+.profile-avatar { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #ff4f8b; color: #1a0610; font-weight: 800; font-size: 12px; }
+.rail-nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #e6dbff; font-size: 13.5px; font-weight: 500; text-decoration: none; transition: background var(--dur) var(--ease); }
+.nav-item svg { width: 19px; height: 19px; flex: none; }
+.nav-item:hover:not([aria-current="page"]) { background: rgba(255,255,255,0.07); }
+.nav-item[aria-current="page"] { background: linear-gradient(90deg, rgba(255,63,164,0.85), rgba(178,60,255,0.75)); color: #fff; font-weight: 700; box-shadow: 0 0 22px rgba(255,60,190,0.45); }
+.rail-footer { margin-top: auto; display: flex; justify-content: center; gap: 8px; align-items: baseline; padding-top: 8px; font-size: 11.5px; color: var(--lh-muted); }
+.rail-footer b { color: var(--fg); font-size: 12.5px; }
+
+.canvas-inner { flex: 1; min-width: 0; margin: 8px 20px 12px 16px; padding: 14px 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+  background: var(--lh-glass-strong); border: 1px solid var(--lh-edge); border-radius: 18px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.page-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-title { margin: 0; font-size: 15px; font-weight: 650; }
+.page-meta { margin: 0; font-size: 12.5px; color: var(--fg-muted); flex: 1; min-width: 0; }
+.page-meta a { color: var(--lh-muted); }
+.sub-nav { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--lh-glass); border: 1px solid var(--vc-edge); }
+.sub-nav-item { border: 0; background: none; color: var(--fg-muted); font-size: 13px; font-weight: 600; padding: 6px 13px; border-radius: 8px; text-decoration: none; }
+.sub-nav-item:hover { color: var(--fg); }
+.sub-nav-item[aria-current="page"] { background: rgba(255,255,255,0.1); color: var(--fg); }
+
+.actionbar { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px 0 16px; background: rgba(10,4,18,0.75); border-top: 1px solid rgba(255,110,200,0.15); }
+.foot-status { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--fg-muted); font-size: 13.5px; padding: 0 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.lh-foot-spacer { flex: 1; }
+.lh-foot-link { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: #e0d2f5; }
+.lh-foot-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.lh-foot-link svg { width: 19px; height: 19px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: var(--r); background: rgba(255,255,255,0.06); color: var(--fg); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: rgba(255,255,255,0.1); }
+.btn.text { background: none; color: #e0d2f5; }
+.btn.text:hover { background: rgba(255,255,255,0.06); }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn-launch { height: 36px; padding: 0 18px 0 16px; background: linear-gradient(100deg, #ff4f8b 0%, #ff7a45 55%, #ffb347 100%); color: #1a0610; font-weight: 700; }
+.btn-launch:hover { background: linear-gradient(100deg, #ff4f8b 0%, #ff7a45 55%, #ffb347 100%); filter: brightness(1.06); }
+.lh-sign { font: italic 700 27px/1 "Brush Script MT", "Segoe Script", cursive; color: #ff6ec7; text-shadow: 0 0 12px rgba(255,80,200,0.8); padding-inline: 6px 4px; }
+
+/* Glass card of the Leonida home, reused on inner pages (.neo-card look) */
+.mon-card { background: var(--lh-glass); border: 1px solid var(--lh-edge); border-radius: 16px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 14px 16px; min-width: 0; }
+.mon-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+.mon-card-head svg { width: 18px; height: 18px; color: #d8b8ff; flex: none; }
+.mon-card-head .neo-link { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--lh-muted); text-decoration: none; white-space: nowrap; }
+.mon-card-head .neo-link:hover { color: #fff; }
+.neo-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 999px; background: rgba(255,63,164,0.16); border: 1px solid rgba(255,120,210,0.35); color: #ffb3dc; font-size: 11px; font-weight: 700; }
+.mon-note { margin: 0; font-size: 12px; color: var(--lh-muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Narrow window (820×560 minimum): icon rail, as DESIGN.md section 4 describes (68 px). */
+@media (max-width: 980px) {
+  .rail { width: 68px; padding: 10px 8px; align-items: center; }
+  .profile-chip { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .profile-chip .label, .nav-item .label, .rail-footer { display: none; }
+  .nav-item { width: 44px; justify-content: center; padding: 0; }
+  .canvas-inner { margin-right: 12px; }
+  .foot-status .label-long { display: none; }
+}
+@media (max-height: 600px) { .rail { gap: 2px; } .nav-item { height: 36px; } }
+
+/* ---- Page Monitoring (new classes, prefix mon-) ---- */
+.mon-sum { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.mon-ring { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#ff3fa4 0, #b23cff 42%, rgba(255,255,255,0.1) 42%); }
+.mon-ring b { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #1d0b30; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mon-sum-text { display: grid; gap: 4px; min-width: 0; }
+.mon-sum-text strong { font-size: 15px; }
+.mon-sum-text span { font-size: 12.5px; color: var(--fg-muted); }
+.mon-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+.mon-cat { display: grid; gap: 5px; font-size: 12px; color: var(--lh-muted); }
+.mon-cat div { display: flex; justify-content: space-between; }
+.mon-cat b { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
+.mon-progress { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.mon-progress span { display: block; height: 100%; border-radius: inherit; background: var(--lh-grad); }
+.mon-grades { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 14px; font-size: 12.5px; }
+.mon-grades span { display: flex; align-items: center; gap: 6px; color: var(--fg-muted); white-space: nowrap; }
+.mon-grades b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.mon-grades i { width: 10px; height: 10px; border-radius: 50%; }
+.mon-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.mon-chips { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--vc-edge); }
+.mon-chip { border: 0; background: none; padding: 5px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--fg-muted); white-space: nowrap; }
+.mon-chip[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: var(--fg); }
+.mon-chip small { margin-left: 4px; color: var(--lh-muted); font-weight: 500; }
+.mon-search { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 32px; width: 200px; padding: 0 10px; border-radius: 8px; background: rgba(13,11,20,0.7); border: 1px solid rgba(255,255,255,0.08); }
+.mon-search svg { width: 14px; height: 14px; color: var(--fg-muted); flex: none; }
+.mon-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 13px; }
+.mon-search input::placeholder { color: var(--fg-muted); }
+.mon-search:focus-within { outline: 2px solid var(--vc-teal); outline-offset: 1px; }
+.mon-tlist { list-style: none; margin: 0; padding: 0; }
+.mon-trow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+.mon-tbadge { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,0.06); }
+.mon-tbadge svg { width: 18px; height: 18px; }
+.mon-tname { display: grid; gap: 2px; min-width: 0; }
+.mon-tname b { font-size: 13.5px; }
+.mon-tname small { font-size: 12px; color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-tmeta { display: grid; gap: 2px; justify-items: end; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mon-tmeta > span:first-child { color: var(--fg); }
+.mon-trow.is-locked .mon-tname b, .mon-trow.is-locked .mon-tmeta > span:first-child { color: var(--fg-muted); }
+.mon-trow.is-locked .mon-tbadge { opacity: 0.6; }
+.trophy-grade { font-size: 11.5px; font-weight: 600; }
+.grade-gold { color: #ffd66b; } .grade-silver { color: #dfe4ee; } .grade-bronze { color: #e9a774; } .grade-platinum { color: #b9e6ff; }
+i.grade-gold { background: #ffd66b; } i.grade-silver { background: #dfe4ee; } i.grade-bronze { background: #e9a774; } i.grade-platinum { background: #b9e6ff; }
+.mon-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mon-foot .mon-note { flex: 1; min-width: 200px; }
+@media (max-width: 980px) {
+  .mon-sum { grid-template-columns: 64px minmax(0, 1fr); }
+  .mon-sum .mon-grades { grid-column: 1 / -1; grid-template-columns: repeat(4, auto); justify-content: start; }
+  .mon-ring { width: 64px; height: 64px; } .mon-ring b { width: 50px; height: 50px; font-size: 15px; }
+  .mon-search { width: 100%; margin-left: 0; }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-backdrop" aria-hidden="true"><img src="../launcher/src/assets/leonida.jpg" alt=""></div>
+  <header class="titlebar">
+    <button type="button" class="title-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.5"/><path d="m10.8 10.8 2.8 2.8"/></svg><span>Chercher un paramètre</span><kbd>Ctrl+K</kbd></button>
+    <span class="title-spacer"></span>
+    <button type="button" class="win-btn" aria-label="Réduire la fenêtre"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8.5h9"/></svg></button>
+    <button type="button" class="win-btn" aria-label="Agrandir la fenêtre"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></svg></button>
+    <button type="button" class="win-btn" aria-label="Fermer la fenêtre"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  </header>
+  <div class="shell">
+    <nav class="rail" aria-label="Menu principal">
+      <button type="button" class="profile-chip" aria-label="Joueur actuel : Joueur 1"><span class="profile-avatar">J</span><span class="label">Joueur 1</span></button>
+      <div class="rail-nav"><a class="nav-item" href="#" title="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="label">Accueil</span></a><a class="nav-item" href="#" title="Optimisation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="label">Optimisation</span></a><a class="nav-item" href="#" title="Graphismes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="label">Graphismes</span></a><a class="nav-item" href="#" title="Mods &amp; Extensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9h4M8 7v4M15 10h.01M18 8h.01"/><path d="M7 5h10a5 5 0 0 1 5 5v1a5 5 0 0 1-9 3h-2a5 5 0 0 1-9-3v-1a5 5 0 0 1 5-5z"/></svg><span class="label">Mods &amp; Extensions</span></a><a class="nav-item" href="#" title="Monitoring" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="label">Monitoring</span></a><a class="nav-item" href="#" title="Maintenance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L12 19l-3 1 1-3 7.7-7.7M4 20l5-5"/></svg><span class="label">Maintenance</span></a><a class="nav-item" href="#" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4z"/></svg><span class="label">Paramètres</span></a></div>
+      <div class="rail-footer"><b>v0.9.2</b><span>Vérifier les mises à jour</span></div>
+    </nav>
+    <main class="canvas-inner">
+      <header class="page-head">
+        <h1 class="page-title">Trophées</h1>
+        <p class="page-meta">Ta progression, comme sur console</p>
+        <nav class="sub-nav" aria-label="Monitoring"><a class="sub-nav-item" href="monitoring-statistiques.html">Statistiques</a><a class="sub-nav-item" href="monitoring-trophees.html" aria-current="page">Trophées</a></nav>
+      </header>
+      <section class="mon-card" aria-label="Progression">
+        <div class="mon-sum">
+          <div class="mon-ring" role="img" aria-label="42 % des trophées débloqués"><b>42 %</b></div>
+          <div class="mon-sum-text">
+            <strong>5 trophées sur 12</strong>
+            <span class="num">165 points sur 660 · 165 / 360 G</span>
+            <div class="mon-cats">
+              <div class="mon-cat"><div><span>Histoire</span><b>3 / 4</b></div><div class="mon-progress"><span style="width:75%"></span></div></div>
+              <div class="mon-cat"><div><span>Reste du jeu</span><b>2 / 8</b></div><div class="mon-progress"><span style="width:25%"></span></div></div>
+            </div>
+          </div>
+          <div class="mon-grades" aria-label="Par rang">
+            <span><i class="grade-platinum"></i>Platine <b>0 / 1</b></span>
+            <span><i class="grade-gold"></i>Or <b>1 / 2</b></span>
+            <span><i class="grade-silver"></i>Argent <b>1 / 3</b></span>
+            <span><i class="grade-bronze"></i>Bronze <b>3 / 6</b></span>
+          </div>
+        </div>
+      </section>
+      <section class="mon-card" aria-labelledby="all-title">
+        <h2 id="all-title" class="mon-card-head" style="margin:0 0 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM5 5h3M16 5h3M10 15h4M9 20h6M12 13v7"/></svg><span>Tous les trophées</span></h2>
+        <div class="mon-toolbar">
+          <div class="mon-chips" role="group" aria-label="Filtrer">
+            <button type="button" class="mon-chip" aria-pressed="true">Tous<small>12</small></button>
+            <button type="button" class="mon-chip" aria-pressed="false">Débloqués<small>5</small></button>
+            <button type="button" class="mon-chip" aria-pressed="false">Verrouillés<small>7</small></button>
+            <button type="button" class="mon-chip" aria-pressed="false">Cachés<small>1</small></button>
+            <button type="button" class="mon-chip" aria-pressed="false">Rares</button>
+          </div>
+          <label class="mon-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.5"/><path d="m10.8 10.8 2.8 2.8"/></svg><input type="search" placeholder="Rechercher un trophée" aria-label="Rechercher un trophée"></label>
+        </div>
+        <ul class="mon-tlist"><li class="mon-trow"><span class="mon-tbadge grade-bronze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Premiers pas</b><small>Terminer le prologue.</small></span><span class="mon-tmeta"><span>14 déc. 2026</span><span class="trophy-grade grade-bronze">Bronze · 15 G</span></span></li><li class="mon-trow"><span class="mon-tbadge grade-bronze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Touriste</b><small>Visiter 10 quartiers.</small></span><span class="mon-tmeta"><span>12 déc. 2026</span><span class="trophy-grade grade-bronze">Bronze · 15 G</span></span></li><li class="mon-trow"><span class="mon-tbadge grade-silver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Pilote</b><small>Parcourir 500 km en voiture.</small></span><span class="mon-tmeta"><span>10 déc. 2026</span><span class="trophy-grade grade-silver">Argent · 30 G</span></span></li><li class="mon-trow is-locked"><span class="mon-tbadge grade-bronze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Noctambule</b><small>Jouer 5 heures de nuit.</small></span><span class="mon-tmeta"><span>Verrouillé</span><span class="trophy-grade grade-bronze">Bronze · 15 G</span></span></li><li class="mon-trow"><span class="mon-tbadge grade-gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Collectionneur</b><small>Débloquer 25 trophées.</small></span><span class="mon-tmeta"><span>8 déc. 2026</span><span class="trophy-grade grade-gold">Or · 90 G</span></span></li><li class="mon-trow is-locked"><span class="mon-tbadge grade-silver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/></svg></span><span class="mon-tname"><b>Marin</b><small>Traverser la baie en bateau.</small></span><span class="mon-tmeta"><span>Verrouillé</span><span class="trophy-grade grade-silver">Argent · 30 G</span></span></li></ul>
+      </section>
+      <div class="mon-foot">
+        <p class="mon-note">Copie de sécurité avant chaque changement · dernière : hier</p>
+        <button type="button" class="btn sm">Sauvegardes</button>
+        <button type="button" class="btn sm">Réglages des trophées</button>
+        <button type="button" class="btn sm text">Mode Debug</button>
+      </div>
+    </main>
+  </div>
+  <footer class="actionbar">
+    <button type="button" class="foot-status"><span class="dot"></span><span>Prêt à jouer</span></button>
+    <span class="lh-foot-spacer"></span>
+    <button type="button" class="lh-foot-link" aria-label="Rejoindre le Discord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12h.01M15.5 12h.01"/><path d="M7 5c3-1 7-1 10 0l2 3c1 3 1 6 0 9l-3 2-1-2c-2 .5-4 .5-6 0l-1 2-3-2c-1-3-1-6 0-9z"/></svg></button>
+    <button type="button" class="btn text"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 13.5 5.4v5.2L8 13.8 2.5 10.6V5.4L8 2.2Z"/><path d="M2.5 5.4 8 8.6l5.5-3.2M8 8.6v5.2"/></svg><span class="label-long">Préparer les shaders</span></button>
+    <button type="button" class="btn btn-launch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Jouer</button>
+    <span class="lh-sign" aria-hidden="true">Leonida</span>
+  </footer>
+</div>
+</body>
+</html>
