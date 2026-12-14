@@ -9,9 +9,8 @@
 //! The settings live in `discord-presence.json` beside the launcher's config.
 
 use std::{
-    fs,
     io::{Read, Write},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -20,7 +19,6 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-pub const FILE: &str = "discord-presence.json";
 const MAX_FRAME: usize = 64 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -47,8 +45,7 @@ pub struct DiscordConfig {
     pub button2_url: String,
 }
 
-/// Krypt's own Discord application (made by M&M Dev). Players can still
-/// enter another one in the Discord page.
+/// Krypt's own Discord application (made by M&M Dev).
 pub const KRYPT_APPLICATION_ID: &str = "1581778481870540982";
 
 impl Default for DiscordConfig {
@@ -82,29 +79,29 @@ pub enum Mode {
     Playing,
 }
 
-/// Everything shown in Discord is Krypt's own and fixed; the player only
-/// chooses whether it is on. Older files with custom texts keep only their
-/// on/off choice.
-pub fn load(dir: &Path) -> DiscordConfig {
-    let enabled = fs::read_to_string(dir.join(FILE))
-        .ok()
-        .and_then(|text| serde_json::from_str::<DiscordConfig>(&text).ok())
-        .map_or(true, |saved| saved.enabled);
-    DiscordConfig { enabled, ..DiscordConfig::default() }
+/// Everything shown in Discord is Krypt's own, fixed and always on: the
+/// presence is how friends find the Krypt server, so the launcher has no
+/// switch for it. An older discord-presence.json (custom texts or "off") is
+/// left on disk untouched and no longer read. Discord's own "Share my
+/// activity" setting still applies; that is the player's choice in Discord.
+pub fn load(language: &str) -> DiscordConfig {
+    let base = DiscordConfig::default();
+    if language.starts_with("fr") {
+        return base;
+    }
+    // English for everyone else, so the status reads well to any friend.
+    DiscordConfig {
+        details: "Playing GTA VI".into(),
+        launcher_details: "In the launcher".into(),
+        button1_label: "Join the Discord".into(),
+        ..base
+    }
 }
 
-pub fn save(dir: &Path, config: &DiscordConfig) -> Result<()> {
-    validate(config)?;
-    fs::create_dir_all(dir).with_context(|| format!("Could not create {}", dir.display()))?;
-    let path = dir.join(FILE);
-    let temp = dir.join(format!("{FILE}.tmp"));
-    fs::write(&temp, serde_json::to_vec_pretty(config)?)
-        .with_context(|| format!("Could not write {}", temp.display()))?;
-    fs::rename(&temp, &path).with_context(|| format!("Could not save {}", path.display()))
-}
-
-/// Discord's limits: texts of 2 to 128 characters, button labels up to 32,
+/// Checks Krypt's fixed texts against Discord's limits (tests only): texts of
+/// 2 to 128 characters, button labels up to 32,
 /// button links over https, an application ID of 17 to 20 digits.
+#[cfg(test)]
 pub fn validate(config: &DiscordConfig) -> Result<()> {
     let id = config.application_id.trim();
     if config.enabled || !id.is_empty() {
@@ -281,7 +278,7 @@ fn socket_paths() -> Vec<PathBuf> {
 fn open_socket() -> Result<Box<dyn Stream>> {
     for path in socket_paths() {
         #[cfg(windows)]
-        if let Ok(file) = fs::OpenOptions::new().read(true).write(true).open(&path) {
+        if let Ok(file) = std::fs::OpenOptions::new().read(true).write(true).open(&path) {
             return Ok(Box::new(file));
         }
         #[cfg(unix)]
@@ -492,15 +489,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_switch_is_kept() {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(load(dir.path()).enabled, "on by default");
-        let mut config = enabled();
-        config.enabled = false;
-        config.state = "Leonida".into();
-        save(dir.path(), &config).unwrap();
-        let back = load(dir.path());
-        assert!(!back.enabled);
+    fn always_on_with_krypt_texts() {
+        let back = load("fr");
+        assert!(back.enabled, "always on");
+        assert_eq!(load("en").details, "Playing GTA VI");
+        validate(&load("en")).unwrap();
         assert_eq!(back.state, DiscordConfig::default().state);
         assert_eq!(back.application_id, KRYPT_APPLICATION_ID);
     }

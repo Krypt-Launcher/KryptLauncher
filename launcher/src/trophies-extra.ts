@@ -2,7 +2,7 @@
 // rules and Trophy Debug mode. Registered into trophies.ts at import time.
 import { invoke } from '@tauri-apps/api/core'
 import { confirmDialog } from './dlss'
-import { t } from './i18n'
+import { getLanguage, t } from './i18n'
 import { showTrophyToast } from './toast'
 import {
   type Grade,
@@ -10,7 +10,6 @@ import {
   type TrophyView,
   addTrophySection,
   currentView,
-  formatPlaytime,
   loadTrophies,
   setHintRenderer,
   setTrophyMessage,
@@ -68,73 +67,35 @@ setHintRenderer((tr, v) => {
   </div>`
 })
 
-// ---- Statistics: from the unlock times and play time Krypt measured. ------
+// ---- Trophies card on the Statistics page: progress and the last unlocks. --
 
-const CATEGORY_NAME: Record<string, string> = {
-  story: 'Story',
-  completion: 'Completion',
-  activities: 'Activities',
-  side: 'Side characters',
-  collection: 'Collections',
-  crime: 'Crime',
-  combat: 'Combat',
-  vehicles: 'Vehicles',
-  exploration: 'Exploration',
-  misc: 'Miscellaneous',
-  platinum: 'Platinum',
-}
 
 /** Trophy statistics, shown on the Statistics page. */
 export function trophyStatsHtml(v: TrophyView): string {
   const { trophies } = v.list
   const unlocked = v.progress.unlocked
-  const genuine = Object.entries(unlocked).filter(([, u]) => u.source !== 'debug')
-  const byTime = genuine.filter(([, u]) => u.playtime !== null).sort((a, b) => (a[1].playtime ?? 0) - (b[1].playtime ?? 0))
-  const hours = v.progress.playtime / 3600
-  const pace = hours >= 0.1 ? (genuine.length / hours).toFixed(1) : '—'
-  let gaps = 0
-  for (let i = 1; i < byTime.length; i++) gaps += (byTime[i][1].playtime ?? 0) - (byTime[i - 1][1].playtime ?? 0)
-  const avgGap = byTime.length > 1 ? formatPlaytime(Math.round(gaps / (byTime.length - 1))) : '—'
+  const have = Object.keys(unlocked).length
+  const pct = trophies.length ? Math.round((have / trophies.length) * 100) : 0
   const name = (id: string) => trophies.find(tr => tr.id === id)?.name ?? id
-  const recent = [...genuine].sort((a, b) => b[1].at - a[1].at).slice(0, 5)
-  const categories = [...new Set(trophies.map(tr => tr.category))]
-    .filter(c => c !== 'platinum')
-    .map(c => {
-      const all = trophies.filter(tr => tr.category === c)
-      const have = all.filter(tr => unlocked[tr.id]).length
-      const pct = Math.round((have / all.length) * 100)
-      return `<div class="trophy-cat"><span>${tx(CATEGORY_NAME[c] ?? c)}</span><div class="trophy-progress"><span style="width:${pct}%"></span></div><span>${have}/${all.length}</span></div>`
-    })
-    .join('')
-  const remaining = trophies.filter(tr => !unlocked[tr.id])
-  const hard = remaining.filter(tr => tr.grade !== 'bronze').length
-  const sources = {
-    game: genuine.filter(([, u]) => u.source === 'game').length,
-    rule: genuine.filter(([, u]) => u.source === 'rule').length,
-    debug: Object.values(unlocked).filter(u => u.source === 'debug').length,
-  }
+  const recent = Object.entries(unlocked)
+    .filter(([, u]) => u.source !== 'debug')
+    .sort((a, b) => b[1].at - a[1].at)
+    .slice(0, 3)
   return `
     <section class="card trophy-stats" aria-label="${tx('Trophies')}">
-      <div class="trophy-toolbar"><span class="section-title">${tx('Trophies')} · ${Object.keys(unlocked).length} / ${trophies.length}</span>
-        <button type="button" class="btn sm" data-tab="Trophies">${tx('See all')}</button></div>
-      <div class="trophy-stat-grid">
-        <div><span class="trophy-stat-value">${esc(pace)}</span><span class="trophy-stat-label">${tx('trophies per hour of play')}</span></div>
-        <div><span class="trophy-stat-value">${esc(avgGap)}</span><span class="trophy-stat-label">${tx('of play between two trophies')}</span></div>
-        <div><span class="trophy-stat-value">${remaining.length}</span><span class="trophy-stat-label">${tx('left, {0} of them silver or better', hard)}</span></div>
-        <div><span class="trophy-stat-value">${sources.game} · ${sources.rule} · ${sources.debug}</span><span class="trophy-stat-label">${tx('from the game · rules · debug')}</span></div>
+      <div class="trophy-toolbar">
+        <span class="section-title">${tx('Trophies')}</span>
+        <span class="trophy-stats-count">${have} / ${trophies.length} · ${pct} %</span>
+        <button type="button" class="btn sm" data-tab="Trophies">${tx('See all')}</button>
       </div>
-      <div class="trophy-cats">${categories}</div>
+      <div class="trophy-progress"><span style="width:${pct}%"></span></div>
       ${
         recent.length
-          ? `<div class="trophy-recent">${recent
-              .map(
-                ([id, u]) =>
-                  `<p><strong>${esc(name(id))}</strong> · ${u.playtime !== null ? tx('after {0} of play', formatPlaytime(u.playtime)) : esc(new Date(u.at * 1000).toLocaleDateString())}</p>`,
-              )
-              .join('')}</div>`
-          : ''
+          ? `<ul class="trophy-recent">${recent
+              .map(([id, u]) => `<li><span>${esc(name(id))}</span><span>${esc(new Date(u.at * 1000).toLocaleDateString(getLanguage()))}</span></li>`)
+              .join('')}</ul>`
+          : `<p class="setting-desc">${tx('No trophy yet. They appear here as you play.')}</p>`
       }
-      <p class="setting-desc trophy-card-intro">${tx('Statistics count only trophies from the game and your rules, never the ones forced in debug mode. Krypt has no server, so there is no comparison with other players.')}</p>
     </section>`
 }
 

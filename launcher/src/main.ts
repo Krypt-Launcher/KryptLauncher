@@ -8,7 +8,7 @@ import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
-import { handleDiscordInput, initDiscord, loadDiscord, presenceSummary, refreshDiscordButtons, renderDiscordPane, runDiscordAction, syncPresence } from './discord'
+import { initDiscord, presenceSummary, resendPresence, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
 import { invoke } from '@tauri-apps/api/core'
@@ -120,7 +120,6 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Cheats', label: 'Cheat codes', icon: GAMEPAD_ICON, group: 'Game' },
   { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
   { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark, group: 'Graphics' },
-  { id: 'Discord', label: 'Discord', icon: icons.chat, group: 'Community' },
   { id: 'Setup', label: 'PC Setup', icon: icons.setup, group: 'System' },
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes, group: 'System' },
   { id: 'Console', label: 'Console', icon: icons.console, group: 'System' },
@@ -137,7 +136,7 @@ const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
   { label: 'Cheat codes', icon: GAMEPAD_ICON, tabs: ['Cheats'], group: 'Game' },
   { label: 'Settings', icon: icons.settings, tabs: ['Settings', 'Mods'], group: 'Tweaks' },
   { label: 'Graphics', icon: icons.palette, tabs: ['Reshade', 'Dlss'], group: 'Tweaks' },
-  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Discord', 'Console'], group: 'Krypt' },
+  { label: 'System', icon: icons.setup, tabs: ['Setup', 'Runtimes', 'Console'], group: 'Krypt' },
 ]
 
 function navOf(id: Tab) {
@@ -826,8 +825,6 @@ function getTopbarSubtitle(): string {
       return t('Visual effects and presets for the game.')
     case 'Dlss':
       return t('Versions, compatibility and backups.')
-    case 'Discord':
-      return t('Rich Presence on your Discord profile.')
     case 'Console':
       return t('{0} lines captured', logLines.length.toLocaleString(getLanguage()))
   }
@@ -1436,18 +1433,50 @@ function updateFactsBar(): void {
   updateDashboard()
   const bar = el('play-facts')
   if (bar) replaceContent(bar, renderFactsBarInner())
+  const helper = el('pc-helper')
+  if (helper) helper.outerHTML = renderPcHelper()
 }
 
-/** Discord call-out shown at the top of Play, before the game can be started. */
-function renderDiscordBanner(): string {
+/**
+ * "What your PC needs": one short card on Play. It names the detected graphics
+ * card, the upscaler that suits it, and the files Krypt recommends for the
+ * current settings (the same list as Runtimes), with one button that installs
+ * the missing ones from their verified sources.
+ */
+function renderPcHelper(): string {
+  const v = vendor(hardware)
+  const gpu = compactGpuName(hardware?.gpu)
+  const vram = hardware?.vramBytes != null ? formatBytes(hardware.vramBytes) : ''
+  const pick =
+    v === 'nvidia' ? t('DLSS suits your NVIDIA card best.')
+    : v === 'amd' ? t('FSR suits your AMD card best.')
+    : v === 'intel' ? t('XeSS suits your Intel card best.')
+    : t('FSR works on every graphics card.')
+  const { recommended, pending } = selectedRuntimes()
+  const root = larpRootDir()
+  const canInstall = pending.length > 0 && !!root && runtimesChecked && !runtimeLoading
+  const items = recommended
+    .map(pkg => {
+      const ok = pkg.status === 'Verified'
+      return `<li class="pc-need${ok ? ' is-ok' : ''}"><span class="dot ${ok ? 'ok' : pkg.status === 'Installed' ? 'warn' : 'hollow'}"></span><span>${esc(pkg.title)}</span><span class="pc-need-state">${ok ? tx('Ready') : pkg.status === 'Installed' ? tx('To repair') : tx('To download')}</span></li>`
+    })
+    .join('')
+  const action = !runtimesChecked
+    ? `<span class="pc-helper-note">${tx('Checking runtimes…')}</span>`
+    : pending.length
+      ? `<button type="button" class="btn primary" data-runtime="all" data-unavailable="${!canInstall}">${icons.download}<span>${tx('Download what is missing ({0})', pending.length)}</span></button>`
+      : `<span class="pc-helper-note is-ok">${icons.shieldCheck}<span>${tx('Everything your PC needs is ready.')}</span></span>`
   return `
-      <section class="discord-banner" aria-label="${tx('Krypt Discord')}">
-        <span class="discord-banner-icon">${icons.chat}</span>
-        <div class="discord-banner-text">
-          <strong>${tx('Join the Krypt community on Discord')}</strong>
-          <span>${tx('Update announcements, help and bug reports.')}</span>
+      <section class="card pc-helper" id="pc-helper" aria-label="${tx('What your PC needs')}">
+        <div class="pc-helper-head">
+          <div>
+            <span class="section-title">${tx('What your PC needs')}</span>
+            <p class="setting-desc">${esc(vram ? gpu + ' · ' + vram : gpu)} · ${esc(pick)}</p>
+          </div>
+          ${action}
         </div>
-        <button type="button" class="btn primary discord-banner-btn" data-action="open-link" data-link="discord">${tx('Join the Discord')}</button>
+        ${items ? `<ul class="pc-needs">${items}</ul>` : ''}
+        <p class="setting-desc pc-helper-foot">${tx('Files come only from their official sources and are checked (SHA-256) before use.')}</p>
       </section>`
 }
 
@@ -1500,7 +1529,6 @@ function renderPlay(): string {
   if (!ready) {
     return `
       <div class="play-stack">
-        ${renderDiscordBanner()}
         ${renderFirstRunSetup()}
         <footer class="facts-bar" id="play-facts">${renderFactsBarInner()}</footer>
       </div>`
@@ -1509,7 +1537,7 @@ function renderPlay(): string {
   return `
     <div class="play-stack">
       ${renderDashboardHero()}
-      ${renderDiscordBanner()}
+      ${renderPcHelper()}
       <section class="live-panel" id="hero-telemetry" aria-label="${tx('Live game stats')}" hidden>
         <div class="live-stat">
           <span class="live-stat-label">${tx('Frame rate')}</span>
@@ -1636,7 +1664,6 @@ function dashboardStats(): string {
     stat(t('Upscaler'), up === 'default' ? t('Auto') : formatChoiceLabel(up)),
     stat(t('Output'), resolution),
     stat(t('FPS cap'), fps === 'default' ? t('Auto') : fps + ' FPS'),
-    stat(t('Version'), 'v' + (boot?.appVersion ?? '')),
   ].join('')
 }
 
@@ -1672,28 +1699,13 @@ function renderNewsInner(): string {
     <button type="button" class="link-btn" data-action="open-link" data-link="releases"><span>${tx('All release notes')}</span>${icons.arrowRight}</button>`
 }
 
+/** Below the hero: only the release news. The side menu already reaches every page. */
 function renderDashboardExtras(): string {
-  const shortcut = (target: string, icon: string, label: string) =>
-    `<button type="button" class="vc-shortcut" ${target}>${icon}<span>${tx(label)}</span></button>`
   return `
-    <div class="vc-grid">
+    <div class="vc-grid is-single">
       <section class="vc-card" aria-label="${tx('News')}">
         <h2 class="section-title">${tx('News')}</h2>
         <div id="vc-news">${renderNewsInner()}</div>
-      </section>
-      <section class="vc-card" aria-label="${tx('Quick access')}">
-        <h2 class="section-title">${tx('Quick access')}</h2>
-        <div class="vc-shortcuts">
-          ${shortcut('data-tab="Settings"', icons.settings, 'Settings')}
-          ${shortcut('data-tab="Mods"', icons.mods, 'Mods')}
-          ${shortcut('data-tab="Setup"', icons.setup, 'PC Setup')}
-          ${shortcut('data-tab="Cheats"', GAMEPAD_ICON, 'Cheat codes')}
-          ${shortcut('data-tab="Reshade"', icons.palette, 'ReShade')}
-          ${shortcut('data-tab="Dlss"', icons.spark, 'NVIDIA DLSS')}
-          ${shortcut('data-tab="Discord"', icons.chat, 'Discord')}
-          ${shortcut('data-action="open-logs"', icons.folder, 'Open Logs Folder')}
-          ${shortcut('data-tab="Console"', icons.console, 'Console')}
-        </div>
       </section>
     </div>`
 }
@@ -2293,22 +2305,6 @@ function commitCapturedKey(token: string): void {
 }
 
 function renderAppearanceSection(): string {
-  const active = detectActivePreset(config.theme)
-  const custom = hasCustomTokenOverrides(config.theme)
-  const preset = getPreset(active)
-  const resolved = resolveEffectiveTokens(config.theme)
-  const chips = PALETTE_PRESETS.map(p => {
-    const pressed = p.id === active && !custom
-    return `<button type="button" class="theme-chip" data-preset="${p.id}" aria-pressed="${pressed}" title="${tx(p.tagline)}">
-      <span class="theme-chip-dots" aria-hidden="true">
-        <span style="background:${p.tokens.bg}"></span>
-        <span style="background:${p.tokens.surface}"></span>
-        <span style="background:${p.tokens.accent}"></span>
-      </span>
-      <span>${tx(p.name)}</span>
-    </button>`
-  }).join('')
-
   const currentLang = config.language
   const langSelectHtml = `
     <div class="select-wrap">
@@ -2339,34 +2335,6 @@ function renderAppearanceSection(): string {
             <p class="setting-desc">${esc(t('Auto scales text and controls to fit the window.'))}</p>
           </div>
           <div class="setting-control-cell">${renderUiScaleControl()}</div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label-row">
-              <span class="setting-label">${esc(t('Color Theme'))}</span>
-            </div>
-            <p class="setting-desc">${esc(t('Changes colors in the launcher and game overlays.'))}</p>
-          </div>
-          <div class="setting-control-cell">
-            <div class="theme-presets-inline" role="group" aria-label="${tx('Color Theme')}">${chips}</div>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label-row">
-              <span class="setting-label">${esc(t('Palette Studio'))}</span>
-            </div>
-            <p class="setting-desc">${esc(t('Customize individual colors.'))}</p>
-          </div>
-          <div class="setting-control-cell">
-            <button type="button" class="palette-trigger" id="palette-trigger"
-              data-action="open-palette" aria-haspopup="dialog" aria-expanded="${paletteOpen}" aria-controls="palette-drawer">
-              <span class="swatch-trio" id="palette-trigger-swatches" aria-hidden="true">
-                ${[resolved.bg, resolved.surface, resolved.accent].map(c => `<span class="swatch-dot" style="background:${c}"></span>`).join('')}
-              </span>
-              <span id="palette-trigger-name">${esc(custom ? t('{0} (Custom)', t(preset.name)) : t(preset.name))}</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>`
@@ -2637,6 +2605,13 @@ function drawSettingsTabContent(): void {
       <div class="flat-rows">
         <div class="setting-row">
           <div class="setting-info">
+            <label class="setting-label" for="advanced-show">${tx('Show advanced settings')}</label>
+            <p class="setting-desc">${tx('Adds the Advanced tab with engine settings. Leave it off unless you know what they do.')}</p>
+          </div>
+          <div class="setting-control-cell">${renderSwitch('advanced', 'show', 'Show advanced settings', showAdvanced())}</div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-label">${tx('Krypt version')}</span>
             <p class="setting-desc"><bdi dir="ltr">v${esc(boot.appVersion)}</bdi></p>
           </div>
@@ -2779,12 +2754,23 @@ function drawSettingsTabContent(): void {
     <div id="advanced-results" class="settings-content">${results}</div>`
 }
 
+/** The engine's advanced tab is for experienced players: hidden until asked for. */
+const ADVANCED_KEY = 'krypt.showAdvanced'
+function showAdvanced(): boolean {
+  try {
+    return localStorage.getItem(ADVANCED_KEY) === '1' || settingsTab === 'advanced'
+  } catch {
+    return settingsTab === 'advanced'
+  }
+}
+
 function renderSettings(): string {
   return `
     <div class="settings-shell">
       <div class="tabs-row">
         <div class="underline-tabs" role="tablist" aria-label="${tx('Settings categories')}">
           ${settingsTabs
+            .filter(item => item.id !== 'advanced' || showAdvanced())
             .map(
               item => `<button type="button" class="underline-tab" role="tab" id="category-${item.id}" aria-controls="settings-content" data-settings-tab="${item.id}" aria-selected="${settingsTab === item.id}">${esc(t(item.label))}</button>`,
             )
@@ -3300,9 +3286,6 @@ function renderPane(): void {
       break
     case 'Dlss':
       replaceContent(pane, renderDlssPane(hardware, config.paths.larpExe))
-      break
-    case 'Discord':
-      replaceContent(pane, renderDiscordPane(KRYPT_MARK))
       break
     case 'Console':
       pane.innerHTML = renderConsole()
@@ -4151,7 +4134,6 @@ function selectTab(next: Tab, focus = false, fromMenu = false): void {
     if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
     if (tab === 'Trophies') void loadRules().then(() => loadTrophies(() => tab === 'Trophies' && renderPane()))
-    if (tab === 'Discord') void loadDiscord(() => tab === 'Discord' && renderPane())
     if (tab === 'Stats') void loadStats(() => tab === 'Stats' && renderPane())
   }
   if (focus) el('tab-' + navOf(next).tabs[0])?.focus()
@@ -4181,10 +4163,6 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
   if (name.startsWith('trophies-')) {
     if (await runTrophiesExtraAction(name, triggerBtn, config, () => tab === 'Trophies' && renderPane())) return
     await runTrophiesAction(name, triggerBtn, () => tab === 'Trophies' && renderPane())
-    return
-  }
-  if (name.startsWith('discord-')) {
-    await runDiscordAction(name, () => tab === 'Discord' && renderPane())
     return
   }
   switch (name) {
@@ -4802,6 +4780,13 @@ function wireEvents(): void {
       void changeLanguage(target.value).catch(error => setNotice(error, true))
     } else if (target.dataset.path) {
       void changePath(target.dataset.path as keyof Paths | 'mfgUnlocker', target.value.trim())
+    } else if (target.dataset.advanced && target instanceof HTMLInputElement) {
+      try {
+        localStorage.setItem(ADVANCED_KEY, target.checked ? '1' : '0')
+      } catch {
+        // Private storage off: the tab simply stays as it is this session.
+      }
+      renderPane()
     } else if (target.dataset.titleSwitch && target instanceof HTMLInputElement) {
       const key = target.dataset.titleSwitch
       const off = titleSwitchOff[key]
@@ -4860,7 +4845,6 @@ function wireEvents(): void {
     if (updateInstalling) return
     const target = event.target as HTMLInputElement
 
-    if (handleDiscordInput(target, () => refreshDiscordButtons(document))) return
     if (handleCheatsInput(target, () => tab === 'Cheats' && renderPane())) return
     if (handleTrophiesInput(target, () => tab === 'Trophies' && renderPane())) return
     if (handleReshadeInput(target, () => tab === 'Reshade' && renderPane())) return
@@ -5234,6 +5218,7 @@ async function changeLanguage(value: string): Promise<void> {
   const preference = await setLanguage(value, boot.systemLanguage)
   if (!preference || revision !== updateRevision) return
   config.language = preference
+  void resendPresence()
   saveFlashText = ''
   if (notice && !notice.error) notice = undefined
   paletteOpen = false
@@ -5309,6 +5294,11 @@ async function main(): Promise<void> {
     }),
   ])
 
+  // One look for everyone: the Krypt theme. The old theme picker is gone, so a
+  // theme chosen in an older build goes back to Krypt's own.
+  if (detectActivePreset(config.theme) !== 'ember' || hasCustomTokenOverrides(config.theme)) {
+    config.theme = buildThemeForPreset('ember')
+  }
   applyThemeToDocument(config.theme)
   wireEvents()
   renderPane()

@@ -512,39 +512,18 @@ fn profiles_delete(state: State<'_, Launcher>, id: String) -> Reply<profiles::Pr
     reply(profiles::delete(&state.base, title.as_deref(), &id))
 }
 
-#[tauri::command]
-fn discord_load(state: State<'_, Launcher>) -> discord_rpc::DiscordConfig {
-    discord_rpc::load(&state.base)
-}
-
-#[tauri::command]
-fn discord_save(state: State<'_, Launcher>, enabled: bool) -> Reply<()> {
-    let config = discord_rpc::DiscordConfig { enabled, ..discord_rpc::DiscordConfig::default() };
-    reply(discord_rpc::save(&state.base, &config))
-}
-
 /// Called by the UI when the game starts or stops. Errors are returned so the
-/// Discord page can show them, but they never block the game.
+/// dashboard can show "Discord not reachable", but they never block the game.
 #[tauri::command]
-async fn discord_update(state: State<'_, Launcher>, mode: discord_rpc::Mode, started_at: Option<u64>) -> Reply<()> {
-    let config = discord_rpc::load(&state.base);
+async fn discord_update(
+    state: State<'_, Launcher>,
+    mode: discord_rpc::Mode,
+    started_at: Option<u64>,
+    language: Option<String>,
+) -> Reply<()> {
+    let config = discord_rpc::load(language.as_deref().unwrap_or("en"));
     let presence = state.presence.clone();
     let result = async_runtime::spawn_blocking(move || presence.update(&config, mode, started_at)).await;
-    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
-}
-
-/// Shows the given (unsaved) settings in Discord right away, as the launcher activity.
-#[tauri::command]
-async fn discord_test(state: State<'_, Launcher>) -> Reply<()> {
-    let mut config = discord_rpc::DiscordConfig::default();
-    config.enabled = true;
-    config.show_in_launcher = true;
-    reply(discord_rpc::validate(&config))?;
-    let presence = state.presence.clone();
-    let result = async_runtime::spawn_blocking(move || {
-        presence.update(&config, discord_rpc::Mode::Launcher, Some(discord_rpc::now_secs()))
-    })
-    .await;
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
@@ -1088,10 +1067,7 @@ fn main() {
             profiles_rename,
             profiles_switch,
             profiles_delete,
-            discord_load,
-            discord_save,
             discord_update,
-            discord_test,
             dlss_status,
             dlss_backup,
             dlss_restore,

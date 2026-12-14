@@ -1744,5 +1744,18 @@ export default {
   "The first profile cannot be deleted.": "Le premier profil ne peut pas être supprimé.",
   "Close the game before changing player.": "Ferme le jeu avant de changer de joueur.",
   "Close the game before deleting a profile.": "Ferme le jeu avant de supprimer un profil.",
-  "Current player": "Joueur actuel"
+  "Current player": "Joueur actuel",
+  "DLSS suits your NVIDIA card best.": "DLSS est le meilleur choix pour ta carte NVIDIA.",
+  "FSR suits your AMD card best.": "FSR est le meilleur choix pour ta carte AMD.",
+  "XeSS suits your Intel card best.": "XeSS est le meilleur choix pour ta carte Intel.",
+  "FSR works on every graphics card.": "FSR fonctionne sur toutes les cartes graphiques.",
+  "To repair": "À réparer",
+  "To download": "À télécharger",
+  "Download what is missing ({0})": "Télécharger ce qui manque ({0})",
+  "Everything your PC needs is ready.": "Tout ce qu'il faut pour ton PC est prêt.",
+  "What your PC needs": "Ce qu'il faut pour ton PC",
+  "Files come only from their official sources and are checked (SHA-256) before use.": "Les fichiers viennent uniquement de leurs sources officielles et sont vérifiés (SHA-256) avant utilisation.",
+  "Show advanced settings": "Afficher les réglages avancés",
+  "Adds the Advanced tab with engine settings. Leave it off unless you know what they do.": "Ajoute l'onglet Avancé avec les réglages du moteur. Laisse désactivé si tu ne sais pas à quoi ils servent.",
+  "No trophy yet. They appear here as you play.": "Aucun trophée pour l'instant. Ils s'affichent ici au fil du jeu."
 } satisfies Record<string, string>

@@ -257,9 +257,9 @@ fn default_language() -> String {
     "auto".into()
 }
 
-pub const SUPPORTED_LANGUAGES: &[&str] = &[
-    "auto", "ar", "en", "zh-CN", "zh-TW", "es", "pt-BR", "fr", "de", "ru", "it", "pl", "tr", "ko",
-];
+/// Launcher languages. A file saved with another one (older builds had twelve)
+/// goes back to "auto", which picks French or English from Windows.
+pub const SUPPORTED_LANGUAGES: &[&str] = &["auto", "en", "fr"];
 
 pub const SUPPORTED_GAME_LANGUAGES: &[&str] = &[
     "auto", "en-US", "fr-FR", "de-DE", "it-IT", "es-ES", "es-MX", "pt-BR", "pt-PT", "ru-RU",
@@ -712,7 +712,8 @@ mod tests {
         for (json, expected) in [
             ("{}", "auto"),
             (r#"{"language":"en"}"#, "en"),
-            (r#"{"language":"ar"}"#, "ar"),
+            (r#"{"language":"fr"}"#, "fr"),
+            (r#"{"language":"ar"}"#, "auto"),
             (r#"{"language":"unknown"}"#, "auto"),
         ] {
             fs::write(&path, json).unwrap();
@@ -729,11 +730,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(
             dir.path().join("launcher-config.json"),
-            "\u{feff}{\"language\":\"de\",\"launch\":{\"console\":\"series-x\"}}",
+            "\u{feff}{\"language\":\"fr\",\"launch\":{\"console\":\"series-x\"}}",
         )
         .unwrap();
         let loaded = Config::load(dir.path()).unwrap();
-        assert_eq!(loaded.language, "de");
+        assert_eq!(loaded.language, "fr");
         assert_eq!(loaded.launch.console, "series-x");
     }
 

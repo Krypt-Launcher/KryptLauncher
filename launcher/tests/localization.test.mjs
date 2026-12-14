@@ -26,19 +26,18 @@ globalThis.document = { documentElement: {} }
 
 test('Windows display language, regional aliases and manual overrides', async () => {
   for (const [tag, expected] of [
-    ['ar-SA', 'ar'], ['es_MX', 'es'], ['pt-PT', 'pt-BR'], ['zh-SG', 'zh-CN'],
-    ['zh-HK', 'zh-TW'], ['zh-Hans-HK', 'zh-CN'], ['zh-Hant', 'zh-TW'], ['xx', 'en'],
+    ['fr-CA', 'fr'], ['fr_BE', 'fr'], ['en-GB', 'en'], ['es-MX', 'en'], ['de-DE', 'en'], ['xx', 'en'],
   ]) assert.equal(systemLocale([tag]), expected)
-  assert.equal(systemLocale(['?', 'ko-KR']), 'ko')
-  assert.equal(await setLanguage('auto', 'ar-EG'), 'auto')
-  assert.deepEqual(document.documentElement, { lang: 'ar', dir: 'rtl' })
-  assert.match(t('Play'), /\p{Script=Arabic}/u)
-  assert.match(t('Missing: {0}', 'abc.ini'), /\u2068abc.ini\u2069/)
-  await setLanguage('en', 'ar-EG')
+  assert.equal(systemLocale(['?', 'fr-FR']), 'fr')
+  assert.equal(await setLanguage('auto', 'fr-FR'), 'auto')
+  assert.deepEqual(document.documentElement, { lang: 'fr', dir: 'ltr' })
+  assert.equal(t('Play'), 'Jouer')
+  await setLanguage('en', 'fr-FR')
   assert.deepEqual(document.documentElement, { lang: 'en', dir: 'ltr' })
   assert.equal(t('Play'), 'Play')
-  await Promise.all([setLanguage('fr', null), setLanguage('de', null)])
-  assert.equal(getLanguage(), 'de')
+  assert.equal(await setLanguage('es', null), 'auto', 'a language Krypt no longer ships falls back to auto')
+  await Promise.all([setLanguage('en', null), setLanguage('fr', null)])
+  assert.equal(getLanguage(), 'fr')
   assert.equal(t('toString'), 'toString')
 })
 
