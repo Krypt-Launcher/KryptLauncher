@@ -1,0 +1,139 @@
+/* The trophy popup shown over the game, top right (trophyPopup.ts).
+   Its window is transparent: only the banner is drawn. */
+
+@font-face {
+  font-family: Archivo;
+  src: url(./fonts/archivo-latin.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url(./fonts/archivo-italic-latin.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: italic;
+  font-display: block;
+}
+
+:root {
+  --vc-pink: #ff4f8b;
+  --vc-violet: #9b5cff;
+  --vc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kt-name: #ff6ec7;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+#popup {
+  position: fixed;
+  top: 28px;
+  right: 28px;
+}
+
+.kt-pop {
+  position: relative;
+  width: 540px;
+  height: 132px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 16px 22px 16px 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 150, 230, 0.75);
+  background: linear-gradient(100deg, rgba(40, 14, 58, 0.92), rgba(28, 10, 46, 0.9) 55%, rgba(52, 18, 74, 0.88));
+  box-shadow:
+    0 0 18px rgba(255, 80, 210, 0.55),
+    0 0 46px rgba(178, 60, 255, 0.35),
+    inset 0 0 22px rgba(255, 120, 220, 0.12);
+  overflow: hidden;
+  animation: kt-in 0.45s var(--vc-ease) both;
+}
+
+.kt-pop.leaving {
+  animation: kt-out 0.35s var(--vc-ease) both;
+}
+
+.kt-palm {
+  position: absolute;
+  right: -30px;
+  top: -40px;
+  width: 260px;
+  height: 220px;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.kt-tile {
+  flex: none;
+  width: 100px;
+  height: 100px;
+  border-radius: 12px;
+  background-position: 62% 30%;
+  background-size: cover;
+  border: 1px solid rgba(255, 190, 240, 0.5);
+  box-shadow: 0 0 14px rgba(255, 80, 200, 0.45);
+}
+
+.kt-cup {
+  flex: none;
+  width: 64px;
+  height: 76px;
+  filter: drop-shadow(0 0 8px rgba(190, 140, 255, 0.7));
+}
+
+.kt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kt-title {
+  color: #fff;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+}
+
+.kt-name {
+  color: var(--kt-name);
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 10px rgba(255, 80, 200, 0.55);
+}
+
+@keyframes kt-in {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes kt-out {
+  to { opacity: 0; transform: translateX(40px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-pop,
+  .kt-pop.leaving {
+    animation: none;
+  }
+}

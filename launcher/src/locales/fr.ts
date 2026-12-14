@@ -1608,6 +1608,7 @@ export default {
   "Your current progress is backed up first, then replaced by this backup.": "Votre progression actuelle est sauvegardée d’abord, puis remplacée par cette sauvegarde.",
   "Simulation · trophy unlocked": "Simulation · trophée obtenu",
   "Trophy unlocked": "Trophée obtenu",
+  "Trophy unlocked!": "Trophée obtenu !",
   "A collection: you need many of the same kind of thing.": "Une collection : il te faut beaucoup d’objets du même genre.",
   "A long-term goal: it tracks your overall completion.": "Un objectif sur la durée : il suit ta progression globale.",
   "A one-off action or a running total.": "Une action ponctuelle ou un total cumulé.",
