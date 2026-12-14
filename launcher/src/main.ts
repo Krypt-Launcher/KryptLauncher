@@ -117,6 +117,7 @@ import './shell.css'
 import './vicecity.css'
 import './leonida.css'
 import './graphics.css'
+import './trophies.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
 const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
@@ -180,8 +181,8 @@ const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
   { label: 'Home', icon: LH_ICONS.home, tabs: ['Play'], group: 'Game' },
   { label: 'Optimization', icon: LH_ICONS.boost, tabs: ['Runtimes'], group: 'Game' },
   { label: 'Graphics', icon: LH_ICONS.screen, tabs: ['Graphics', 'Reshade', 'Dlss'], group: 'Game' },
-  { label: 'Mods & Extensions', icon: LH_ICONS.pad, tabs: ['Mods', 'Cheats'], group: 'Game' },
-  { label: 'Monitoring', icon: LH_ICONS.chart, tabs: ['Stats', 'Trophies'], group: 'Game' },
+  { label: 'Mods & Extensions', icon: LH_ICONS.pad, tabs: ['Mods', 'Cheats', 'Trophies'], group: 'Game' },
+  { label: 'Monitoring', icon: LH_ICONS.chart, tabs: ['Stats'], group: 'Game' },
   { label: 'Maintenance', icon: LH_ICONS.wrench, tabs: ['Setup', 'Console'], group: 'Game' },
   { label: 'Settings', icon: LH_ICONS.gear, tabs: ['Settings'], group: 'Game' },
 ]
