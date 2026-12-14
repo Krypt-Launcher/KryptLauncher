@@ -1,9 +1,24 @@
-## Nouveautés de la 0.8.0, édition Vice City
+## Nouveautés de la 0.9.0
 
-- Nouveau look néon et tableau de bord avec gros bouton **Lancer le jeu**.
-- Page **ReShade** : installation en un clic depuis reshade.me, 4 presets, désinstallation et sauvegardes.
-- Page **NVIDIA DLSS** : versions, compatibilité de ta carte, mise à jour sûre avec sauvegarde.
-- Page **Discord** : ton statut « en jeu » sur Discord (Rich Presence).
+- Nouveau look plus sobre, menu simplifié et pages regroupées.
+- **Trophées** : liste, progression, notification quand tu en débloques un, et page **Statistiques** (temps de jeu, sessions).
+- **Profils** : plusieurs joueurs sur le même PC, chacun avec ses sauvegardes, ses trophées et ses statistiques.
+- **Ce qu'il faut pour ton PC** : Krypt regarde ta carte graphique et te dit quoi télécharger, en un clic.
+- **Codes de triche**, **ReShade** (presets) et **NVIDIA DLSS** (versions, sauvegardes). DLSS 5 : uniquement avec un fichier signé NVIDIA déjà présent sur ton PC, et une RTX 50.
+- Limite d'images par seconde jusqu'à 120 (90 et 120 expérimentaux).
+- Launcher en **français** ou en **anglais**.
+
+## What's new in 0.9.0 (English)
+
+- Cleaner look and a simpler menu.
+- **Trophies** with unlock notifications, and a **Statistics** page (play time, sessions).
+- **Player profiles**: several players on one PC, each with their own saves, trophies and stats.
+- **What your PC needs**: Krypt checks your graphics card and tells you what to download, in one click.
+- **Cheat codes**, **ReShade** presets and **NVIDIA DLSS** management.
+- Frame-rate cap up to 120 (90 and 120 are experimental).
+- Launcher in **English** or **French**.
+
+**Install:** download **Krypt-Setup.exe** below (in "Assets"), run it, then open Krypt from your desktop. Help: https://discord.gg/PAzqCp5sev
 
 ## Installer Krypt en 3 étapes
 

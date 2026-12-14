@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 - Trophées, profils et statistiques
+
+- Trophées : liste, progression, notifications Windows, mode Debug, astuces et règles de déclenchement.
+- Statistiques : temps de jeu par jour, sessions, résumé des trophées.
+- Profils joueurs : sauvegardes, trophées, statistiques et pseudo séparés.
+- Carte « Ce qu'il faut pour ton PC » sur Jouer, selon la carte graphique.
+- Statut Discord toujours actif, en français ou en anglais selon la langue du launcher.
+- Launcher en anglais et en français uniquement (les autres traductions sont retirées).
+- Menu allégé : 7 entrées, thèmes de couleur retirés, onglet Avancé masqué par défaut.
+- DLSS 5 : import d'un fichier signé NVIDIA déjà présent sur le PC (RTX 50), activable et désactivable au clic.
+- Limite d'images par seconde : 90 et 120 ajoutés (expérimental).
+
 ## 0.8.0 - Édition Vice City
 
 - Nouveau look Vice City : néons rose, violet, orange et turquoise, panneaux givrés, navigation latérale lumineuse et transitions douces (désactivées si Windows demande moins d'animations).
