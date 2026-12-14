@@ -13,7 +13,7 @@ test('every shortcut has a handler', () => {
 test('folder shortcuts call registered backend commands', () => {
   for (const cmd of ['open_game_dir', 'open_config_dir']) {
     assert.ok(main.includes(`invoke<void>('${cmd}'`), cmd)
-    assert.match(rust, new RegExp(`\\n\\s+${cmd},\\n`), `${cmd} not registered`)
+    assert.match(rust, new RegExp(`\\r?\\n\\s+${cmd},\\r?\\n`), `${cmd} not registered`)
   }
 })
 
