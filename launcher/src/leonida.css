@@ -10,8 +10,11 @@
   --lh-muted: #cdbfe6;
   --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
   /* The artwork starts under the title bar; its logo ends at about 11.2 %
-   * of the window width. The sidebar starts just below it. */
-  --lh-top: calc(var(--titlebar-height, 32px) + 11.2vw + 14px);
+   * of the artwork's width. The sidebar starts just below it. The sharp
+   * artwork is at most 2.1 times as wide as the window is tall, so the logo
+   * keeps its size on ultra-wide screens instead of growing with the width. */
+  --lh-art-width: min(100vw, 210vh);
+  --lh-top: calc(var(--titlebar-height, 32px) + var(--lh-art-width) * 0.112 + 14px);
 }
 
 /* Backdrop: the scene, sharp, anchored top-left so its title stays visible. */
@@ -19,10 +22,27 @@
 :root[data-theme="ember"] .app-backdrop img {
   position: absolute;
   inset: var(--titlebar-height, 32px) auto auto 0;
-  width: 100%;
+  width: var(--lh-art-width);
   height: auto;
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
   mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+/* Past 2.1:1 the sharp artwork stops short of the right edge: a blurred copy
+ * over the full width continues the sky and the city behind it, and the
+ * sharp one fades into it. */
+:root[data-theme="ember"] .app-backdrop img.app-backdrop-fill { display: none; }
+@media (min-aspect-ratio: 21/10) {
+  :root[data-theme="ember"] .app-backdrop img.app-backdrop-fill {
+    display: block;
+    width: 100%;
+    filter: blur(14px) saturate(1.1) brightness(0.85);
+  }
+  :root[data-theme="ember"] .app-backdrop img:not(.app-backdrop-fill) {
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 88%, transparent);
+    mask-composite: intersect;
+  }
 }
 :root[data-theme="ember"] .app-frame::after {
   background:
@@ -104,6 +124,12 @@
   backdrop-filter: blur(18px);
 }
 :root[data-tab="Play"] .page-head { display: none; }
+/* Home: a notice starts right of the artwork's logo (about 16 % of the
+ * artwork's width), so it never covers it on a wide screen. */
+:root[data-theme="ember"][data-tab="Play"] .notice,
+:root[data-theme="ember"][data-tab="Play"] .update-banner {
+  margin-left: max(0px, calc(var(--lh-art-width) * 0.165 - var(--rail-width, 238px) - 16px));
+}
 
 /* Home: launch zone with the side cards, the row of cards, the tiles. */
 .neo-home { gap: 12px; }
