@@ -317,13 +317,26 @@ fn shipped_replacements() {
             "missing replacement: {name}"
         );
     }
-    for (name, digest) in names.iter().zip(sha256(&dir, &names)) {
-        assert_eq!(
-            digest,
-            expected[name.as_str()],
-            "v0.7.2 SHA-256 mismatch: {name}"
-        );
-    }
+    // Report every file at once, with the full list as built, so a new
+    // compiler is reviewed and the pins refreshed in a single pass.
+    let digests = sha256(&dir, &names);
+    let mismatched: Vec<_> = names
+        .iter()
+        .zip(&digests)
+        .filter(|(name, digest)| digest.as_str() != expected[name.as_str()])
+        .map(|(name, _)| name.as_str())
+        .collect();
+    let built: String = names
+        .iter()
+        .zip(&digests)
+        .map(|(name, digest)| format!("{digest}  {name}\n"))
+        .collect();
+    assert!(
+        mismatched.is_empty(),
+        "SHA-256 mismatch for {} of {} files: {mismatched:?}\nBuilt SHA256SUMS:\n{built}",
+        mismatched.len(),
+        names.len()
+    );
 }
 
 // From the published krypt-win64.zip (SHA-256
