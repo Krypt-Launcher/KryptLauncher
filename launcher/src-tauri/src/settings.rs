@@ -31,6 +31,9 @@ pub fn definitions() -> Vec<Definition> {
     SETTINGS
         .iter()
         .filter(|def| !def.ini_only())
+        // Neural Rendering (DLSS 5) is switched from the DLSS page
+        // (`dlss5::sync_setting`), not from a settings row of its own.
+        .filter(|def| !matches!(def.key, "neural_rendering" | "neural_rendering_scale"))
         .map(|def| Definition {
             key: def.key,
             label: def.label,

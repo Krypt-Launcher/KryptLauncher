@@ -628,7 +628,9 @@ async fn dlss5_set_enabled(state: State<'_, Launcher>, config: Config, enabled: 
         change_mod(&state, || {
             let root = process::runtime_dir(&config.paths.larp_exe)?;
             let key = dlss5::game_key(&config.paths.game_dir);
-            dlss5::set_enabled(&state.base, &root, &key, enabled, dlss5::verify_signature)
+            dlss5::set_enabled(&state.base, &root, &key, enabled, dlss5::verify_signature)?;
+            let _lock = state.settings_io.lock().unwrap();
+            dlss5::sync_setting(&config::data_dir(&config.paths.data_dir)?, enabled)
         })
     })
     .await
@@ -642,7 +644,10 @@ async fn dlss5_remove(state: State<'_, Launcher>, config: Config) -> Reply<Optio
         change_mod(&state, || {
             let root = process::runtime_dir(&config.paths.larp_exe)?;
             let key = dlss5::game_key(&config.paths.game_dir);
-            dlss5::remove(&state.base, &root, &key)
+            let backup = dlss5::remove(&state.base, &root, &key)?;
+            let _lock = state.settings_io.lock().unwrap();
+            dlss5::sync_setting(&config::data_dir(&config.paths.data_dir)?, false)?;
+            Ok(backup)
         })
     })
     .await

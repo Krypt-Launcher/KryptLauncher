@@ -1,5 +1,12 @@
 # Changelog
 
+## Non publié - Moteur 0.7.2
+
+- Moteur Krypt mis à jour en 0.7.2 : meilleures performances, gestion de la mémoire vidéo et stabilité.
+- Trophées et profils fonctionnels avec le nouveau moteur (événements de trophées, pseudo et dossier de sauvegardes par profil).
+- DLSS 5 : l'interrupteur active le Neural Rendering du moteur (RTX 50, fichier signé NVIDIA).
+- Mises à jour : les nouveaux fichiers de liaison des shaders (.cbvs, .srvs, .tsrvs, .tuavs) sont téléchargés et inclus dans les releases.
+
 ## 0.9.2 - Accueil Leonida
 
 - Nouvel accueil : la scène Leonida remplit toute la fenêtre, menu latéral vitré, gros bouton Lancer Krypt.

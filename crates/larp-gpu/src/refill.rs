@@ -1,4 +1,4 @@
-//! Bounded upload heap growth, adapted from otormund's krypt #677 (a25f70de7d).
+//! Bounded upload heap growth, adapted from otormund's upstream #677 (a25f70de7d).
 //! Keep the existing arena coordinator separate: making an arena can enter this one.
 
 use std::sync::{Condvar, Mutex};
