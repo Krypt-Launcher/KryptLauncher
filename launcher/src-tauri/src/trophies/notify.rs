@@ -1,6 +1,7 @@
 //! Tells the player about new trophies: an event for the launcher page
-//! (styled toast and optional sound), and a Windows notification when the
-//! launcher is not in front, which is the case while the game is played.
+//! (styled toast and optional sound), and, when the launcher is not in
+//! front, which is the case while the game is played, the popup over the
+//! game ([`super::popup`]), or a Windows notification if it cannot open.
 
 use std::path::Path;
 
@@ -46,6 +47,15 @@ pub fn unlocked(app: &AppHandle, base: &Path, ids: &[String], list: &TrophyList)
         .unwrap_or(false);
     if !settings.notifications || in_front {
         return;
+    }
+    let names: Vec<&str> = items.iter().map(|item| item.name.as_str()).collect();
+    let language = crate::config::Config::load(base)
+        .map(|config| config.language)
+        .unwrap_or_else(|_| "auto".into());
+    let system = crate::config::system_language();
+    match super::popup::show(app, base, &names, &language, system.as_deref()) {
+        Ok(()) => return,
+        Err(error) => crate::dlss::log(base, &format!("Trophies: popup failed: {error}")),
     }
     for item in &items {
         let grade = match item.grade {
