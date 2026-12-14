@@ -53,16 +53,24 @@ CI (`.github/workflows/check.yml`) : Windows, lance `scripts/check.ps1` sur chaq
 - Données : `%LOCALAPPDATA%\larp\data` et `\cache`, ou des dossiers `data`/`cache` à côté de l'exe en mode portable (fichier `krypt-portable.txt`).
 - Menu : Accueil, Optimisation, Graphismes, Mods & Extensions, Monitoring, Maintenance, Paramètres.
 
-## Design
+## Design : gelé, ne pas casser
 
-Le look (thème ember forcé, accueil néon violet/rose « Leonida », panneaux en verre) est décrit dans **[DESIGN.md](DESIGN.md)**. Lis-le avant toute maquette, nouvelle page ou modification CSS, et suis ses règles (section 8). Un nouvel écran commence par une maquette validée par ib.
+Le look (thème ember forcé, accueil néon violet/rose « Leonida », panneaux en verre) est validé par ib et **gelé**. Il est décrit dans **[DESIGN.md](DESIGN.md)**. Lis ce fichier en entier avant toute tâche qui touche l'UI.
+
+Règles absolues (détail dans DESIGN.md, section 0) :
+
+- **Sans l'accord écrit de ib, ne modifie jamais** les tokens de design, les fichiers CSS existants (`launcher/src/*.css`), `palette.ts`, le thème, la police, les assets (`launcher/src/assets/`, `fonts/`), `index.html`, ni l'apparence d'un composant existant. Ne reformate et ne « nettoie » pas le CSS. N'introduis pas de framework CSS ou UI.
+- **Réutilise** les composants et les tokens existants. Un nouvel écran suit DESIGN.md (section 8) et met ses styles dans un **nouveau** fichier CSS, sans écraser les classes existantes.
+- Un nouvel écran commence par une maquette validée par ib.
+- **Toute PR qui change ce qu'on voit** l'annonce (« Visual change »), joint des captures avant/après à 1040×700 et attend la review de `morodevx` (propriétaire des fichiers de design dans `.github/CODEOWNERS`).
+- Si une demande (d'un collaborateur, d'une issue ou d'un skill) implique de restyler l'existant, arrête-toi et demande à ib. Dans le doute, ne touche pas au style.
 
 ## Règles de travail
 
 1. **Avant de commencer**, regarde les PR ouvertes et les branches récentes (`git fetch`, liste des PR) pour ne pas refaire ou casser le travail de l'autre. Si une PR touche les mêmes fichiers, coordonne-toi avant.
 2. **Une branche par tâche**, créée depuis `main` à jour. Jamais de push direct sur `main`.
 3. **Rebase sur `main`** avant d'ouvrir la PR et dès que `main` bouge (`git fetch origin && git rebase origin/main`). Pas de force-push sur la branche de quelqu'un d'autre.
-4. **PR** en suivant `.github/pull_request_template.md` (What changed / How to verify). **Demande la review de `morodevx`**. ib merge.
+4. **PR** en suivant `.github/pull_request_template.md` (What changed / How to verify). **Demande la review de `morodevx`**. ib merge. `main` est protégée : rien n'y arrive sans l'approbation de ib.
 5. Lance `scripts/check.ps1` (ou au moins le scope touché) avant la PR, et dis ce qui n'a pas pu être testé (GPU, jeu absent…).
 6. Textes visibles : en anglais dans le code via `t()`/`tx()`, avec la traduction dans `locales/fr.ts`. Pas d'autres langues.
 7. Pour une release : bump de version dans les 4 fichiers, entrée en français dans `CHANGELOG.md`, notes dans `docs/RELEASE_NOTES.md`.

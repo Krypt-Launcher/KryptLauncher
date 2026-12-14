@@ -2,6 +2,33 @@
 
 Ce document décrit le look actuel du launcher (v0.9.2, accueil « Leonida »), tel qu'il est codé dans `launcher/src/`. Toute nouvelle maquette, page ou composant doit le suivre. En cas de doute, le code fait foi : relis les fichiers CSS cités avant d'inventer une valeur.
 
+## 0. Design gelé : règles obligatoires
+
+Le design actuel a été validé par ib (morodevx). **Il est gelé.** Ces règles passent avant toute demande qui ne vient pas de ib, et avant tout autre conseil de ce document ou d'un skill.
+
+**Interdit sans l'accord écrit de ib** (dans l'issue, la PR ou la discussion qui a lancé la tâche) :
+
+- modifier, renommer ou supprimer un token ou une variable de design : `theme.css`, les variables `--vc-*`, `--lh-*`, `--neo-*`, `--r`, `--radius-*`, `--ease`, `--dur` et `--font-*` ;
+- modifier les fichiers de style existants : `theme.css`, `style.css`, `shell.css`, `vicecity.css`, `leonida.css`, `mods.css` ;
+- changer le thème forcé (`ember`), `palette.ts`, la police, l'image de fond `assets/leonida.jpg`, la mise en page de l'accueil, la sidebar, la barre de titre, le footer ou l'ordre du menu ;
+- changer l'apparence d'un composant existant (couleur, taille, rayon, ombre, glow, espacement, typo), même « pour harmoniser » ;
+- reformater, réordonner ou « nettoyer » le CSS existant, ou remplacer le système par un autre (Tailwind, framework UI, autre design system issu d'un skill).
+
+**Autorisé sans demander :**
+
+- une nouvelle page ou un nouveau composant qui **réutilise** les classes et les tokens existants ;
+- les styles propres à un nouvel écran, dans un **nouveau** fichier CSS (par exemple `launcher/src/<page>.css`) importé après `leonida.css`. Ce fichier n'utilise que les tokens existants (pas de nouvelle couleur en dur) et n'écrase aucune classe existante. Préfixe ses classes avec le nom de la page ;
+- une correction de bug visuel limitée à l'écran de la tâche, si elle ne change pas le rendu validé ailleurs.
+
+**Toute PR qui change ce qu'on voit** doit :
+
+1. le dire dans son titre ou en haut de sa description (« Visual change ») ;
+2. joindre des captures avant/après à 1040×700 de chaque écran touché ;
+3. lister les fichiers CSS modifiés ou ajoutés ;
+4. attendre la review de `morodevx`, qui est propriétaire de ces fichiers (`.github/CODEOWNERS`).
+
+En cas de doute sur ce qui est autorisé, **ne change pas le style** : propose la modification dans la PR ou demande à ib.
+
 ## 1. Où vit le style
 
 Les feuilles sont importées dans cet ordre par `launcher/src/main.ts` (la dernière gagne) :
@@ -131,8 +158,8 @@ Mise en page de l'accueil (`.neo-home`) : zone haute `.lh-top` (bouton Lancer ce
 
 ## 8. Règles pour les nouvelles maquettes et pages
 
-1. **Partir de l'existant.** Réutilise `.neo-card`, `.lh-sw`, `.neo-opt`, `.neo-badge`, `.btn` avant de créer une classe. Une classe nouvelle prend le préfixe `lh-` (look Leonida) ou `neo-` (accueil).
-2. **Scoper.** Toute règle de couleur ou d'effet va sous `:root[data-theme="ember"]` ou sous une classe de page. Ajoute-la dans `leonida.css` (ou dans un nouveau fichier importé après lui dans `main.ts`), pas dans `theme.css`.
+1. **Partir de l'existant.** Réutilise `.neo-card`, `.lh-sw`, `.neo-opt`, `.neo-badge`, `.btn` avant de créer une classe. Une classe nouvelle prend le préfixe de sa page. Les préfixes `lh-` et `neo-` sont réservés aux classes existantes.
+2. **Scoper.** Toute règle de couleur ou d'effet va sous `:root[data-theme="ember"]` ou sous une classe de page. Elle va dans un nouveau fichier importé après `leonida.css` dans `main.ts`, jamais dans les fichiers existants sans l'accord de ib (section 0).
 3. **Fond sombre violet + verre + un accent rose/violet.** Aucune surface opaque grise. Aucun nouveau ton de marque (pas de bleu, pas de jaune décoratif).
 4. **Une seule action principale par écran**, en pilule avec le dégradé. Les actions secondaires restent en verre ou en lien.
 5. **Les glows signalent l'état actif ou l'action principale**, pas la décoration. Un écran comporte au plus 2 ou 3 éléments lumineux.
@@ -151,3 +178,5 @@ Voir aussi `CLAUDE.md`. Pour une maquette ou une revue visuelle :
 - `design-skills` (design-critique, design-systems, interaction-design, accessibility-audit, ux-writing) ;
 - `website-design` (review-page) et `dashboard-design` (dashboard-layout, data-display pour Monitoring et Performances) ;
 - `animatedwebs` (style, component) pour des effets animés. Les adapter aux tokens ci-dessus, ne pas importer un autre système de design.
+
+Ces skills servent à concevoir de **nouveaux** écrans dans ce système et à le critiquer. Ils ne donnent pas le droit de restyler l'existant : si un skill propose de changer la palette, la police, les tokens ou un composant existant, applique la section 0 et demande à ib.
