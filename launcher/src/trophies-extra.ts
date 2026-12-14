@@ -205,6 +205,7 @@ addTrophySection(v => {
         <div class="trophy-debug-box">
           <span class="setting-label">${tx('Simulate a notification')}</span>
           <div class="dlss5-actions">${sim('bronze', 'Bronze')}${sim('silver', 'Silver')}${sim('gold', 'Gold')}${sim('platinum', 'Platinum')}</div>
+          <button type="button" class="btn sm" data-action="trophies-test-popup">${tx('Show the in-game popup in 5 s')}</button>
           <span class="setting-label">${tx('Progress file')}</span>
           <div class="dlss5-actions">
             <button type="button" class="btn sm" data-action="trophies-export">${tx('Export JSON')}</button>
@@ -321,6 +322,13 @@ export async function runTrophiesExtraAction(
           v?.progress.settings.sound ?? true,
           true,
         )
+        return true
+      }
+      case 'trophies-test-popup': {
+        const id = value('trophy-debug-unlock')
+        const trophy = v?.list.trophies.find(tr => tr.id === id) ?? v?.list.trophies[0]
+        await invoke('trophies_test_popup', { name: trophy?.name ?? 'Krypt', delayMs: 5000 })
+        setTrophyMessage(t('Switch to the game: the popup shows in 5 seconds.'))
         return true
       }
       case 'trophies-force': {

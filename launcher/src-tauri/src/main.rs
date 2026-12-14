@@ -781,6 +781,24 @@ async fn trophies_debug_unlock(state: State<'_, Launcher>, ids: Vec<String>) -> 
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
+/// Shows the in-game trophy popup after `delay_ms`, the time to switch to
+/// the game, whatever is in front. Nothing is unlocked.
+#[tauri::command]
+fn trophies_test_popup(app: tauri::AppHandle, state: State<'_, Launcher>, name: String, delay_ms: u64) {
+    let base = state.base.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(delay_ms.min(30_000)));
+        let language = config::Config::load(&base)
+            .map(|config| config.language)
+            .unwrap_or_else(|_| "auto".into());
+        let system = config::system_language();
+        match trophies::popup::show(&app, &base, &[name.as_str()], &language, system.as_deref()) {
+            Ok(()) => dlss::log(&base, "Trophies: test popup shown"),
+            Err(error) => dlss::log(&base, &format!("Trophies: test popup failed: {error}")),
+        }
+    });
+}
+
 #[tauri::command]
 async fn trophies_reset(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<usize> {
     let base = profiles::root(&profiles::root(&state.base));
@@ -990,6 +1008,10 @@ fn main() {
                 stats::start(base.clone(), move || playing_runner.playing());
             }
             trophies::notify::register_app_id();
+            {
+                let playing_runner = runner.clone();
+                trophies::popup::start_test_hotkey(app.handle().clone(), base.clone(), move || playing_runner.playing());
+            }
             app.manage(Launcher {
                 base,
                 operations: Arc::default(),
@@ -1021,6 +1043,9 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if !updater::begin_close() {
                     api.prevent_close();
@@ -1089,6 +1114,7 @@ fn main() {
             trophies_tracker,
             trophies_settings,
             trophies_debug_unlock,
+            trophies_test_popup,
             trophies_reset,
             trophies_export,
             trophies_import,
