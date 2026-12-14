@@ -1762,5 +1762,10 @@ export default {
   "Ready · native on your RTX 50 card (up to 4×)": "Prête · native sur ta carte RTX 50 (jusqu'à 4×)",
   "Install NVIDIA Streamline: DLSS frame generation runs natively on your RTX 50 card.": "Installe NVIDIA Streamline : la génération d'images DLSS fonctionne nativement sur ta carte RTX 50.",
   "Installing… {0}%": "Installation… {0} %",
-  "Krypt is not set up yet: open System > PC Setup first.": "Krypt n'est pas encore configuré : ouvre d'abord Système > Configuration PC."
+  "Krypt is not set up yet: open System > PC Setup first.": "Krypt n'est pas encore configuré : ouvre d'abord Système > Configuration PC.",
+  "Installs as soon as the game or the shader preparation ends.": "S'installe dès que le jeu ou la préparation des shaders est terminé.",
+  "the shader preparation": "la préparation des shaders",
+  "the game": "le jeu",
+  "Queued: it installs by itself as soon as {0} ends.": "C'est noté : l'installation se fera toute seule dès que {0} sera terminé(e).",
+  "Close the game or wait for the shader preparation to end, then import.": "Ferme le jeu ou attends la fin de la préparation des shaders, puis importe."
 } satisfies Record<string, string>

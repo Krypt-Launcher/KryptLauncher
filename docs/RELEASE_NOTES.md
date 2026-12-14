@@ -1,10 +1,12 @@
 ## Nouveautés de la 0.9.1
 
+- Les boutons **Installer** restent cliquables pendant le jeu ou la préparation des shaders : l'installation se fait dès la fin.
 - Les boutons **Installer** affichent la progression du téléchargement sur toutes les pages, et placent le fichier au bon endroit automatiquement.
 - **RTX 50** : la génération d'images DLSS est native ; Krypt installe seulement NVIDIA Streamline.
 
 ## What's new in 0.9.1 (English)
 
+- **Install** buttons stay clickable while the game or shader preparation runs; the install starts as soon as it ends.
 - **Install** buttons now show download progress on every page and place the file in the right folder automatically.
 - **RTX 50**: DLSS frame generation is native; Krypt only installs NVIDIA Streamline.
 

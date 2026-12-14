@@ -4,6 +4,7 @@
 
 - Chaque bouton « Installer » montre maintenant le téléchargement en cours (pourcentage), sur toutes les pages, et pas seulement dans Composants.
 - RTX 50 : la génération d'images DLSS est native, Krypt installe seulement NVIDIA Streamline (plus de MFG-Unlocker inutile) et ne l'active plus.
+- Pendant le jeu ou la préparation des shaders, les boutons « Installer » restent cliquables : l'installation se lance toute seule dès la fin.
 - Si Krypt n'est pas encore configuré, un message l'explique au lieu d'un clic sans effet.
 
 ## 0.9.0 - Trophées, profils et statistiques

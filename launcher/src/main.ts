@@ -987,11 +987,16 @@ function updateChrome(): void {
       btn.title = valid ? t("Translate and cache the game's shaders ahead of play") : t('Finish setup on the Play page first')
     }
   }
+  // Install buttons stay clickable while the game or the shader preparation
+  // runs: the click is queued and the files go in as soon as krypt.exe closes
+  // (files it has loaded cannot be replaced while it runs).
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-runtime]')) {
-    btn.disabled = isBusyProcess() || runtimeBusy || updateInstalling || btn.dataset.unavailable === 'true'
+    btn.disabled = runtimeBusy || updateInstalling || btn.dataset.unavailable === 'true'
+    btn.title = isBusyProcess() ? t('Installs as soon as the game or the shader preparation ends.') : ''
   }
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-action="install-dlss-fg"]')) {
-    btn.disabled = isBusyProcess() || runtimeBusy || updateInstalling || !config.paths.larpExe
+    btn.disabled = runtimeBusy || updateInstalling || !config.paths.larpExe
+    btn.title = isBusyProcess() ? t('Installs as soon as the game or the shader preparation ends.') : ''
   }
 }
 
@@ -3662,12 +3667,32 @@ function maybeAutoInstallRuntimes(): void {
   void installRuntimeIds(pending.map(pkg => pkg.id))
 }
 
+/** Installs asked for while krypt.exe runs; done when it closes. */
+let queuedInstall: string[] | null = null
+
+function queueInstall(ids: string[]): void {
+  queuedInstall = [...new Set([...(queuedInstall ?? []), ...ids])]
+  const what = process?.kind === 'shaders' ? t('the shader preparation') : t('the game')
+  setNotice(t('Queued: it installs by itself as soon as {0} ends.', what))
+}
+
+function runQueuedInstall(): void {
+  const ids = queuedInstall
+  queuedInstall = null
+  if (ids?.length) void installRuntimeIds(ids)
+}
+
 async function installRuntimeIds(ids: string[]): Promise<void> {
   if (!config.paths.larpExe) {
     setNotice(t('Krypt is not set up yet: open System > PC Setup first.'), true)
     return
   }
-  if (runtimeBusy || isBusyProcess() || !ids.length) return
+  if (!ids.length) return
+  if (isBusyProcess()) {
+    queueInstall(ids)
+    return
+  }
+  if (runtimeBusy) return
   runtimeBusy = true
   runtimeRequest++
   runtimeLoading = false
@@ -3708,9 +3733,16 @@ async function runRuntimeAction(act: string, id?: string): Promise<void> {
     setNotice(t('Krypt is not set up yet: open System > PC Setup first.'), true)
     return
   }
-  if (runtimeBusy || isBusyProcess()) return
   if (act === 'all') {
     await installRuntimeIds(selectedRuntimes().pending.map(pkg => pkg.id))
+    return
+  }
+  if (act !== 'import') {
+    await installRuntimeIds([act])
+    return
+  }
+  if (runtimeBusy || isBusyProcess()) {
+    setNotice(t('Close the game or wait for the shader preparation to end, then import.'), true)
     return
   }
   let files: string[] = []
@@ -5312,6 +5344,7 @@ async function main(): Promise<void> {
           setNotice(process.message, process.failed)
         }
         if (process.kind === 'play') void refreshSettings()
+        runQueuedInstall()
       }
       updateChrome()
     }),
