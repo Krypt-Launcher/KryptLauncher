@@ -5246,8 +5246,10 @@ async function autoUiZoom(): Promise<number> {
   try {
     const win = getCurrentWindow()
     const [size, factor] = await Promise.all([win.innerSize(), win.scaleFactor()])
+    // Fit the 1040x700 design in the window, whatever its size: the minimum
+    // window, the default one and full screen all show the same layout.
     const fit = Math.min(size.width / factor / 1040, size.height / factor / 700)
-    return Math.min(1.5, Math.max(0.85, Math.round(fit * 20) / 20))
+    return Math.min(3, Math.max(0.75, Math.floor(fit * 100) / 100))
   } catch {
     return 1
   }
