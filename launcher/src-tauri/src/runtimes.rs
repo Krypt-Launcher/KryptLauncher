@@ -49,6 +49,9 @@ struct Package {
     folder: &'static str,
     source: Source,
     members: &'static [Member],
+    /// Download size in bytes, when the archive size is known; shown before
+    /// the player agrees to a download.
+    size: Option<u64>,
 }
 
 const PACKAGES: &[Package] = &[
@@ -73,6 +76,7 @@ const PACKAGES: &[Package] = &[
                 "c30b054818f141f016901bbb6260069bed3bdb0ee30bbad52f389258ec1a50af",
             ),
         ],
+        size: Some(35_006_223),
     },
     Package {
         id: "sdl",
@@ -95,6 +99,7 @@ const PACKAGES: &[Package] = &[
                 "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd",
             ),
         ],
+        size: Some(1_166_032),
     },
     Package {
         id: "dlss",
@@ -109,6 +114,7 @@ const PACKAGES: &[Package] = &[
             "",
             "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e",
         )],
+        size: None,
     },
     Package {
         id: "dlss-rr",
@@ -123,6 +129,7 @@ const PACKAGES: &[Package] = &[
             "",
             "b49435ae346f227feafe7bbe937d88277ea0ee7323975ec06488f377fdb46cee",
         )],
+        size: None,
     },
     Package {
         id: "dlss-int8",
@@ -181,6 +188,7 @@ const PACKAGES: &[Package] = &[
                 "4963071aad4988b4b2323a35eb36ae0fbb23faba3d50be03cf0d85313f5206b9",
             ),
         ],
+        size: Some(145_644_848),
     },
     Package {
         id: "fsr",
@@ -207,6 +215,7 @@ const PACKAGES: &[Package] = &[
                 "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6",
             ),
         ],
+        size: None,
     },
     Package {
         id: "xess",
@@ -239,6 +248,7 @@ const PACKAGES: &[Package] = &[
                 "784be42c39a4a4d03cf85d88e15e59d75828fca773ce45b8dbfffbd7eaf208df",
             ),
         ],
+        size: Some(76_839_749),
     },
     Package {
         id: "streamline",
@@ -282,6 +292,7 @@ const PACKAGES: &[Package] = &[
                 "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7",
             ),
         ],
+        size: Some(276_016_170),
     },
     Package {
         id: "mfg",
@@ -297,6 +308,7 @@ const PACKAGES: &[Package] = &[
             "MFGUnlocker.dll",
             "ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c",
         )],
+        size: Some(5_365_303),
     },
 ];
 
@@ -316,6 +328,7 @@ pub struct Status {
     status: State,
     missing: Vec<&'static str>,
     mismatched: Vec<&'static str>,
+    size: Option<u64>,
 }
 
 #[derive(Clone, Serialize)]
@@ -389,6 +402,7 @@ fn status(root: &Path, package: &Package) -> Status {
         status,
         missing,
         mismatched,
+        size: package.size,
     }
 }
 
@@ -407,6 +421,7 @@ pub fn list(root: Option<&Path>) -> Vec<Status> {
                     status: State::Missing,
                     missing: package.members.iter().map(|file| file.name).collect(),
                     mismatched: Vec::new(),
+                    size: package.size,
                 }
             }
         })
