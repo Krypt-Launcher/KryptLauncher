@@ -732,6 +732,11 @@ html[dir="rtl"] .vc-hero-art {
 
 /* DLSS 5 card (file added by the player). */
 .krypt-confirm p { white-space: pre-line; }
+/* Download confirmation: one line per package, size on the right. */
+.krypt-confirm-list { list-style: none; margin: 0 0 14px; padding: 0; font-size: 13px; }
+.krypt-confirm-list li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)); }
+.krypt-confirm-list li span:last-child { color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.krypt-confirm-list li:last-child:not(:first-child) { font-weight: 700; }
 .badge-experimental {
   display: inline-block;
   margin-left: 8px;
