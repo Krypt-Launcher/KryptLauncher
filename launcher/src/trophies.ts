@@ -121,6 +121,19 @@ export function trophyIcon(category: string, grade: Grade, size = 40): string {
   return `<span class="trophy-badge grade-${grade}" style="--size:${size}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${shape}</svg></span>`
 }
 
+/**
+ * A trophy medal: a Krypt hexagon in the grade's metal (bronze, silver, gold,
+ * iridescent platinum) with the category glyph inside. Locked medals keep the
+ * grade rim but stay dark, so the grade is readable before the unlock.
+ */
+export function trophyMedal(category: string, grade: Grade, unlocked: boolean, size = 44): string {
+  const shape = CATEGORY_ICON[category] ?? CATEGORY_ICON.misc
+  const lock = unlocked
+    ? ''
+    : '<span class="trophy-medal-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'
+  return `<span class="trophy-medal grade-${grade}${unlocked ? ' is-unlocked' : ''}" style="--size:${size}px" aria-hidden="true"><span class="trophy-medal-face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shape}</svg></span>${lock}</span>`
+}
+
 // ---- Labels -------------------------------------------------------------
 
 const GRADE_LABEL: Record<Grade, string> = { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' }
@@ -175,7 +188,7 @@ function summary(v: TrophyView): string {
     const have = all.filter(tr => unlocked[tr.id]).length
     return `<div class="trophy-grade-count grade-${g}">
       <span class="trophy-grade-name">${tx(GRADE_LABEL[g])}</span>
-      <span class="trophy-grade-num">${trophyIcon(g === 'platinum' ? 'platinum' : 'misc', g, 18)}${have} / ${all.length}</span>
+      <span class="trophy-grade-num">${trophyMedal(g === 'platinum' ? 'platinum' : 'misc', g, true, 20)}${have} / ${all.length}</span>
     </div>`
   }).join('')
   const scoreLine =
@@ -243,29 +256,34 @@ function matches(tr: Trophy, unlock: Unlock | undefined): boolean {
   return tr.name.toLowerCase().includes(q) || tr.description.toLowerCase().includes(q)
 }
 
-function row(tr: Trophy, v: TrophyView): string {
+/** Unlocked ids seen at the last render: a new one plays the unlock shine once. */
+let seenUnlocked: Set<string> | null = null
+
+function row(tr: Trophy, v: TrophyView, fresh: boolean): string {
   const unlock = v.progress.unlocked[tr.id]
   const secret = tr.hidden && !unlock
   const mode = v.progress.settings.mode
   const name = secret ? t('Hidden trophy') : tr.name
   const desc = secret ? t('Keep playing to reveal it.') : tr.description
   const extra = unlock?.source === 'debug' ? ` · <span class="trophy-debug-tag">${tx('forced (debug)')}</span>` : unlock?.source === 'rule' ? ` · ${tx('by a rule')}` : ''
-  const when = unlock
-    ? `<span class="trophy-when">${esc(formatDate(unlock.at))}${extra}</span>`
-    : `<span class="trophy-when is-locked">${tx('Locked')}</span>`
+  const state = unlock
+    ? `<span class="trophy-state is-unlocked">${tx('Obtained')}</span><span class="trophy-when">${esc(formatDate(unlock.at))}${extra}</span>`
+    : `<span class="trophy-state">${tx('Locked')}</span>`
   const info = !tr.confirmed && !secret ? ` <span class="trophy-info-dot" title="${tx('Public guides do not agree yet on how it unlocks.')}">ⓘ</span>` : ''
+  const rare = rarity(tr.grade)
   return `
-    <li class="trophy-row${unlock ? ' is-unlocked' : ''}${secret ? ' is-secret' : ''}">
-      ${trophyIcon(secret ? 'misc' : tr.category, tr.grade)}
+    <li class="trophy-row${unlock ? ' is-unlocked' : ''}${secret ? ' is-secret' : ''}${fresh ? ' is-new' : ''}">
+      ${trophyMedal(secret ? 'misc' : tr.category, tr.grade, !!unlock)}
       <div class="trophy-info">
         <span class="trophy-name">${esc(name)}${info}</span>
-        <p class="trophy-desc">${esc(desc)}</p>
+        <p class="trophy-desc"><span class="trophy-cond">${tx('How to get it')}</span> ${esc(desc)}</p>
+        <div class="trophy-meta">
+          <span class="trophy-grade grade-${tr.grade}">${esc(gradeLabel(tr.grade, mode, tr.gamerscore))}</span>
+          <span class="trophy-rarity rarity-${rare.key}" title="${tx('Estimated from the grade')}">${esc(rare.label)}</span>
+        </div>
         ${v.progress.settings.hunterMode && !unlock ? hintsHtml(tr, v) : ''}
       </div>
-      <div class="trophy-side">
-        ${when}
-        <span class="trophy-grade grade-${tr.grade}">${esc(gradeLabel(tr.grade, mode, tr.gamerscore))}</span>
-      </div>
+      <div class="trophy-side">${state}</div>
     </li>`
 }
 
@@ -352,6 +370,10 @@ export function renderTrophiesPane(): string {
     return `<div class="runtimes-stack trophies-pane">${note}<div class="empty-state">${loading ? tx('Loading…') : tx('Trophies could not be loaded.')}</div></div>`
   }
   const v = view
+  const unlockedNow = new Set(Object.keys(v.progress.unlocked))
+  const before = seenUnlocked
+  const isFresh = (id: string) => !!before && unlockedNow.has(id) && !before.has(id)
+  seenUnlocked = unlockedNow
   const list = [...v.list.trophies]
     .sort((a, b) => a.order - b.order)
     .filter(tr => matches(tr, v.progress.unlocked[tr.id]))
@@ -364,7 +386,7 @@ export function renderTrophiesPane(): string {
         ${controls()}
         ${
           list.length
-            ? `<ul class="trophy-list">${list.map(tr => row(tr, v)).join('')}</ul>`
+            ? `<ul class="trophy-list">${list.map(tr => row(tr, v, isFresh(tr.id))).join('')}</ul>`
             : `<div class="empty-state">${tx('No trophy matches.')}</div>`
         }
         <p class="setting-desc trophy-source">${tx('List version {0}. Names, grades and points come from public trophy lists; icons are Krypt’s own. Rarity is estimated from the grade.', v.list.listVersion)}</p>
