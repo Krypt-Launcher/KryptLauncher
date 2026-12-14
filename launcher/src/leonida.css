@@ -9,18 +9,20 @@
   --lh-edge: rgba(255, 120, 210, 0.25);
   --lh-muted: #cdbfe6;
   --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
-  --lh-top: 29vh;
+  /* The artwork starts under the title bar; its logo ends at about 11.2 %
+   * of the window width. The sidebar starts just below it. */
+  --lh-top: calc(var(--titlebar-height, 32px) + 11.2vw + 14px);
 }
 
 /* Backdrop: the scene, sharp, anchored top-left so its title stays visible. */
 :root[data-theme="ember"] .app-backdrop { filter: none; opacity: 1; background: #12061f; }
 :root[data-theme="ember"] .app-backdrop img {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: var(--titlebar-height, 32px) auto auto 0;
   width: 100%;
-  height: 74%;
-  object-fit: cover;
-  object-position: left top;
+  height: auto;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
 }
 :root[data-theme="ember"] .app-frame::after {
   background:
@@ -185,16 +187,6 @@
 .lh-sign { font: italic 700 27px/1 "Brush Script MT", "Segoe Script", cursive; color: #ff6ec7; text-shadow: 0 0 12px rgba(255, 80, 200, 0.8); padding-inline: 6px 4px; }
 :root[data-tab="Play"] #topbar-launch { display: none; }
 
-/* Narrow or short windows: stack instead of overlapping. */
-@media (max-width: 1180px) {
-  .neo-home .neo-row { grid-template-columns: 1fr 1fr; }
-  .neo-home .neo-row > #neo-perf { grid-column: 1 / -1; }
-}
-@media (max-width: 980px) {
-  .lh-top { grid-template-columns: 1fr; }
-  .neo-home .neo-row, .neo-home .neo-tiles { grid-template-columns: 1fr; }
-}
-
 /* Keep the sidebar inside the window. */
 :root[data-theme="ember"] .rail { height: auto; min-height: 0; align-self: stretch; }
 
@@ -204,10 +196,7 @@
 .neo-home .neo-card .mfg-inline-info strong { font-size: 12.5px; }
 .neo-home .neo-card-head .neo-link { white-space: nowrap; }
 .neo-home .neo-card-head { font-size: 14px; }
-.lh-top { min-height: max(280px, calc(46vh - var(--titlebar-height, 34px) - 26px)); }
 .lh-launch { padding-bottom: 18px; }
-.neo-home .neo-row { grid-template-columns: 1fr 1fr 1fr; }
-.neo-home .neo-card .mfg-inline-bar { flex-wrap: nowrap; align-items: center; }
 .neo-home .neo-card .mfg-inline-info strong { font-size: 12px; line-height: 1.3; }
 .neo-home .neo-card .mfg-inline-actions .btn { white-space: nowrap; }
 /* Hover must not hide the selected entry. */
@@ -217,3 +206,38 @@
   background: linear-gradient(90deg, rgba(255, 63, 164, 0.85), rgba(178, 60, 255, 0.75));
   color: #fff;
 }
+
+/* ---------------------------------------------------------------------------
+ * Proportional home, windowed or full screen. The layout follows the width
+ * of the home itself (container queries), not the screen's.
+ * ------------------------------------------------------------------------ */
+.neo-home { container: lh-home / inline-size; }
+.lh-top { grid-template-columns: 1fr; min-height: 0; }
+.lh-launch { padding: 8px 0 18px; }
+.neo-home .neo-row,
+.neo-home .neo-tiles { grid-template-columns: 1fr; }
+.neo-home .neo-tiles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.neo-home .neo-tile > span:nth-child(2) { min-width: 0; }
+.neo-home .neo-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.neo-home .neo-opt { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.neo-home .neo-card-head { gap: 10px; }
+.neo-home .neo-card-head .lh-head { min-width: 0; }
+
+@container lh-home (min-width: 620px) {
+  .lh-top {
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 36cqi, 290px);
+    min-height: max(250px, calc(44vh - var(--titlebar-height, 34px) - 26px));
+  }
+  .neo-home .neo-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .neo-home .neo-row > #neo-perf { grid-column: 1 / -1; }
+}
+@container lh-home (min-width: 1060px) {
+  .neo-home .neo-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .neo-home .neo-row > #neo-perf { grid-column: auto; }
+}
+
+/* Banners inside the Technologies card: the text keeps its width, the
+ * button moves under it when the card is narrow. */
+.neo-home .neo-card .mfg-inline-bar { flex-wrap: wrap; align-items: center; }
+.neo-home .neo-card .mfg-inline-info { flex: 1 1 150px; min-width: 0; }
+.neo-home .neo-card .mfg-inline-actions { flex: none; margin-inline-start: auto; }
