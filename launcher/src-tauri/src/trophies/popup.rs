@@ -87,6 +87,49 @@ pub fn show(app: &AppHandle, base: &Path, names: &[&str], language: &str, system
     Ok(())
 }
 
+/// Ctrl+Alt+T while the game runs shows the popup for the first trophy of
+/// the list, to check how it looks in game. Nothing is unlocked. Windows
+/// sends the key to the launcher even while the game has focus.
+#[cfg(windows)]
+pub fn start_test_hotkey(app: AppHandle, base: std::path::PathBuf, playing: impl Fn() -> bool + Send + 'static) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey};
+    use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY};
+    const ID: i32 = 0x4b54; // "KT"
+    std::thread::spawn(move || {
+        // SAFETY: a thread-wide hot key (no window), read by this thread's loop.
+        if let Err(error) = unsafe { RegisterHotKey(None, ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, u32::from(b'T')) } {
+            crate::dlss::log(&base, &format!("Trophies: test hot key unavailable: {error}"));
+            return;
+        }
+        let mut msg = MSG::default();
+        // SAFETY: a valid MSG for this thread's queue.
+        while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {
+            if msg.message != WM_HOTKEY || msg.wParam.0 != ID as usize || !playing() {
+                continue;
+            }
+            let root = crate::profiles::root(&crate::profiles::root(&base));
+            let list = super::db::load(&root, super::GAME);
+            let name = list
+                .trophies
+                .iter()
+                .find(|t| t.grade != super::db::Grade::Platinum)
+                .or(list.trophies.first())
+                .map_or_else(|| "Krypt".to_owned(), |t| t.name.clone());
+            let language = crate::config::Config::load(&base)
+                .map(|config| config.language)
+                .unwrap_or_else(|_| "auto".into());
+            let system = crate::config::system_language();
+            match show(&app, &base, &[name.as_str()], &language, system.as_deref()) {
+                Ok(()) => crate::dlss::log(&base, "Trophies: test popup shown (Ctrl+Alt+T)"),
+                Err(error) => crate::dlss::log(&base, &format!("Trophies: test popup failed: {error}")),
+            }
+        }
+    });
+}
+
+#[cfg(not(windows))]
+pub fn start_test_hotkey(_: AppHandle, _: std::path::PathBuf, _: impl Fn() -> bool + Send + 'static) {}
+
 /// Percent-encodes a URL query value.
 fn encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
