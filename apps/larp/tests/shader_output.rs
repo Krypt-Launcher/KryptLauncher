@@ -81,6 +81,8 @@ fn incomplete_promoted_replacement_falls_back_to_translation() {
         let result = Command::new(env!("CARGO_BIN_EXE_krypt"))
             .env("LARP_SHADER_REPLACE", &dir)
             .env("LARP_LOG", "info")
+            // Plain text: colour codes split `usable=0` into separate pieces.
+            .env("NO_COLOR", "1")
             .env_remove("LARP_LOG_FILE")
             .arg("translate")
             .arg(root.join("tests"))
