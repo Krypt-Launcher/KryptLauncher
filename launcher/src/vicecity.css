@@ -1196,3 +1196,9 @@ html[dir="rtl"] .vc-hero-art {
 .trophy-recent li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 13.5px; }
 .trophy-recent li span:last-child { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
 .vc-grid.is-single { grid-template-columns: 1fr; }
+
+/* An install button while its download runs (any page). */
+.btn.is-installing { opacity: 1; cursor: progress; }
+.btn-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: kr-spin 0.8s linear infinite; flex: none; }
+@keyframes kr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-spinner { animation-duration: 2.4s; } }

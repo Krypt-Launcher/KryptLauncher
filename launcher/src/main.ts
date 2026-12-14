@@ -315,6 +315,11 @@ function isNvidiaGpu(): boolean {
   return vendor(hardware) === 'nvidia'
 }
 
+/** RTX 50 cards run DLSS multi frame generation natively: no unlocker needed. */
+function isRtx50(): boolean {
+  return isNvidiaGpu() && /RTX\s*50\d0/i.test(hardware?.gpu ?? '')
+}
+
 function isIntelGpu(): boolean {
   return vendor(hardware) === 'intel'
 }
@@ -456,8 +461,10 @@ function dlssFgStackState(): {
   const missingIds: string[] = []
   if (!dlssReady) missingIds.push('dlss')
   if (!streamlineReady) missingIds.push('streamline')
-  if (!mfgReady) missingIds.push('mfg')
-  return { checked: true, dlssReady, streamlineReady, mfgReady, missingIds }
+  // RTX 50: DLSS frame generation is native, the unlocker is never needed.
+  const unlockerNeeded = !isRtx50()
+  if (!mfgReady && unlockerNeeded) missingIds.push('mfg')
+  return { checked: true, dlssReady, streamlineReady, mfgReady: mfgReady || !unlockerNeeded, missingIds }
 }
 
 /** Contextual dimming rules inspired by Downhill Revived (`when` + `offHint`). */
@@ -1266,6 +1273,22 @@ function renderMfgBannerOnPlay(): string {
 
   if (!stack.checked) return ''
 
+  if (stack.streamlineReady && isRtx50()) {
+    return `
+      <div class="mfg-inline-bar">
+        <div class="mfg-inline-info">
+          <span class="dot ${usingDlssFg ? 'ok' : 'hollow'}"></span>
+          <span>
+            <strong>${tx('DLSS Frame Generation')}</strong>
+            <span class="mfg-inline-sub">${usingDlssFg ? tx('Active · native on your RTX 50 card') : tx('Ready · native on your RTX 50 card (up to 4×)')}</span>
+          </span>
+        </div>
+        <div class="mfg-inline-actions">
+          ${!usingDlssFg ? `<button type="button" class="btn sm" data-action="apply-best-preset">${tx('Enable DLSS FG 2×')}</button>` : ''}
+        </div>
+      </div>`
+  }
+
   if (stack.streamlineReady && stack.mfgReady) {
     const enabled = config.launch.useMfgUnlocker
     return `
@@ -1300,7 +1323,7 @@ function renderMfgBannerOnPlay(): string {
         <span class="dot warn"></span>
         <span>
           <strong>${tx('Unlock Native DLSS Frame Generation')}</strong>
-          <span class="mfg-inline-sub">${tx('Install Streamline + built-in MFG-Unlocker (RTX 20/30/40) — much cleaner than FSR FG.')}</span>
+          <span class="mfg-inline-sub">${isRtx50() ? tx('Install NVIDIA Streamline: DLSS frame generation runs natively on your RTX 50 card.') : tx('Install Streamline + built-in MFG-Unlocker (RTX 20/30/40) — much cleaner than FSR FG.')}</span>
         </span>
       </div>
       <div class="mfg-inline-actions">
@@ -2932,7 +2955,25 @@ function renderRuntimes(): string {
     </div>`
 }
 
+/**
+ * While a download runs, every install button for it, on any page, says so
+ * with its progress; the page is drawn again when it ends.
+ */
+function drawInstallButtons(): void {
+  if (!runtimeBusy || !runtimeProgress) return
+  const { id, bytes, total } = runtimeProgress
+  const pct = total ? Math.min(100, Math.round((Math.min(bytes, total) / total) * 100)) : null
+  const label = pct != null ? t('Installing… {0}%', pct) : t('Installing…')
+  const selector = `[data-runtime="${CSS.escape(id)}"], [data-runtime="all"], [data-action="install-dlss-fg"]`
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(selector)) {
+    btn.disabled = true
+    btn.classList.add('is-installing')
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${esc(label)}</span>`
+  }
+}
+
 function drawRuntimeProgress(): void {
+  drawInstallButtons()
   for (const pkg of packages) {
     const slot = el('progress-' + pkg.id)
     const badge = el('badge-' + pkg.id)
@@ -3622,7 +3663,11 @@ function maybeAutoInstallRuntimes(): void {
 }
 
 async function installRuntimeIds(ids: string[]): Promise<void> {
-  if (runtimeBusy || isBusyProcess() || !config.paths.larpExe || !ids.length) return
+  if (!config.paths.larpExe) {
+    setNotice(t('Krypt is not set up yet: open System > PC Setup first.'), true)
+    return
+  }
+  if (runtimeBusy || isBusyProcess() || !ids.length) return
   runtimeBusy = true
   runtimeRequest++
   runtimeLoading = false
@@ -3659,7 +3704,11 @@ async function installRuntimeIds(ids: string[]): Promise<void> {
 }
 
 async function runRuntimeAction(act: string, id?: string): Promise<void> {
-  if (runtimeBusy || isBusyProcess() || !config.paths.larpExe) return
+  if (!config.paths.larpExe) {
+    setNotice(t('Krypt is not set up yet: open System > PC Setup first.'), true)
+    return
+  }
+  if (runtimeBusy || isBusyProcess()) return
   if (act === 'all') {
     await installRuntimeIds(selectedRuntimes().pending.map(pkg => pkg.id))
     return
@@ -3776,8 +3825,12 @@ function handleLaunchInput(target: HTMLInputElement | HTMLSelectElement, key: ke
 function applyBestPreset(): void {
   const nvidia = isNvidiaGpu()
   if (nvidia) {
-    config.launch.useMfgUnlocker = true
-    void saveConfig(t('MFG-Unlocker: On')).catch(() => undefined)
+    // The unlocker is only for RTX 20/30/40; RTX 50 cards do it natively.
+    const unlocker = !isRtx50()
+    if (config.launch.useMfgUnlocker !== unlocker) {
+      config.launch.useMfgUnlocker = unlocker
+      void saveConfig(unlocker ? t('MFG-Unlocker: On') : undefined).catch(() => undefined)
+    }
     pendingSettingWrites.upscaler = 'dlss'
     pendingSettingWrites.upscaler_mode = 'quality'
     pendingSettingWrites.frame_generation = '2x'
@@ -4273,7 +4326,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       break
     case 'install-dlss-fg': {
       const stack = dlssFgStackState()
-      const toInstall = stack.missingIds.length ? stack.missingIds : ['streamline', 'mfg']
+      const toInstall = stack.missingIds.length ? stack.missingIds : isRtx50() ? ['streamline'] : ['streamline', 'mfg']
       await installRuntimeIds(toInstall)
       if (isNvidiaGpu()) {
         applyBestPreset()
@@ -5286,7 +5339,7 @@ async function main(): Promise<void> {
     listen<RuntimeProgress>('runtime-progress', ({ payload }) => {
       runtimeProgress = payload
       updateTopbarLiveChip()
-      if (tab === 'Runtimes') drawRuntimeProgress()
+      drawRuntimeProgress()
     }),
     listen<UpdateProgress>('update-progress', ({ payload }) => {
       updateProgress = payload

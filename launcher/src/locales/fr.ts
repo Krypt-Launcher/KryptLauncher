@@ -1757,5 +1757,10 @@ export default {
   "Files come only from their official sources and are checked (SHA-256) before use.": "Les fichiers viennent uniquement de leurs sources officielles et sont vérifiés (SHA-256) avant utilisation.",
   "Show advanced settings": "Afficher les réglages avancés",
   "Adds the Advanced tab with engine settings. Leave it off unless you know what they do.": "Ajoute l'onglet Avancé avec les réglages du moteur. Laisse désactivé si tu ne sais pas à quoi ils servent.",
-  "No trophy yet. They appear here as you play.": "Aucun trophée pour l'instant. Ils s'affichent ici au fil du jeu."
+  "No trophy yet. They appear here as you play.": "Aucun trophée pour l'instant. Ils s'affichent ici au fil du jeu.",
+  "Active · native on your RTX 50 card": "Active · native sur ta carte RTX 50",
+  "Ready · native on your RTX 50 card (up to 4×)": "Prête · native sur ta carte RTX 50 (jusqu'à 4×)",
+  "Install NVIDIA Streamline: DLSS frame generation runs natively on your RTX 50 card.": "Installe NVIDIA Streamline : la génération d'images DLSS fonctionne nativement sur ta carte RTX 50.",
+  "Installing… {0}%": "Installation… {0} %",
+  "Krypt is not set up yet: open System > PC Setup first.": "Krypt n'est pas encore configuré : ouvre d'abord Système > Configuration PC."
 } satisfies Record<string, string>
