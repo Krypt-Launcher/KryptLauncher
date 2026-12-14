@@ -781,6 +781,23 @@ async fn trophies_debug_unlock(state: State<'_, Launcher>, ids: Vec<String>) -> 
     reply(result.map_err(anyhow::Error::from).and_then(|r| r))
 }
 
+/// Shows the in-game trophy popup after `delay_ms`, the time to switch to
+/// the game, whatever is in front. Nothing is unlocked.
+#[tauri::command]
+fn trophies_test_popup(app: tauri::AppHandle, state: State<'_, Launcher>, name: String, delay_ms: u64) {
+    let base = state.base.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(delay_ms.min(30_000)));
+        let language = config::Config::load(&base)
+            .map(|config| config.language)
+            .unwrap_or_else(|_| "auto".into());
+        let system = config::system_language();
+        if let Err(error) = trophies::popup::show(&app, &base, &[name.as_str()], &language, system.as_deref()) {
+            dlss::log(&base, &format!("Trophies: test popup failed: {error}"));
+        }
+    });
+}
+
 #[tauri::command]
 async fn trophies_reset(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<usize> {
     let base = profiles::root(&profiles::root(&state.base));
@@ -1092,6 +1109,7 @@ fn main() {
             trophies_tracker,
             trophies_settings,
             trophies_debug_unlock,
+            trophies_test_popup,
             trophies_reset,
             trophies_export,
             trophies_import,

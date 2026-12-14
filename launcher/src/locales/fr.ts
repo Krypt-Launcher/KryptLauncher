@@ -1609,6 +1609,8 @@ export default {
   "Simulation · trophy unlocked": "Simulation · trophée obtenu",
   "Trophy unlocked": "Trophée obtenu",
   "Trophy unlocked!": "Trophée obtenu !",
+  "Show the in-game popup in 5 s": "Afficher le pop en jeu dans 5 s",
+  "Switch to the game: the popup shows in 5 seconds.": "Passe sur le jeu : le pop s’affiche dans 5 secondes.",
   "A collection: you need many of the same kind of thing.": "Une collection : il te faut beaucoup d’objets du même genre.",
   "A long-term goal: it tracks your overall completion.": "Un objectif sur la durée : il suit ta progression globale.",
   "A one-off action or a running total.": "Une action ponctuelle ou un total cumulé.",
