@@ -1,0 +1,112 @@
+/* ---------------------------------------------------------------------------
+ * Trophies (Mods & Extensions › Trophies): Krypt hexagon medals per grade,
+ * condition, grade and rarity, locked or unlocked state, and a short shine
+ * when a trophy unlocks. Ember theme; metals only on the medals.
+ * ------------------------------------------------------------------------ */
+.trophy-medal {
+  --size: 44px;
+  --rim: linear-gradient(145deg, #f0b27a, #8a4a25);
+  --face: radial-gradient(circle at 35% 28%, #e7a36b, #7c3f1d 75%);
+  --ink: #2a1408;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size);
+  height: calc(var(--size) * 1.08);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--rim);
+  overflow: hidden;
+}
+.trophy-medal.grade-silver {
+  --rim: linear-gradient(145deg, #ffffff, #7d869a);
+  --face: radial-gradient(circle at 35% 28%, #f4f6fa, #8c95a8 75%);
+  --ink: #1d1a29;
+}
+.trophy-medal.grade-gold {
+  --rim: linear-gradient(145deg, #fff0b0, #b27806);
+  --face: radial-gradient(circle at 35% 28%, #ffe28f, #c08310 75%);
+  --ink: #2a1a00;
+}
+.trophy-medal.grade-platinum {
+  --rim: conic-gradient(from 210deg, #c9f2ff, #ff9ad5, #b98cff, #8fe3ff, #c9f2ff);
+  --face: radial-gradient(circle at 35% 28%, #f2fbff, #a9c6f2 45%, #b48cf0 80%);
+  --ink: #1a1640;
+}
+.trophy-medal-face {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  clip-path: inherit;
+  background: var(--face);
+  color: var(--ink);
+}
+.trophy-medal-face svg { width: 52%; height: 52%; }
+/* Locked: same grade rim, dark face, faint glyph and a small lock. */
+.trophy-medal:not(.is-unlocked) { opacity: 0.8; }
+.trophy-medal:not(.is-unlocked) .trophy-medal-face { background: #1b1426; color: rgba(255, 255, 255, 0.28); }
+.trophy-medal-lock {
+  position: absolute;
+  right: 18%;
+  bottom: 14%;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  color: var(--lh-muted);
+  background: rgba(0, 0, 0, 0.55);
+}
+.trophy-medal-lock svg { width: 64%; height: 64%; }
+
+.trophy-grade-num .trophy-medal { margin-right: 6px; vertical-align: -5px; }
+
+/* Rows: medal, name and condition, grade and rarity, state on the right. */
+.trophy-row { align-items: center; }
+.trophy-cond { color: var(--lh-muted); font-weight: 600; }
+.trophy-cond::after { content: ' ·'; }
+.trophy-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.trophy-meta .trophy-grade { font-size: 11.5px; }
+.trophy-grade.grade-platinum { color: #c9e9ff; }
+.trophy-rarity {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--lh-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.trophy-rarity.rarity-rare { color: #ffd6ec; }
+.trophy-rarity.rarity-very { color: #ffc2e3; border-color: rgba(255, 63, 164, 0.3); }
+.trophy-rarity.rarity-ultra { color: #fff; border-color: rgba(178, 60, 255, 0.5); background: rgba(178, 60, 255, 0.16); }
+.trophy-side { align-self: center; text-align: right; }
+.trophy-state {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--fg-muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+.trophy-state.is-unlocked { color: #8ff0b0; background: rgba(74, 222, 128, 0.14); }
+.trophy-side .trophy-when { color: var(--lh-muted); font-size: 11.5px; }
+
+/* Unlock: one soft shine across the medal and a short glow on the row. */
+.trophy-row.is-new .trophy-medal::after {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%);
+  transform: translateX(-70%);
+  animation: trophy-shine 1.1s ease-out 0.15s 1 forwards;
+}
+.trophy-row.is-new .trophy-medal { animation: trophy-pop 0.45s ease-out 1; }
+.trophy-row.is-new { animation: trophy-glow 2.2s ease-out 1; }
+@keyframes trophy-shine { to { transform: translateX(70%); } }
+@keyframes trophy-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes trophy-glow { 0% { background: rgba(255, 63, 164, 0.16); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .trophy-row.is-new, .trophy-row.is-new .trophy-medal, .trophy-row.is-new .trophy-medal::after { animation: none; }
+}
