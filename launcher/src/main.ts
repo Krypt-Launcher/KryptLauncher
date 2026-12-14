@@ -98,7 +98,7 @@ import type {
   Values,
 } from './types'
 import { backendText } from './backend-text'
-import { esc, navigationIndex, renderChoices, renderSwitch } from './ui'
+import { autoZoomFor, esc, navigationIndex, renderChoices, renderSwitch } from './ui'
 import './theme.css'
 import './style.css'
 import './shell.css'
@@ -2433,7 +2433,7 @@ function renderAppearanceSection(): string {
             <div class="setting-label-row">
               <span class="setting-label">${esc(t('Interface size'))}</span>
             </div>
-            <p class="setting-desc">${esc(t('Auto scales text and controls to fit the window.'))}</p>
+            <p class="setting-desc">${esc(t('Auto shrinks the interface in a small window and enlarges it gently on a big screen (about 115 % in full screen at 1080p, at most 130 %).'))}</p>
           </div>
           <div class="setting-control-cell">${renderUiScaleControl()}</div>
         </div>
@@ -5242,10 +5242,7 @@ async function autoUiZoom(): Promise<number> {
   try {
     const win = getCurrentWindow()
     const [size, factor] = await Promise.all([win.innerSize(), win.scaleFactor()])
-    // Fit the 1040x700 design in the window, whatever its size: the minimum
-    // window, the default one and full screen all show the same layout.
-    const fit = Math.min(size.width / factor / 1040, size.height / factor / 700)
-    return Math.min(3, Math.max(0.75, Math.floor(fit * 100) / 100))
+    return autoZoomFor(size.width / factor, size.height / factor)
   } catch {
     return 1
   }
@@ -5288,7 +5285,7 @@ async function syncWindowMaxState(): Promise<void> {
 function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
-      <div class="app-backdrop" aria-hidden="true"><img src="${heroScene}" alt=""></div>
+      <div class="app-backdrop" aria-hidden="true"><img class="app-backdrop-fill" src="${heroScene}" alt=""><img src="${heroScene}" alt=""></div>
       <div class="titlebar" data-tauri-drag-region>
         <button type="button" class="title-search" data-action="global-search" title="${tx('Search a setting')} (Ctrl+K)">
           ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>

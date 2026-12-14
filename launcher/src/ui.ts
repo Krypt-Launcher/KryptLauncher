@@ -61,3 +61,16 @@ export function navigationIndex(key: string, index: number, length: number, rtl:
     default: return null
   }
 }
+
+/**
+ * Automatic interface size. A window smaller than the 1040x700 design
+ * shrinks it to fit (down to 75 %). A bigger window enlarges it only a
+ * little, about 115 % in full screen at 1920x1080, at most 130 %: the
+ * pages use the extra room instead of growing text that then no longer fits.
+ */
+export function autoZoomFor(width: number, height: number): number {
+  const fit = Math.min(width / 1040, height / 700)
+  if (fit < 1) return Math.max(0.75, Math.floor(fit * 100) / 100)
+  const gentle = 1 + (fit - 1) * 0.3
+  return Math.min(1.3, Math.floor(gentle * 20 + 1e-9) / 20)
+}
