@@ -8,6 +8,8 @@ import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, renderReshadePane, runReshadeAction } from './reshade'
+import heroScene from './assets/leonida.jpg?url'
+import { ingestPerf, renderPerfInner, resetPerf } from './perf'
 import { initDiscord, presenceSummary, resendPresence, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
 import './mods.css'
@@ -775,6 +777,10 @@ function scheduleColorSave(): void {
 
 function resetLiveMetrics(kind: ProcessKind): void {
   telemetry = { startedAt: Date.now(), fps: null, frameMs: null }
+  if (kind === 'play') {
+    resetPerf()
+    updatePerfCard()
+  }
   if (kind === 'shaders') {
     shaderStats = new ShaderStats()
     shaderResult = undefined
@@ -787,6 +793,7 @@ function ingestLogMetrics(line: LogLine): void {
     updateHeroLiveReadout()
     updateTopbarLiveChip()
   }
+  if (process?.active && process.kind === 'play' && ingestPerf(text)) updatePerfCard()
   if (process?.kind === 'shaders' && shaderStats.ingest(text)) updateShaderDrawer()
 
 }
@@ -1368,58 +1375,103 @@ function renderXessBannerOnPlay(): string {
     </div>`
 }
 
-function renderQuickGraphicsInner(): string {
+/* Home page, second row: graphics profiles and technologies. Both write the
+ * same title settings as the Settings page (upscaler_mode, frame_generation,
+ * upscaler, reflex, frame_rate); nothing here is display-only. */
+type GfxProfile = 'performance' | 'balanced' | 'quality'
+
+const GFX_PROFILES: { id: GfxProfile; label: string; hint: string; mode: string; fg: string }[] = [
+  { id: 'performance', label: 'Performance', hint: 'Highest FPS', mode: 'performance', fg: '2x' },
+  { id: 'balanced', label: 'Balanced', hint: 'Quality + FPS', mode: 'quality', fg: '2x' },
+  { id: 'quality', label: 'Quality', hint: 'Sharpest image', mode: 'native', fg: 'default' },
+]
+
+/** The profile tile picked but not applied yet (null: none picked). */
+let gfxPick: GfxProfile | null = null
+
+function currentGfxProfile(): GfxProfile | null {
+  const mode = settingValue('upscaler_mode')
+  const fg = settingValue('frame_generation')
+  const fgOn = fg !== 'default' && fg !== 'off'
+  const match = GFX_PROFILES.find(p => p.mode === mode && (p.fg === 'default' ? !fgOn : fg === p.fg))
+  return match?.id ?? null
+}
+
+/** Balanced suits most cards; Performance for cards with under 8 GB of video memory. */
+function recommendedGfxProfile(): GfxProfile {
+  const vram = hardware?.vramBytes ?? 0
+  return vram > 0 && vram < 7.5 * 2 ** 30 ? 'performance' : 'balanced'
+}
+
+function applyGfxProfile(id: GfxProfile): void {
+  const profile = GFX_PROFILES.find(p => p.id === id)
+  if (!profile) return
+  const writes: Values = { upscaler_mode: profile.mode, frame_generation: profile.fg }
+  if (settingValue('upscaler') === 'off') writes.upscaler = 'default'
+  if (isNvidiaGpu()) writes.reflex = 'on'
+  for (const [key, value] of Object.entries(writes)) {
+    pendingSettingWrites[key] = value
+    values[key] = value
+  }
+  gfxPick = null
+  void flushSettingWrites(t('Profile applied: {0}', t(profile.label)))
+  updateQuickGraphics()
+}
+
+function renderGfxProfilesCard(): string {
+  const current = currentGfxProfile()
+  const recommended = recommendedGfxProfile()
+  const selected = gfxPick ?? current
+  const gpu = compactGpuName(hardware?.gpu)
+  const tiles = GFX_PROFILES.map(
+    p => `<button type="button" class="neo-opt${p.id === selected ? ' is-on' : ''}" data-action="gfx-pick" data-profile="${p.id}" aria-pressed="${p.id === selected}">
+        ${esc(t(p.label))}<small>${tx(p.hint)}</small></button>`,
+  ).join('')
+  const canApply = !!gfxPick && gfxPick !== current
+  return `
+    <section class="neo-card" aria-label="${tx('Graphics profiles')}">
+      <div class="neo-card-head"><span>${tx('Graphics profiles')}</span>${
+        selected === recommended ? `<span class="neo-badge">★ ${tx('Recommended')}</span>` : ''
+      }</div>
+      <p class="neo-sub">${current ? tx('Best balance for your {0}.', gpu) : tx('Custom settings. Pick a profile to start again from a clean base.')}</p>
+      <div class="neo-opts">${tiles}</div>
+      <button type="button" class="neo-apply" data-action="gfx-apply"${canApply ? '' : ' disabled'}>✓ ${tx('Apply this profile')}</button>
+    </section>`
+}
+
+function renderTechCard(): string {
   const up = settingValue('upscaler')
   const fg = settingValue('frame_generation')
-  const fgOff = fg === 'default' || fg === 'off'
-  const gen = settingValue('frame_generator')
-
-  const row = (label: string, hint: string, control: string): string => `
-      <div class="quick-item">
-        <div class="quick-copy">
-          <span class="quick-label">${esc(label)}</span>
-          <small class="quick-hint">${esc(hint)}</small>
-        </div>
-        <div class="quick-pair">${control}</div>
-      </div>`
-
+  const fgOn = fg !== 'default' && fg !== 'off'
+  const upOptions = segmentedTitleControls.upscaler.filter(o => ['default', 'dlss', 'fsr', 'xess'].includes(o.value))
+  const capOptions = segmentedTitleControls.frame_rate.filter(o => ['default', '30', '60', '120'].includes(o.value))
+  const row = (label: string, note: string, control: string) =>
+    `<div class="neo-tech"><span>${esc(label)}${note ? `<em>${esc(note)}</em>` : ''}</span>${control}</div>`
+  const genName = (() => {
+    const g = settingValue('frame_generator')
+    return g === 'default' ? (isNvidiaGpu() ? 'DLSS' : 'FSR') : formatChoiceLabel(g)
+  })()
   return `
-    <div class="quick-grid">
-      ${row(
-        t('Console profile'),
-        t('Series S uses less video memory. Series X shows more detail.'),
-        renderSegmentedHtml('option', 'console', config.launch.console, [
-          { value: 'series-s', label: 'Series S' },
-          { value: 'series-x', label: 'Series X' },
-        ]),
-      )}
-      ${row(t('Resolution'), t('Size of the game window.'), renderResolutionSelectHtml('quick-resolution'))}
-      ${row(
-        t('Upscaler'),
-        displayChoice('upscaler_mode') !== settingValue('upscaler_mode') && up !== 'off'
-          ? t('DLAA is unavailable with these settings. Using Quality.')
-          : t('Boosts FPS by rendering fewer pixels.'),
-        renderSegmentedHtml('setting', 'upscaler', up, segmentedTitleControls.upscaler) +
-          renderUpscalerModeSelectHtml('quick-upscaler-mode', up === 'off'),
-      )}
-      ${row(
-        t('Frame generation'),
-        !fgOff && gen === 'xess' && !isIntelGpu()
-          ? t('Intel XeSS runs at 2× on NVIDIA/AMD (3×/4× require Intel Arc).')
-          : !fgOff && gen === 'fsr'
-            ? t('AMD FSR inserts 1 generated frame (2×) on any GPU.')
-            : t('Adds extra frames for smoother motion.'),
-        renderSegmentedHtml('setting', 'frame_generation', fg, frameGenerationOptions()) +
-          renderSegmentedHtml('setting', 'frame_generator', gen, segmentedTitleControls.frame_generator, fgOff),
-      )}
-      ${row(
-        t('FPS cap'),
-        t('Highest frame rate the game runs at.'),
-        renderSegmentedHtml('setting', 'frame_rate', settingValue('frame_rate'), segmentedTitleControls.frame_rate),
-      )}
-    </div>
-    ${renderXessBannerOnPlay()}
-    ${renderMfgBannerOnPlay()}`
+    <section class="neo-card" aria-label="${tx('Technologies')}">
+      <div class="neo-card-head"><span>${tx('Technologies')}</span>
+        <button type="button" class="neo-link" data-jump-settings="graphics">${tx('All settings')} →</button></div>
+      ${row(t('Upscaler'), '', renderSegmentedHtml('setting', 'upscaler', up === 'off' ? 'default' : up, upOptions))}
+      ${row(t('Frame generation'), fgOn ? genName : '', renderSegmentedHtml('setting', 'frame_generation', fg, frameGenerationOptions()))}
+      ${isNvidiaGpu() ? row('NVIDIA Reflex', '', renderSegmentedHtml('setting', 'reflex', settingValue('reflex'), segmentedTitleControls.reflex.filter(o => ['default', 'off', 'on'].includes(o.value)))) : ''}
+      ${row(t('FPS cap'), '', renderSegmentedHtml('setting', 'frame_rate', settingValue('frame_rate'), capOptions))}
+      <div class="neo-tech"><span>ReShade</span><button type="button" class="neo-link" data-tab="Reshade">${tx('Manage')} ›</button></div>
+      ${renderXessBannerOnPlay()}
+      ${renderMfgBannerOnPlay()}
+    </section>`
+}
+
+function renderQuickGraphicsInner(): string {
+  return renderGfxProfilesCard() + renderTechCard()
+}
+
+function updatePerfCard(): void {
+  const host = el('neo-perf')
+  if (host) host.innerHTML = renderPerfInner(!!process?.active && process.kind === 'play', getLanguage())
 }
 
 function updateQuickGraphics(): void {
@@ -1472,39 +1524,28 @@ function updateFactsBar(): void {
  * the missing ones from their verified sources.
  */
 function renderPcHelper(): string {
-  const v = vendor(hardware)
   const gpu = compactGpuName(hardware?.gpu)
   const vram = hardware?.vramBytes != null ? formatBytes(hardware.vramBytes) : ''
-  const pick =
-    v === 'nvidia' ? t('DLSS suits your NVIDIA card best.')
-    : v === 'amd' ? t('FSR suits your AMD card best.')
-    : v === 'intel' ? t('XeSS suits your Intel card best.')
-    : t('FSR works on every graphics card.')
-  const { recommended, pending } = selectedRuntimes()
+  const ram = hardware?.ramBytes ? formatBytes(hardware.ramBytes) : ''
+  const cpu = hardware?.cpu ? hardware.cpu.replace(/\(R\)|\(TM\)|\s+CPU\b|\s+@.*$|\s+\d+-Core Processor/gi, '').trim() : t('{0} threads', hardware?.logicalCores ?? '?')
+  const { pending } = selectedRuntimes()
   const root = larpRootDir()
   const canInstall = pending.length > 0 && !!root && runtimesChecked && !runtimeLoading
-  const items = recommended
-    .map(pkg => {
-      const ok = pkg.status === 'Verified'
-      return `<li class="pc-need${ok ? ' is-ok' : ''}"><span class="dot ${ok ? 'ok' : pkg.status === 'Installed' ? 'warn' : 'hollow'}"></span><span>${esc(pkg.title)}</span><span class="pc-need-state">${ok ? tx('Ready') : pkg.status === 'Installed' ? tx('To repair') : tx('To download')}</span></li>`
-    })
-    .join('')
-  const action = !runtimesChecked
-    ? `<span class="pc-helper-note">${tx('Checking runtimes…')}</span>`
+  const status = !runtimesChecked
+    ? `<p class="neo-status">${tx('Checking runtimes…')}</p>`
     : pending.length
-      ? `<button type="button" class="btn primary" data-runtime="all" data-unavailable="${!canInstall}">${icons.download}<span>${tx('Download what is missing ({0})', pending.length)}</span></button>`
-      : `<span class="pc-helper-note is-ok">${icons.shieldCheck}<span>${tx('Everything your PC needs is ready.')}</span></span>`
+      ? `<div class="neo-needs"><p class="neo-status is-warn">${tx('{0} file(s) to download for your PC: {1}', pending.length, pending.map(p => p.title.replace(/\s+[\d.]+(-\S+)?$/, '')).join(', '))}</p>
+          <button type="button" class="btn sm primary" data-runtime="all" data-unavailable="${!canInstall}">${icons.download}<span>${tx('Download what is missing ({0})', pending.length)}</span></button></div>`
+      : `<p class="neo-status is-ok">✓ ${tx('Everything is ready. You can start the game.')}</p>`
   return `
-      <section class="card pc-helper" id="pc-helper" aria-label="${tx('What your PC needs')}">
-        <div class="pc-helper-head">
-          <div>
-            <span class="section-title">${tx('What your PC needs')}</span>
-            <p class="setting-desc">${esc(vram ? gpu + ' · ' + vram : gpu)} · ${esc(pick)}</p>
-          </div>
-          ${action}
-        </div>
-        ${items ? `<ul class="pc-needs">${items}</ul>` : ''}
-        <p class="setting-desc pc-helper-foot">${tx('Files come only from their official sources and are checked (SHA-256) before use.')}</p>
+      <section class="neo-card neo-glass" id="pc-helper" aria-label="${tx('Your setup')}">
+        <div class="neo-card-head"><span>${tx('Your setup')}</span><span class="neo-muted">${tx('detected')}</span></div>
+        <dl class="neo-kv">
+          <dt>CPU</dt><dd>${esc(cpu)}</dd>
+          <dt>GPU</dt><dd>${esc(vram ? gpu + ' · ' + vram : gpu)}</dd>
+          ${ram ? `<dt>RAM</dt><dd>${esc(ram)}</dd>` : ''}
+        </dl>
+        ${status}
       </section>`
 }
 
@@ -1563,62 +1604,39 @@ function renderPlay(): string {
   }
 
   return `
-    <div class="play-stack">
+    <div class="play-stack neo-home">
       ${renderDashboardHero()}
-      ${renderPcHelper()}
-      <section class="live-panel" id="hero-telemetry" aria-label="${tx('Live game stats')}" hidden>
-        <div class="live-stat">
-          <span class="live-stat-label">${tx('Frame rate')}</span>
-          <span class="live-stat-val" id="telemetry-fps">—</span>
-        </div>
-        <div class="live-stat">
-          <span class="live-stat-label">${tx('Frame time')}</span>
-          <span class="live-stat-val" id="telemetry-ms">—</span>
-        </div>
-        <div class="live-stat">
-          <span class="live-stat-label">${tx('Session')}</span>
-          <span class="live-stat-val" id="telemetry-elapsed">00:00</span>
-        </div>
-      </section>
-        <div class="callout" id="shader-result" hidden>
-          <p class="callout-text" id="shader-result-text" role="status"></p>
-          <button type="button" class="btn sm ghost" data-action="dismiss-shader-result">${tx('Dismiss')}</button>
-        </div>
-        <div class="shader-drawer" id="shader-drawer" aria-label="${tx('Shader preparation')}" hidden>
-          <div class="shader-drawer-top">
-            <div class="shader-drawer-title">
-              <span class="dot live"></span>
-              <span>${tx('Preparing Shaders')}</span>
-              <span class="shader-drawer-msg" id="shader-msg">${tx('Starting…')}</span>
-            </div>
-            <div class="shader-drawer-right">
-              <span class="shader-pct" id="shader-pct">…</span>
-              <button type="button" class="btn sm" id="shader-cancel" data-action="stop-process">${tx('Cancel')}</button>
-            </div>
+      <div class="callout" id="shader-result" hidden>
+        <p class="callout-text" id="shader-result-text" role="status"></p>
+        <button type="button" class="btn sm ghost" data-action="dismiss-shader-result">${tx('Dismiss')}</button>
+      </div>
+      <div class="shader-drawer" id="shader-drawer" aria-label="${tx('Shader preparation')}" hidden>
+        <div class="shader-drawer-top">
+          <div class="shader-drawer-title">
+            <span class="dot live"></span>
+            <span>${tx('Preparing Shaders')}</span>
+            <span class="shader-drawer-msg" id="shader-msg">${tx('Starting…')}</span>
           </div>
-          <div class="progress-track indeterminate" id="shader-track" role="progressbar" aria-label="${tx('Shader preparation progress')}">
-            <div class="progress-fill" id="shader-fill"></div>
+          <div class="shader-drawer-right">
+            <span class="shader-pct" id="shader-pct">…</span>
+            <button type="button" class="btn sm" id="shader-cancel" data-action="stop-process">${tx('Cancel')}</button>
           </div>
-          <dl class="shader-counters">
-            <div class="shader-counter"><dt id="shader-counter-label">${tx('Processed')}</dt><dd id="shader-c-translated">—</dd></div>
-            <div class="shader-counter"><dt>${tx('Cached')}</dt><dd id="shader-c-cached">—</dd></div>
-            <div class="shader-counter"><dt>${tx('Pipelines')}</dt><dd id="shader-c-pipelines">—</dd></div>
-            <div class="shader-counter"><dt>${tx('Elapsed')}</dt><dd id="shader-c-elapsed">00:00</dd></div>
-          </dl>
         </div>
-
-      <section class="quick-card" aria-label="${tx('Quick graphics settings')}">
-        <div class="section-head">
-          <h2 class="section-title">${tx('Quick settings')}</h2>
-          <button type="button" class="link-btn" data-jump-settings="graphics">
-            <span>${tx('All settings')}</span>${icons.arrowRight}
-          </button>
+        <div class="progress-track indeterminate" id="shader-track" role="progressbar" aria-label="${tx('Shader preparation progress')}">
+          <div class="progress-fill" id="shader-fill"></div>
         </div>
-        <div id="quick-graphics-body">${renderQuickGraphicsInner()}</div>
-      </section>
-
+        <dl class="shader-counters">
+          <div class="shader-counter"><dt id="shader-counter-label">${tx('Processed')}</dt><dd id="shader-c-translated">—</dd></div>
+          <div class="shader-counter"><dt>${tx('Cached')}</dt><dd id="shader-c-cached">—</dd></div>
+          <div class="shader-counter"><dt>${tx('Pipelines')}</dt><dd id="shader-c-pipelines">—</dd></div>
+          <div class="shader-counter"><dt>${tx('Elapsed')}</dt><dd id="shader-c-elapsed">00:00</dd></div>
+        </dl>
+      </div>
+      <div class="neo-row">
+        <div class="neo-row-pair" id="quick-graphics-body">${renderQuickGraphicsInner()}</div>
+        <section class="neo-card" id="neo-perf" aria-label="${tx('Performance in game')}">${renderPerfInner(!!process?.active && process.kind === 'play', getLanguage())}</section>
+      </div>
       ${renderDashboardExtras()}
-
       <footer class="facts-bar" id="play-facts">${renderFactsBarInner()}</footer>
     </div>`
 }
@@ -1698,14 +1716,19 @@ function dashboardStats(): string {
 function renderDashboardHero(): string {
   const state = dashboardState()
   return `
-    <section class="vc-hero" aria-label="${tx('Dashboard')}">
-      ${HERO_ART}
-      <div class="vc-stats" id="vc-stats">${dashboardStats()}</div>
-      <div class="vc-hero-body">
-        <button type="button" class="btn primary btn-launch vc-hero-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch the game')}</span></button>
+    <section class="neo-hero" aria-label="${tx('Dashboard')}">
+      <img class="neo-hero-art" src="${heroScene}" alt="">
+      <div class="neo-hero-actions">
+        <button type="button" class="btn primary btn-launch neo-play" id="hero-launch" data-action="hero-play">${icons.play}<span>${tx('Launch the game')}</span></button>
         <p class="vc-hero-state" id="vc-hero-state"><span class="dot ${state.dot}"></span><span>${esc(state.text)}</span></p>
       </div>
-      <div class="vc-chips" id="vc-chips">${dashboardChips()}</div>
+      <div class="neo-side">
+        ${renderPcHelper()}
+        <section class="neo-card neo-glass" aria-label="${tx('News')}">
+          <div class="neo-card-head"><span>${tx('News')}</span><button type="button" class="neo-link" data-action="open-link" data-link="releases">${tx('See all')} →</button></div>
+          <div id="vc-news">${renderNewsInner()}</div>
+        </section>
+      </div>
     </section>`
 }
 
@@ -1719,22 +1742,21 @@ function newsLines(notes: string): string[] {
 }
 
 function renderNewsInner(): string {
-  if (!updateInfo) return `<p class="setting-desc">${tx('Checking…')}</p>`
-  const lines = newsLines(updateInfo.notes ?? '')
-  return `
-    <p class="vc-news-title">${esc(updateInfo.releaseName || 'v' + updateInfo.latestVersion)}</p>
-    ${lines.length ? `<ul class="vc-news-list">${lines.map(line => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
-    <button type="button" class="link-btn" data-action="open-link" data-link="releases"><span>${tx('All release notes')}</span>${icons.arrowRight}</button>`
+  if (!updateInfo) return `<p class="neo-empty">${tx('Checking…')}</p>`
+  const first = newsLines(updateInfo.notes ?? '').find(line => !/^(nouveaut|what'?s new)/i.test(line)) ?? ''
+  return `<div class="neo-news"><span class="neo-thumb" aria-hidden="true"></span><p><b>${esc(updateInfo.releaseName || 'Krypt v' + updateInfo.latestVersion)}</b>${esc(first)}</p></div>`
 }
 
 /** Below the hero: only the release news. The side menu already reaches every page. */
 function renderDashboardExtras(): string {
+  const presence = presenceSummary()
+  const tile = (target: string, icon: string, title: string, sub: string, end: string) =>
+    `<button type="button" class="neo-card neo-tile" ${target}><span class="neo-tile-icon">${icon}</span><span><b>${tx(title)}</b><small>${tx(sub)}</small></span>${end}</button>`
   return `
-    <div class="vc-grid is-single">
-      <section class="vc-card" aria-label="${tx('News')}">
-        <h2 class="section-title">${tx('News')}</h2>
-        <div id="vc-news">${renderNewsInner()}</div>
-      </section>
+    <div class="neo-tiles">
+      ${tile('data-tab="Mods"', icons.mods, 'Mods', 'Add and manage your mods', '<span class="neo-chev">›</span>')}
+      ${tile('data-action="open-link" data-link="discord"', icons.chat, 'Discord', 'Status shown to your friends', `<span class="neo-pill ${presence.dot}">${esc(presence.dot === 'ok' ? t('Active') : presence.text)}</span>`)}
+      ${tile('data-tab="Setup"', icons.setup, 'Maintenance', 'Check and repair the files', '<span class="neo-chev">›</span>')}
     </div>`
 }
 
@@ -4356,6 +4378,17 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'apply-best-preset':
       applyBestPreset()
       break
+    case 'gfx-pick': {
+      const id = triggerBtn?.dataset.profile as GfxProfile | undefined
+      if (id) {
+        gfxPick = id
+        updateQuickGraphics()
+      }
+      break
+    }
+    case 'gfx-apply':
+      if (gfxPick) applyGfxProfile(gfxPick)
+      break
     case 'install-dlss-fg': {
       const stack = dlssFgStackState()
       const toInstall = stack.missingIds.length ? stack.missingIds : isRtx50() ? ['streamline'] : ['streamline', 'mfg']
@@ -5201,7 +5234,7 @@ async function syncWindowMaxState(): Promise<void> {
 function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
-      <div class="app-backdrop" aria-hidden="true">${HERO_ART}<span class="app-backdrop-word">KRYPT</span></div>
+      <div class="app-backdrop" aria-hidden="true"><img src="${heroScene}" alt=""></div>
       <div class="titlebar" data-tauri-drag-region>
         <button type="button" class="title-search" data-action="global-search" title="${tx('Search a setting')} (Ctrl+K)">
           ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>
