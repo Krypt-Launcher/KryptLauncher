@@ -44,6 +44,10 @@ const STATE_FILE: &str = "dlss5.json";
 /// Beside the DLSS 5 file while it is switched on; holds the game key. The
 /// launch command reads it (it has no access to the launcher's own folder).
 pub const ON_MARKER: &str = "dlss/krypt-dlss5-on.txt";
+/// The runtime's switch for DLSS 5 Neural Rendering, in `settings.ini`
+/// (`larp_gpu::dlss::nr`). The runtime reads it; the launcher keeps it in step
+/// with the player's switch on this page.
+pub const NR_SETTING: &str = "neural_rendering";
 /// Other NVIDIA files a player might pick by mistake.
 const OTHER_COMPONENTS: &[&str] = &[
     "nvngx_dlss.dll",
@@ -506,6 +510,18 @@ pub fn set_enabled(
     Ok(())
 }
 
+/// Writes the Neural Rendering switch into `settings.ini` in `data_dir`.
+pub fn sync_setting(data_dir: &Path, on: bool) -> Result<()> {
+    let mut changes = crate::settings::Values::new();
+    changes.insert(
+        NR_SETTING.to_owned(),
+        if on { "on" } else { "off" }.to_owned(),
+    );
+    crate::settings::save(data_dir, &changes)
+        .map(|_| ())
+        .context("Could not write the DLSS 5 switch to settings.ini")
+}
+
 /// Turns DLSS 5 off and removes the file (backed up first).
 pub fn remove(base: &Path, root: &Path, game_key: &str) -> Result<Option<String>> {
     let target = root.join(NR_PATH);
@@ -671,6 +687,18 @@ mod tests {
 
     fn nvidia(_: &Path) -> Result<String> {
         Ok(SIGNER.to_owned())
+    }
+
+    #[test]
+    fn switch_drives_the_runtime_neural_rendering_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        sync_setting(dir.path(), true).unwrap();
+        assert_eq!(crate::settings::load(dir.path()).unwrap()[NR_SETTING], "on");
+        sync_setting(dir.path(), false).unwrap();
+        assert_eq!(
+            crate::settings::load(dir.path()).unwrap()[NR_SETTING],
+            "off"
+        );
     }
     fn other(_: &Path) -> Result<String> {
         Ok("Someone Else".to_owned())

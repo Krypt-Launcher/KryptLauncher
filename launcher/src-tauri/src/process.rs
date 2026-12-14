@@ -458,10 +458,9 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
             child.env("LARP_SAVES_DIR", saves);
         }
     }
-    // DLSS 5: only when the player switched it on for this build of the game.
-    if crate::dlss5::wanted_at_launch(root, &paths.game_dir) {
-        child.env("LARP_DLSS5", "1");
-    }
+    // DLSS 5: the runtime's Neural Rendering (`neural_rendering` in
+    // settings.ini) follows the player's switch for this build of the game.
+    crate::dlss5::sync_setting(&data, crate::dlss5::wanted_at_launch(root, &paths.game_dir))?;
     let bindings_file = if saved_bindings {
         Some(paths.bindings.clone())
     } else {

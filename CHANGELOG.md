@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.3 - Moteur 0.7.3
+
+- Moteur Krypt mis à jour en 0.7.3 : meilleures performances, gestion de la mémoire vidéo et stabilité.
+- RTX 40 : corrige les carrés sombres de 16×16 pixels dans les zones au soleil, sans recompiler tout le cache de shaders.
+- Moins de saccades en conduite : streaming des textures plus rapide (décompression BCPack 2× plus rapide, mémoire de travail GPU agrandie) et meilleur partage du processeur entre le jeu et le moteur.
+- Son plus stable sur les processeurs à beaucoup de cœurs.
+- Trophées et profils fonctionnels avec le nouveau moteur (événements de trophées, pseudo et dossier de sauvegardes par profil).
+- DLSS 5 : l'interrupteur active le Neural Rendering du moteur (RTX 50, fichier signé NVIDIA).
+- Mises à jour : les nouveaux fichiers de liaison des shaders (.cbvs, .srvs, .tsrvs, .tuavs) sont téléchargés et inclus dans les releases.
+- Mise à jour automatique : le launcher reconnaît de nouveau la signature de build Krypt des releases (elle était refusée depuis le renommage).
+
 ## 0.9.2 - Accueil Leonida
 
 - Nouvel accueil : la scène Leonida remplit toute la fenêtre, menu latéral vitré, gros bouton Lancer Krypt.

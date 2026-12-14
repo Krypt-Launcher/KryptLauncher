@@ -1805,5 +1805,7 @@ export default {
   "The best balance between quality and performance for your {0}.": "Le meilleur équilibre entre qualité et performances pour ta {0}.",
   "Customize your experience": "Personnalise ton expérience",
   "Shows your game on Discord": "Affiche ton jeu sur Discord",
-  "Check, repair and optimize": "Vérifie, répare et optimise"
+  "Check, repair and optimize": "Vérifie, répare et optimise",
+  "Neural Rendering (DLSS 5)": "Neural Rendering (DLSS 5)",
+  "Neural Rendering resolution": "Résolution du Neural Rendering"
 } satisfies Record<string, string>
