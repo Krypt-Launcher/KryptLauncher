@@ -1,6 +1,9 @@
 ## Nouveautés de la 0.9.3
 
-- **Moteur Krypt 0.7.2** : de meilleures performances, une mémoire vidéo mieux gérée et plus de stabilité.
+- **Moteur Krypt 0.7.3** : de meilleures performances, une mémoire vidéo mieux gérée et plus de stabilité.
+- **Moins de saccades**, surtout en conduite : textures chargées plus vite et processeur mieux partagé.
+- **RTX 40** : fini les carrés sombres dans les zones au soleil.
+- **Son** plus stable.
 - **Trophées et profils** fonctionnent avec le nouveau moteur : chaque profil garde son pseudo et ses sauvegardes.
 - **DLSS 5** : l'interrupteur active le Neural Rendering (RTX 50, fichier signé NVIDIA).
 - **Mise à jour automatique** réparée. Depuis la 0.7.1, le launcher refusait les nouvelles versions : télécharge cette 0.9.3 à la main une fois, les suivantes s'installeront toutes seules.
@@ -8,7 +11,10 @@
 
 ## What's new in 0.9.3 (English)
 
-- **Krypt engine 0.7.2**: better performance, better video memory handling and more stability.
+- **Krypt engine 0.7.3**: better performance, better video memory handling and more stability.
+- **Less stutter**, especially while driving: textures load faster and the CPU is shared better.
+- **RTX 40**: no more dark squares in sunlit areas.
+- **Audio** is more stable.
 - **Trophies and profiles** work with the new engine: each profile keeps its own gamertag and saves.
 - **DLSS 5**: the switch turns on Neural Rendering (RTX 50, NVIDIA-signed file).
 - **Automatic updates** fixed. Since 0.7.1 the launcher rejected new versions: download this 0.9.3 by hand once, later updates install themselves.
