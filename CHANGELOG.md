@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.2 - Accueil Leonida
+
+- Nouvel accueil : la scène Leonida remplit toute la fenêtre, menu latéral vitré, gros bouton Lancer Krypt.
+- Cartes Ta configuration (processeur, carte graphique, mémoire détectés), Actualités, Profils graphiques, Technologies graphiques et Performances en jeu (FPS en direct, 1 % bas, mémoire vidéo).
+- Interrupteurs DLSS, FSR, XeSS et génération d'images directement sur l'accueil (un seul upscaler à la fois).
+- Menu réorganisé : Accueil, Optimisation, Graphismes, Mods & Extensions, Monitoring, Maintenance, Paramètres. Toutes les pages existantes sont gardées.
+
 ## 0.9.1 - Boutons d'installation
 
 - Chaque bouton « Installer » montre maintenant le téléchargement en cours (pourcentage), sur toutes les pages, et pas seulement dans Composants.

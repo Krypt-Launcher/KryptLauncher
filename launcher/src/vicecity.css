@@ -1202,3 +1202,152 @@ html[dir="rtl"] .vc-hero-art {
 .btn-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: kr-spin 0.8s linear infinite; flex: none; }
 @keyframes kr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-spinner { animation-duration: 2.4s; } }
+
+/* ---------------------------------------------------------------------------
+ * Neon home (Play page): hero image, side cards, row of 3 cards, tiles.
+ * ------------------------------------------------------------------------ */
+:root[data-theme="ember"] .app-backdrop img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+:root[data-theme="ember"] .app-backdrop { opacity: 0.9; filter: blur(22px) saturate(1.05); }
+/* Sidebar: let the image show through, more at the top. */
+:root[data-theme="ember"] .rail-nav {
+  background: linear-gradient(180deg, rgba(22, 10, 38, 0.18), rgba(18, 8, 33, 0.62) 55%);
+  border-color: rgba(255, 120, 210, 0.16);
+}
+:root[data-theme="ember"] .nav-item[aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(255, 63, 164, 0.32), rgba(178, 60, 255, 0.22));
+  box-shadow: inset 0 0 0 1px rgba(255, 130, 215, 0.55), 0 0 16px rgba(255, 60, 170, 0.25);
+}
+
+.neo-home { --neo-glass: rgba(22, 10, 38, 0.72); --neo-edge: rgba(255, 120, 210, 0.22); --neo-muted: #a98fcb; gap: 14px; }
+.neo-home .neo-card {
+  background: var(--neo-glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--neo-edge);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: var(--fg);
+  min-width: 0;
+}
+.neo-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.neo-muted, .neo-sub, .neo-empty { color: var(--neo-muted); font-size: 12px; font-weight: 500; }
+.neo-sub { margin: -4px 0 8px; }
+.neo-empty { margin: 0; line-height: 1.4; }
+.neo-link { background: none; border: 0; padding: 0; color: var(--neo-muted); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.neo-link:hover { color: #fff; }
+.neo-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: linear-gradient(90deg, #ff3fa4, #b23cff); color: #fff; white-space: nowrap; }
+
+/* Hero */
+.neo-hero { position: relative; min-height: 470px; border-radius: 18px; overflow: hidden; border: 1px solid var(--neo-edge); }
+.neo-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left 30%; }
+.neo-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(11, 6, 20, 0) 50%, rgba(11, 6, 20, 0.85) 100%); }
+.neo-hero-actions { position: absolute; left: 36px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; max-width: calc(100% - 420px); }
+:root[data-theme="ember"] .neo-hero .btn.primary.neo-play,
+:root[data-theme="ember"] .neo-hero .btn.primary.neo-play:not(.is-running):not(:disabled) {
+  height: auto;
+  padding: 16px 42px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(90deg, #ff3fa4, #b23cff);
+  box-shadow: 0 0 34px rgba(255, 60, 190, 0.7);
+}
+:root[data-theme="ember"] .neo-hero .btn.primary.neo-play span { text-transform: uppercase; letter-spacing: 0.04em; }
+:root[data-theme="ember"] .neo-hero .btn.primary.neo-play:not(:disabled):hover { filter: brightness(1.08); box-shadow: 0 0 42px rgba(255, 60, 190, 0.85); }
+:root[data-theme="ember"] .neo-hero .btn.primary.neo-play.is-running { background: rgba(22, 10, 38, 0.8); box-shadow: inset 0 0 0 1px var(--neo-edge); }
+.neo-hero-actions #vc-hero-state { margin: 0; font-size: 14px; color: #d9ffe6; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.neo-side { position: absolute; top: 18px; right: 18px; z-index: 3; width: 330px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Your setup */
+.neo-kv { display: grid; grid-template-columns: 54px 1fr; row-gap: 6px; margin: 0; font-size: 13px; }
+.neo-kv dt { color: var(--neo-muted); }
+.neo-kv dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neo-status { margin: 10px 0 0; font-size: 13px; color: var(--neo-muted); }
+.neo-status.is-ok { color: #6ff0a4; font-weight: 600; }
+.neo-status.is-warn { color: #ffcf8a; }
+.neo-needs { display: grid; gap: 8px; }
+.neo-needs .btn { justify-self: start; }
+
+/* News */
+.neo-news { display: flex; gap: 12px; }
+.neo-thumb { flex: none; width: 92px; height: 60px; border-radius: 10px; background: linear-gradient(160deg, #ff7a45, #ff4f8b 50%, #5a1f6e); }
+.neo-news p { margin: 0; font-size: 12.5px; color: #cdbfe6; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.neo-news b { display: block; color: #fff; font-size: 13.5px; margin-bottom: 2px; }
+
+/* Row of 3 cards, overlapping the hero */
+.neo-row { display: grid; grid-template-columns: 2.1fr 1.15fr; gap: 14px; margin-top: -40px; padding: 0 14px; position: relative; z-index: 3; }
+.neo-row-pair { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; min-width: 0; }
+.neo-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.neo-opt { border-radius: 12px; padding: 11px 6px; text-align: center; font: inherit; font-size: 13px; font-weight: 700; color: var(--fg); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; }
+.neo-opt small { display: block; font-weight: 500; color: var(--neo-muted); font-size: 11px; margin-top: 3px; }
+.neo-opt:hover { border-color: rgba(255, 140, 220, 0.4); }
+.neo-opt.is-on { background: linear-gradient(160deg, rgba(255, 79, 180, 0.45), rgba(150, 60, 255, 0.35)); border-color: rgba(255, 140, 220, 0.7); box-shadow: 0 0 16px rgba(255, 60, 190, 0.35); }
+.neo-apply { width: 100%; margin-top: 10px; padding: 9px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; }
+.neo-apply:not(:disabled):hover { background: rgba(255, 79, 180, 0.22); border-color: rgba(255, 140, 220, 0.5); }
+.neo-apply:disabled { opacity: 0.55; cursor: default; }
+.neo-tech { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.neo-tech:last-of-type { border-bottom: 0; }
+.neo-tech > span { min-width: 0; }
+.neo-tech em { font-style: normal; color: var(--neo-muted); font-size: 11.5px; margin-left: 6px; }
+.neo-tech .segmented { flex: none; padding: 2px; gap: 2px; }
+.neo-tech .seg-btn { height: 24px; padding: 0 8px; font-size: 11.5px; }
+:root[data-theme="ember"] .neo-home .seg-btn[aria-checked="true"] { background: linear-gradient(90deg, #ff3fa4, #b23cff); color: #fff; }
+.neo-home .neo-card > .banner, .neo-home .neo-card > [class*="banner"] { margin-top: 8px; font-size: 12px; }
+
+/* Performance */
+.neo-perf { display: flex; gap: 14px; align-items: center; }
+.neo-fps { font-size: 34px; font-weight: 800; line-height: 1; color: #ff6ec7; text-shadow: 0 0 14px rgba(255, 80, 200, 0.6); font-variant-numeric: tabular-nums; }
+.neo-fps small { font-size: 14px; color: #fff; margin-left: 4px; text-shadow: none; }
+.neo-lows { margin-top: 6px; font-size: 11.5px; color: var(--neo-muted); line-height: 1.45; }
+.perf-curve { flex: 1; min-width: 0; height: 64px; }
+.neo-live { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(78, 224, 138, 0.15); color: #6ff0a4; }
+.neo-live.is-past { background: rgba(255, 255, 255, 0.08); color: var(--neo-muted); }
+.neo-bars { display: grid; grid-template-columns: 44px 1fr auto; gap: 6px 8px; align-items: center; font-size: 11.5px; margin-top: 10px; color: #cdbfe6; }
+.neo-bar { height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.neo-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #b23cff, #ff3fa4); }
+
+/* Tiles */
+.neo-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0 14px; }
+.neo-home .neo-tile { display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-align: start; font: inherit; cursor: pointer; }
+.neo-home .neo-tile:hover { border-color: rgba(255, 140, 220, 0.5); }
+.neo-tile-icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: rgba(255, 110, 200, 0.16); border: 1px solid rgba(255, 110, 200, 0.35); color: #ff9bd6; }
+.neo-tile-icon svg { width: 17px; height: 17px; }
+.neo-tile b { display: block; font-size: 13.5px; }
+.neo-tile small { color: var(--neo-muted); font-size: 11.5px; }
+.neo-chev { margin-left: auto; color: #cdbfe6; font-size: 18px; }
+.neo-pill { margin-left: auto; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--neo-muted); }
+.neo-pill.ok { background: rgba(78, 224, 138, 0.15); color: #6ff0a4; }
+
+/* Narrow windows: stack the side cards and the row. */
+@media (max-width: 1180px) {
+  .neo-row { grid-template-columns: 1fr; margin-top: 0; padding: 0; }
+  .neo-tiles { padding: 0; }
+}
+@media (max-width: 980px) {
+  .neo-hero { min-height: 0; display: flex; flex-direction: column; }
+  .neo-hero-art { position: relative; height: 300px; }
+  .neo-hero-actions { position: relative; left: auto; bottom: auto; max-width: none; padding: 16px; }
+  .neo-side { position: relative; top: auto; right: auto; width: auto; padding: 0 16px 16px; }
+  .neo-row-pair, .neo-tiles { grid-template-columns: 1fr; }
+}
+/* Compact rows so the Technologies card stays short. */
+@media (min-width: 1181px) {
+  .neo-row { grid-template-columns: 2.4fr 0.85fr; }
+  .neo-row-pair { grid-template-columns: 0.85fr 1.25fr; }
+}
+.neo-tech > span { white-space: nowrap; font-size: 12.5px; }
+.neo-tech .seg-btn { padding: 0 7px; font-size: 11px; }
+.neo-home .neo-card .mfg-inline-bar { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
+.neo-home .neo-opt { padding: 10px 4px; }

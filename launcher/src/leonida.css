@@ -1,0 +1,219 @@
+/* ---------------------------------------------------------------------------
+ * Leonida look (validated mockup, 2026-12-14): the scene fills the window,
+ * glass sidebar under the artwork's title, big launch button, glass cards.
+ * Loaded last; every rule is scoped to the ember theme the launcher forces.
+ * ------------------------------------------------------------------------ */
+:root[data-theme="ember"] {
+  --lh-glass: rgba(24, 9, 40, 0.62);
+  --lh-glass-strong: rgba(20, 7, 34, 0.78);
+  --lh-edge: rgba(255, 120, 210, 0.25);
+  --lh-muted: #cdbfe6;
+  --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
+  --lh-top: 29vh;
+}
+
+/* Backdrop: the scene, sharp, anchored top-left so its title stays visible. */
+:root[data-theme="ember"] .app-backdrop { filter: none; opacity: 1; background: #12061f; }
+:root[data-theme="ember"] .app-backdrop img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 74%;
+  object-fit: cover;
+  object-position: left top;
+}
+:root[data-theme="ember"] .app-frame::after {
+  background:
+    linear-gradient(180deg, rgba(18, 6, 31, 0) 0, rgba(18, 6, 31, 0) 40%, rgba(18, 6, 31, 0.55) 60%, #12061f 76%),
+    linear-gradient(90deg, rgba(18, 6, 31, 0.3), rgba(18, 6, 31, 0) 30%);
+}
+:root[data-theme="ember"] .app-frame { background: #12061f; }
+
+/* Title bar: only the search and window buttons, over the art. */
+:root[data-theme="ember"] .titlebar { background: transparent; border: 0; }
+:root[data-theme="ember"] .title-center { order: 0; flex: 1; visibility: hidden; }
+:root[data-theme="ember"] .title-search {
+  order: 1;
+  margin-inline-end: 8px;
+  background: rgba(18, 6, 31, 0.45);
+  border: 1px solid var(--lh-edge);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-theme="ember"] .win-controls { order: 2; }
+:root[data-theme="ember"] .win-btn { color: #f1e6ff; }
+
+/* Sidebar: one glass panel that starts under the artwork's title. */
+:root[data-theme="ember"] .shell { --rail-width: 238px; background: transparent; }
+:root[data-theme="ember"] .rail {
+  margin: calc(var(--lh-top) - var(--titlebar-height, 34px)) 0 12px 16px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--lh-glass);
+  border: 1px solid var(--lh-edge);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+}
+:root[data-theme="ember"] .rail .wordmark { display: none; }
+:root[data-theme="ember"] .rail-nav { background: transparent; border: 0; padding: 0; gap: 2px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="ember"] .rail-nav .nav-group { display: none; }
+:root[data-theme="ember"] .nav-item { height: 40px; gap: 12px; padding-inline: 12px; font-size: 13.5px; color: #e6dbff; border-radius: 10px; }
+:root[data-theme="ember"] .nav-item > svg { width: 19px; height: 19px; color: currentColor; }
+:root[data-theme="ember"] .nav-item:hover { background: rgba(255, 255, 255, 0.07); }
+:root[data-theme="ember"] .nav-item[aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(255, 63, 164, 0.85), rgba(178, 60, 255, 0.75));
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 0 22px rgba(255, 60, 190, 0.45);
+}
+:root[data-theme="ember"] .nav-item[aria-selected="true"] > svg { color: #fff; }
+:root[data-theme="ember"] .profile-chip { margin: 0 0 4px; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+:root[data-theme="ember"] .rail-footer { margin-top: auto; padding: 8px 0 0; border: 0; display: grid; gap: 8px; }
+.lh-card {
+  height: 116px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 120, 210, 0.3);
+  background-size: auto 260%;
+  background-position: 14% 78%;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 14px;
+}
+.lh-card span { font: italic 700 27px/1 "Brush Script MT", "Segoe Script", cursive; color: #fff; text-shadow: 0 0 12px #ff4fae; }
+@media (max-height: 760px) { .lh-card { display: none; } }
+:root[data-theme="ember"] .rail-update-btn { background: transparent; border: 0; justify-content: center; color: var(--lh-muted); font-size: 11.5px; }
+:root[data-theme="ember"] .rail-update-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+
+/* Main area */
+:root[data-theme="ember"] .workspace { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="ember"] .canvas-inner { max-width: none; padding: 14px 20px 16px 16px; }
+:root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
+  margin: 8px 20px 12px 16px;
+  min-height: calc(100% - 20px);
+  background: var(--lh-glass-strong);
+  border: 1px solid var(--lh-edge);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+:root[data-tab="Play"] .page-head { display: none; }
+
+/* Home: launch zone with the side cards, the row of cards, the tiles. */
+.neo-home { gap: 12px; }
+.lh-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 16px;
+  min-height: max(300px, calc(52vh - var(--titlebar-height, 34px) - 26px));
+}
+.lh-launch { align-self: end; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-bottom: 30px; }
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play,
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play:not(.is-running):not(:disabled) {
+  height: auto;
+  min-width: 0;
+  padding: 20px 60px;
+  gap: 20px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 190, 240, 0.75);
+  background: linear-gradient(90deg, #e23bb0, #8a3cff);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 0 40px rgba(255, 60, 200, 0.7), inset 0 0 20px rgba(255, 255, 255, 0.15);
+}
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play span { text-transform: uppercase; font-weight: 800; letter-spacing: 0.03em; }
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play svg { width: 22px; height: 22px; }
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play:not(:disabled):hover { filter: brightness(1.08); box-shadow: 0 0 50px rgba(255, 60, 200, 0.85); }
+:root[data-theme="ember"] .btn.primary.btn-launch.lh-play.is-running { background: var(--lh-glass-strong); box-shadow: inset 0 0 0 1px var(--lh-edge); }
+.lh-launch .vc-hero-state { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #e9ffef; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+.lh-side { display: flex; flex-direction: column; gap: 12px; align-self: start; }
+
+:root[data-theme="ember"] .neo-home .neo-card {
+  background: var(--lh-glass);
+  border: 1px solid var(--lh-edge);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.lh-head { display: inline-flex; align-items: center; gap: 10px; }
+.lh-head svg { width: 19px; height: 19px; flex: none; }
+.neo-home .neo-sub { color: #e0d2f5; }
+
+/* Your setup */
+.neo-home #pc-helper .neo-kv { grid-template-columns: 64px 1fr; row-gap: 8px; }
+.neo-home #pc-helper .neo-status.is-ok { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* News: picture on top, title and first line under it. */
+.neo-home .neo-news { flex-direction: column; gap: 8px; }
+.neo-home .neo-thumb { width: 100%; height: 76px; background-size: auto 260%; background-position: 62% 60%; }
+
+/* The row: the two graphics cards and the performance card side by side. */
+.neo-home .neo-row { grid-template-columns: 1fr 0.85fr 1.1fr; margin-top: 0; padding: 0; }
+.neo-home .neo-row-pair { display: contents; }
+.neo-opt svg { display: block; width: 22px; height: 22px; margin: 0 auto 8px; }
+.lh-tech { gap: 12px; border-bottom: 0; padding: 6px 0; }
+.lh-tech > svg { width: 16px; height: 16px; color: #d8b8ff; flex: none; }
+.lh-tech > span { flex: 1; }
+.lh-sw { flex: none; width: 38px; height: 21px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.18); position: relative; cursor: pointer; }
+.lh-sw::after { content: ""; position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #e6dbff; transition: left 0.15s; }
+.lh-sw[aria-checked="true"] { background: var(--lh-grad); box-shadow: 0 0 10px rgba(255, 60, 190, 0.55); }
+.lh-sw[aria-checked="true"]::after { left: 19px; background: #fff; }
+.lh-sw:disabled { opacity: 0.4; cursor: not-allowed; }
+.lh-sw:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.neo-home .neo-fps { font-size: 36px; }
+
+/* Tiles */
+.neo-home .neo-tiles { grid-template-columns: 1fr 1.1fr 1.15fr; padding: 0; }
+.neo-home .neo-tile { padding: 14px 18px; gap: 14px; }
+.neo-home .neo-tile-icon { background: none; border: 0; width: 30px; height: 30px; color: #f0e4ff; }
+.neo-home .neo-tile-icon svg { width: 28px; height: 28px; }
+.neo-home .neo-tile b { font-size: 14px; }
+.neo-home .neo-tile small { color: #d9c9f2; }
+
+/* Bottom bar: status on the left, Discord and the signature on the right. */
+:root[data-theme="ember"] .actionbar { height: 48px; background: rgba(10, 4, 18, 0.75); border-top: 1px solid rgba(255, 110, 200, 0.15); gap: 14px; }
+.lh-foot-spacer { flex: 1; }
+.lh-foot-link { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #e0d2f5; cursor: pointer; }
+.lh-foot-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.lh-foot-link svg { width: 19px; height: 19px; }
+.lh-sign { font: italic 700 27px/1 "Brush Script MT", "Segoe Script", cursive; color: #ff6ec7; text-shadow: 0 0 12px rgba(255, 80, 200, 0.8); padding-inline: 6px 4px; }
+:root[data-tab="Play"] #topbar-launch { display: none; }
+
+/* Narrow or short windows: stack instead of overlapping. */
+@media (max-width: 1180px) {
+  .neo-home .neo-row { grid-template-columns: 1fr 1fr; }
+  .neo-home .neo-row > #neo-perf { grid-column: 1 / -1; }
+}
+@media (max-width: 980px) {
+  .lh-top { grid-template-columns: 1fr; }
+  .neo-home .neo-row, .neo-home .neo-tiles { grid-template-columns: 1fr; }
+}
+
+/* Keep the sidebar inside the window. */
+:root[data-theme="ember"] .rail { height: auto; min-height: 0; align-self: stretch; }
+
+/* Compact banners inside the Technologies card: title and button only. */
+.neo-home .lh-tech + .mfg-inline-bar, .neo-home .neo-card .mfg-inline-bar { margin-top: 6px; padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+.neo-home .neo-card .mfg-inline-sub { display: none; }
+.neo-home .neo-card .mfg-inline-info strong { font-size: 12.5px; }
+.neo-home .neo-card-head .neo-link { white-space: nowrap; }
+.neo-home .neo-card-head { font-size: 14px; }
+.lh-top { min-height: max(280px, calc(46vh - var(--titlebar-height, 34px) - 26px)); }
+.lh-launch { padding-bottom: 18px; }
+.neo-home .neo-row { grid-template-columns: 1fr 1fr 1fr; }
+.neo-home .neo-card .mfg-inline-bar { flex-wrap: nowrap; align-items: center; }
+.neo-home .neo-card .mfg-inline-info strong { font-size: 12px; line-height: 1.3; }
+.neo-home .neo-card .mfg-inline-actions .btn { white-space: nowrap; }
+/* Hover must not hide the selected entry. */
+:root[data-theme="ember"] .nav-item:hover:not(:disabled):not([aria-selected="true"]) { background: rgba(255, 255, 255, 0.07); transform: none; }
+:root[data-theme="ember"] .nav-item[aria-selected="true"]:not(:disabled),
+:root[data-theme="ember"] .nav-item[aria-selected="true"]:hover:not(:disabled) {
+  background: linear-gradient(90deg, rgba(255, 63, 164, 0.85), rgba(178, 60, 255, 0.75));
+  color: #fff;
+}

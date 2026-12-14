@@ -1,3 +1,17 @@
+## Nouveautés de la 0.9.2
+
+- **Nouvel accueil** : la scène Leonida en plein écran, un menu plus clair et un gros bouton **Lancer Krypt**.
+- **Ta configuration** : ton processeur, ta carte graphique et ta mémoire, et ce qu'il manque éventuellement.
+- **Performances en jeu** : tes FPS en direct pendant que tu joues.
+- **DLSS, FSR, XeSS et génération d'images** s'activent d'un clic depuis l'accueil.
+
+## What's new in 0.9.2 (English)
+
+- **New home screen**: the Leonida scene fills the window, a clearer menu and a big **Launch Krypt** button.
+- **Your setup**: your CPU, graphics card and memory, and anything still missing.
+- **Performance in game**: your live frame rate while you play.
+- **DLSS, FSR, XeSS and frame generation** switch on in one click from the home screen.
+
 ## Nouveautés de la 0.9.1
 
 - Les boutons **Installer** restent cliquables pendant le jeu ou la préparation des shaders : l'installation se fait dès la fin.
