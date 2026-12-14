@@ -233,8 +233,11 @@ impl Look {
 
 /// Theme palette for all in-game overlays (F9 performance HUD, F10 settings
 /// menu, and pipeline compilation banner). Mirrors the Krypt launcher's CSS
-/// design tokens (`launcher/src/theme.css`), defaulting to **Ember** (dark
-/// volcanic charcoal & orange) and overridable via `LARP_OVERLAY_THEME`.
+/// design tokens (`launcher/src/theme.css`, `vicecity.css`, `leonida.css`).
+/// The launcher's default `ember` theme is drawn as **Leonida** (violet
+/// glass, pink titles and accents, lavender text), as its pages are; the old
+/// charcoal and orange set stays available as `classic`. Overridable via
+/// `LARP_OVERLAY_THEME`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct OverlayPalette {
     bg: [u8; 3],
@@ -246,6 +249,8 @@ struct OverlayPalette {
     fg: [u8; 3],
     fg_muted: [u8; 3],
     fg_subtle: [u8; 3],
+    /// Titles and the selected label.
+    heading: [u8; 3],
     accent: [u8; 3],
     ok: [u8; 3],
     warn: [u8; 3],
@@ -268,7 +273,27 @@ fn parse_hex_rgb(value: &str) -> Option<[u8; 3]> {
 }
 
 impl OverlayPalette {
-    const EMBER: Self = Self {
+    /// `--vc-*` and `--lh-*` from `vicecity.css` and `leonida.css`, made
+    /// opaque over the launcher's dark backdrop: a panel is copied into the
+    /// frame, not blended.
+    const LEONIDA: Self = Self {
+        bg: [0x14, 0x0c, 0x22],
+        bg_elevated: [0x1e, 0x12, 0x33],
+        surface: [0x26, 0x18, 0x40],
+        surface_hover: [0x31, 0x1f, 0x52],
+        border: [0x3b, 0x27, 0x5e],
+        border_strong: [0x5c, 0x3d, 0x8c],
+        fg: [0xf4, 0xee, 0xff],
+        fg_muted: [0xc9, 0xbb, 0xe8],
+        fg_subtle: [0x8c, 0x7c, 0xb0],
+        heading: [0xff, 0x6e, 0xa6],
+        accent: [0xff, 0x4f, 0x8b],
+        ok: [0x2d, 0xe2, 0xe6],
+        warn: [0xff, 0x9a, 0x5c],
+        danger: [0xff, 0x6b, 0x81],
+    };
+
+    const CLASSIC: Self = Self {
         bg: [0x0c, 0x0b, 0x0a],
         bg_elevated: [0x14, 0x12, 0x10],
         surface: [0x1c, 0x19, 0x17],
@@ -278,6 +303,7 @@ impl OverlayPalette {
         fg: [0xf5, 0xf2, 0xee],
         fg_muted: [0xa8, 0x9f, 0x96],
         fg_subtle: [0x73, 0x6a, 0x62],
+        heading: [0xf5, 0xf2, 0xee],
         accent: [0xf9, 0x73, 0x16],
         ok: [0x4a, 0xde, 0x80],
         warn: [0xfb, 0xbf, 0x24],
@@ -294,6 +320,7 @@ impl OverlayPalette {
         fg: [0xf2, 0xf2, 0xf2],
         fg_muted: [0xa3, 0xa3, 0xa3],
         fg_subtle: [0x6e, 0x6e, 0x6e],
+        heading: [0xf2, 0xf2, 0xf2],
         accent: [0xf5, 0xf5, 0xf5],
         ok: [0x7f, 0xa6, 0x8a],
         warn: [0xbf, 0xa0, 0x6c],
@@ -310,6 +337,7 @@ impl OverlayPalette {
         fg: [0x14, 0x14, 0x13],
         fg_muted: [0x52, 0x50, 0x4c],
         fg_subtle: [0x82, 0x7f, 0x78],
+        heading: [0x14, 0x14, 0x13],
         accent: [0x14, 0x14, 0x13],
         ok: [0x3f, 0x6b, 0x4b],
         warn: [0x8f, 0x6c, 0x2e],
@@ -326,6 +354,7 @@ impl OverlayPalette {
         fg: [0xf4, 0xf4, 0xf6],
         fg_muted: [0xa1, 0xa1, 0xaa],
         fg_subtle: [0x71, 0x71, 0x7a],
+        heading: [0xf4, 0xf4, 0xf6],
         accent: [0xf4, 0xf4, 0xf6],
         ok: [0x7e, 0xa6, 0x8d],
         warn: [0xc2, 0xa4, 0x6e],
@@ -342,6 +371,7 @@ impl OverlayPalette {
         fg: [0x17, 0x17, 0x17],
         fg_muted: [0x4a, 0x4a, 0x48],
         fg_subtle: [0x72, 0x72, 0x6f],
+        heading: [0x17, 0x17, 0x17],
         accent: [0x1a, 0x1a, 0x1a],
         ok: [0x38, 0x61, 0x44],
         warn: [0x87, 0x64, 0x28],
@@ -358,6 +388,7 @@ impl OverlayPalette {
         fg: [0xff, 0xff, 0xff],
         fg_muted: [0xc2, 0xc2, 0xc2],
         fg_subtle: [0x80, 0x80, 0x80],
+        heading: [0xff, 0xff, 0xff],
         accent: [0xff, 0xff, 0xff],
         ok: [0xff, 0xff, 0xff],
         warn: [0xb8, 0xb8, 0xb8],
@@ -366,7 +397,8 @@ impl OverlayPalette {
 
     fn from_preset(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
-            "ember" => Some(Self::EMBER),
+            "ember" | "leonida" => Some(Self::LEONIDA),
+            "classic" => Some(Self::CLASSIC),
             "obsidian" => Some(Self::OBSIDIAN),
             "paper" => Some(Self::PAPER),
             "zinc" => Some(Self::ZINC),
@@ -377,7 +409,7 @@ impl OverlayPalette {
     }
 
     fn parse(spec: &str) -> Self {
-        let mut p = Self::EMBER;
+        let mut p = Self::LEONIDA;
         for part in spec.split(';').map(str::trim).filter(|s| !s.is_empty()) {
             if let Some((key, val)) = part.split_once('=') {
                 if key.eq_ignore_ascii_case("preset") {
@@ -397,6 +429,7 @@ impl OverlayPalette {
                     "fg" => p.fg = rgb,
                     "fg-muted" => p.fg_muted = rgb,
                     "fg-subtle" => p.fg_subtle = rgb,
+                    "heading" => p.heading = rgb,
                     "accent" => p.accent = rgb,
                     "ok" => p.ok = rgb,
                     "warn" => p.warn = rgb,
@@ -426,7 +459,7 @@ fn palette() -> &'static OverlayPalette {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(|s| OverlayPalette::parse(&s))
-            .unwrap_or(OverlayPalette::EMBER)
+            .unwrap_or(OverlayPalette::LEONIDA)
     })
 }
 
@@ -453,7 +486,7 @@ pub(crate) fn unnamed_rgb() -> [u8; 3] {
 fn tone(t: Tone) -> [u8; 3] {
     let p = palette();
     match t {
-        Tone::Heading => p.fg,
+        Tone::Heading => p.heading,
         Tone::Text => p.text(),
         Tone::Dim => p.fg_muted,
         Tone::Value => p.accent,
@@ -1148,15 +1181,19 @@ mod theme_tests {
 
     #[test]
     fn overlay_palette_parses_presets_and_token_overrides() {
-        assert_eq!(OverlayPalette::parse("ember"), OverlayPalette::EMBER);
+        assert_eq!(OverlayPalette::parse("ember"), OverlayPalette::LEONIDA);
+        assert_eq!(OverlayPalette::parse("leonida"), OverlayPalette::LEONIDA);
+        assert_eq!(OverlayPalette::parse("classic"), OverlayPalette::CLASSIC);
         assert_eq!(OverlayPalette::parse("paper"), OverlayPalette::PAPER);
         assert_eq!(OverlayPalette::parse("ink"), OverlayPalette::INK);
-        assert_eq!(OverlayPalette::parse("unknown"), OverlayPalette::EMBER);
+        assert_eq!(OverlayPalette::parse("unknown"), OverlayPalette::LEONIDA);
 
         let custom = OverlayPalette::parse("obsidian;accent=#ff5500;bg=#101010;ok=#00ff88");
         assert_eq!(custom.bg, [0x10, 0x10, 0x10]);
         assert_eq!(custom.accent, [0xff, 0x55, 0x00]);
         assert_eq!(custom.ok, [0x00, 0xff, 0x88]);
         assert_eq!(custom.fg, OverlayPalette::OBSIDIAN.fg);
+        assert_eq!(custom.heading, OverlayPalette::OBSIDIAN.fg);
+        assert_eq!(OverlayPalette::parse("heading=#00ff88").heading, [0x00, 0xff, 0x88]);
     }
 }
