@@ -18,7 +18,7 @@ import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPa
 import { loadStats, renderStatsPane } from './stats'
 import { loadProfiles, profileChip, runProfilesAction } from './profiles'
 import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './trophies-extra'
-import { confirmDownload, downloadSize, loadDlss, renderDlssPane, rtxSeries, runDlssAction } from './dlss'
+import { confirmDialog, confirmDownload, downloadSize, loadDlss, renderDlssPane, rtxSeries, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, reshadeInstalled, renderReshadePane, runReshadeAction } from './reshade'
 import heroScene from './assets/leonida.jpg?url'
 import { ingestPerf, renderPerfInner, resetPerf } from './perf'
@@ -118,6 +118,7 @@ import './vicecity.css'
 import './leonida.css'
 import './graphics.css'
 import './trophies.css'
+import './shortcuts.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
 const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
@@ -2687,6 +2688,34 @@ function commitCapturedKey(token: string): void {
   void persistBindings(t('Keybind saved'))
 }
 
+/** Settings › Game & folders: one click to the things people look for most. */
+function renderShortcutsSection(): string {
+  const item = (icon: string, label: string, desc: string, attrs: string, disabled = false) => `
+    <button type="button" class="shortcut" ${attrs}${disabled ? ' disabled' : ''}>
+      <span class="shortcut-icon">${icon}</span>
+      <span class="shortcut-text"><b>${tx(label)}</b><span>${tx(desc)}</span></span>
+    </button>`
+  const { verified, recommended } = selectedRuntimes()
+  const components = !runtimesChecked
+    ? t('Checking…')
+    : verified === recommended.length ? t('All installed') : t('{0} to download', recommended.length - verified)
+  return `
+    <div class="adv-section">
+      <h3 class="adv-section-title">${esc(t('Shortcuts'))}</h3>
+      <div class="shortcut-grid">
+        <button type="button" class="shortcut" data-tab="Runtimes">
+          <span class="shortcut-icon">${icons.runtimes}</span>
+          <span class="shortcut-text"><b>${tx('Components & downloads')}</b><span>${esc(components)}</span></span>
+        </button>
+        ${item(icons.refresh, 'Check for updates', 'Looks for a new Krypt version now.', 'data-action="check-update"', updateInstalling)}
+        ${item(icons.folder, 'Game folder', 'Opens the folder with the game files.', 'data-action="open-game-dir"', !config.paths.gameDir)}
+        ${item(icons.folder, 'Settings folder', 'Opens settings.ini and your saves.', 'data-action="open-config-dir"', !config.paths.dataDir)}
+        ${item(icons.revert, 'Reset graphics', 'Back to the game defaults, after a confirmation.', 'data-action="reset-graphics"')}
+        ${item(icons.palette, 'Launcher display', 'Language and interface size, just below.', 'data-action="focus-appearance"')}
+      </div>
+    </div>`
+}
+
 function renderAppearanceSection(): string {
   const currentLang = config.language
   const langSelectHtml = `
@@ -2984,6 +3013,7 @@ function drawSettingsTabContent(): void {
 
   if (settingsTab === 'game') {
     replaceContent(host, `
+      ${renderShortcutsSection()}
       ${renderAppearanceSection()}
       <div class="flat-rows">
         <div class="setting-row">
@@ -4247,6 +4277,41 @@ function applyBestPreset(): void {
   refreshSettingsViewPreservingFocus()
 }
 
+/** Puts settings back to the game default (removed from settings.ini) or the launch default. Returns true when launch options changed. */
+function resetSettingKeys(keys: string[]): boolean {
+  let launchChanged = false
+  for (const key of keys) {
+    if (key === 'resolution') {
+      config.launch.resolution = boot.defaultLaunch.resolution
+      launchChanged = true
+      continue
+    }
+    const def = definitions.get(key)
+    if (def && !def.launchOnly) {
+      delete values[key]
+      pendingSettingWrites[key] = 'default'
+    } else if (key in boot.defaultLaunch) {
+      Object.assign(config.launch, { [key]: boot.defaultLaunch[key as keyof LaunchOptions] })
+      launchChanged = true
+    }
+  }
+  return launchChanged
+}
+
+/** Settings › Game & folders shortcut: graphics and upscaling back to defaults, after a confirmation. */
+async function resetGraphicsSettings(): Promise<void> {
+  const ok = await confirmDialog(
+    t('Reset graphics settings?'),
+    t('Graphics, upscaling and frame generation go back to the game defaults. Your keybinds, paths and mods do not change.'),
+    t('Reset'),
+  )
+  if (!ok) return
+  const launchChanged = resetSettingKeys([...graphicsTabFields, ...postfxFields, ...worldFields, ...upscalingTabFields])
+  if (tab === 'Settings') drawSettingsTabContent()
+  if (launchChanged) await saveConfig(t('Graphics settings reset'))
+  await flushSettingWrites(t('Graphics settings reset'))
+}
+
 async function resetActiveSettingsTab(): Promise<void> {
   if (settingsTab === 'keybinds') {
     capturingBind = null
@@ -4254,26 +4319,7 @@ async function resetActiveSettingsTab(): Promise<void> {
     return
   }
 
-  const resetKeys = (keys: string[]) => {
-    let launchChanged = false
-    for (const key of keys) {
-      if (key === 'resolution') {
-        config.launch.resolution = boot.defaultLaunch.resolution
-        launchChanged = true
-        continue
-      }
-      const def = definitions.get(key)
-      if (def && !def.launchOnly) {
-        delete values[key]
-        pendingSettingWrites[key] = 'default'
-      } else if (key in boot.defaultLaunch) {
-        Object.assign(config.launch, { [key]: boot.defaultLaunch[key as keyof LaunchOptions] })
-        launchChanged = true
-      }
-    }
-    return launchChanged
-  }
-
+  const resetKeys = resetSettingKeys
   let launchChanged = false
   let tabLabel = ''
   if (settingsTab === 'graphics') {
@@ -4814,6 +4860,21 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'open-logs':
       await invoke<void>('open_logs')
       break
+    case 'open-game-dir':
+      await invoke<void>('open_game_dir', { path: config.paths.gameDir })
+      break
+    case 'open-config-dir':
+      await invoke<void>('open_config_dir', { dataDir: config.paths.dataDir })
+      break
+    case 'reset-graphics':
+      await resetGraphicsSettings()
+      break
+    case 'focus-appearance': {
+      const target = el('launcher-language')
+      target?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      target?.focus({ preventScroll: true })
+      break
+    }
     case 'open-link':
       await invoke<void>('open_link', { name: triggerBtn?.dataset.link ?? '' })
       break

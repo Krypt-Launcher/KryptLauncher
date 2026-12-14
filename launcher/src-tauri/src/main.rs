@@ -936,6 +936,29 @@ fn open_cache(path: PathBuf) -> Reply<()> {
     })())
 }
 
+/// Opens the game folder (the one holding the game executable) in Explorer.
+#[tauri::command]
+fn open_game_dir(path: PathBuf) -> Reply<()> {
+    reply(validate_path("gameDir", &path).and_then(|_| open_directory(&path)))
+}
+
+/// Opens the folder holding settings.ini and the saves (`<data>\7952987A`).
+#[tauri::command]
+fn open_config_dir(data_dir: PathBuf) -> Reply<()> {
+    reply((|| {
+        ensure!(data_dir.is_absolute(), "Choose the data folder in Settings first.");
+        let dir = config::data_dir(&data_dir)?.join(save_import::TITLE);
+        open_directory(&dir)
+    })())
+}
+
+#[test]
+fn open_game_dir_rejects_a_folder_without_the_game() {
+    let temp = tempfile::tempdir().unwrap();
+    assert!(open_game_dir(temp.path().to_owned()).is_err());
+    assert!(open_config_dir(PathBuf::from("relative")).is_err());
+}
+
 #[test]
 fn open_cache_rejects_missing_or_relative_paths_without_creating_them() {
     let temp = tempfile::tempdir().unwrap();
@@ -1094,6 +1117,8 @@ fn main() {
             install_update,
             open_logs,
             open_cache,
+            open_game_dir,
+            open_config_dir,
             list_mods,
             check_mods_dir,
             toggle_mod,
