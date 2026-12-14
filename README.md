@@ -1,24 +1,16 @@
 # Krypt
 
-**Krypt par M&M Dev.**
-
-**[💬 Rejoindre le Discord Krypt](https://discord.gg/PAzqCp5sev)**
+**[💬 Rejoindre le Discord Krypt](https://discord.gg/suMdR9XA5)**
 
 Krypt is a high-performance standalone Windows x64 compatibility layer and launcher for an Xbox Series title. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup.
 
-Krypt is developed by **M&M Dev**. Its runtime is based on VODKA by skuza and on `larp` (see Credits). It is distributed under the GNU GPL v3 or later (see `LICENSE`), with full credit to the original authors and contributors listed under **Credits** below.
+Krypt is a fork of [M&M Dev](https://github.com/morodevx/Krypt) by **M&M Dev**, itself a fork of `larp`. It is distributed under the GNU GPL v3 or later (see `LICENSE`), with full credit to the original authors and contributors listed under **Credits** below. The upstream changelog is kept in `docs/UPSTREAM-CHANGELOG.md`.
 
 **This repository and its release ZIP contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
 
-## Installation rapide (joueurs)
-
-1. Télécharge **Krypt-Setup.exe** dans la dernière [release](https://github.com/morodevx/Krypt/releases/latest).
-2. Lance-le et suis l'installation, puis ouvre **Krypt** depuis le bureau.
-3. Le launcher trouve ton jeu, installe ce qu'il faut et règle les graphismes tout seul. Rejoins le Discord puis clique sur **Jouer**.
-
 ## Community & support
 
-- Chat, help and news: [Krypt on Discord](https://discord.gg/PAzqCp5sev)
+- Chat, help and news: [Krypt on Discord](https://discord.gg/suMdR9XA5)
 
 ## Requirements
 
@@ -264,7 +256,7 @@ The script builds `krypt.exe` with `-C target-cpu=x86-64-v3` and bundles it with
 
 Krypt is licensed under **GPL-3.0-or-later**. Third-party source retains its upstream notices. Publish each binary release alongside equivalent access to the complete corresponding source for that exact build at no additional charge, including its build scripts, shader sources, and launcher sources when applicable. See [LICENSE](LICENSE) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).
 
-- **VODKA**, by skuza and contributors, is the project Krypt is forked from. Krypt keeps its code, history and GPL-3.0-or-later license. [VODKA](https://github.com/skuza-oss/vodka).
+- **M&M Dev**, by M&M Dev and contributors, is the project Krypt is forked from. Krypt keeps its code, history and GPL-3.0-or-later license. [M&M Dev](https://github.com/morodevx/Krypt).
 - **VIctory**, by Marvisak and contributors, provides the original Xbox Series compatibility layer. [VIctory](https://github.com/Marvisak/VIctory).
 - **XCL**, by ivall and contributors, served as a reference for title behavior. The resulting fixes were written in VIctory's code. [XCL](https://github.com/ivall/xcl).
 - **Darner**, by TrustNo1 and contributors, provided mouse and keyboard bindings, 1:1 mouse look, map and menu hooks, and post-processing shader/hook strips (`depth_of_field`, `vignette`, `aim_vignette`, `dark_edges`, originally by way of VIda and ZiZc3's VI-Patch) ported from `v2026.12.04.01`. Darner also provided the benchmark baseline. [Darner](https://git.gtahub.st/TrustNo1/Darner).
