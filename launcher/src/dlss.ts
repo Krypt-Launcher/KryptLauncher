@@ -119,15 +119,16 @@ export function downloadSize(bytes: number | null | undefined): string {
  * Asks before any download: Krypt never downloads on its own. Lists each
  * package with its size and the total when every size is known.
  */
-export function confirmDownload(list: Package[]): Promise<boolean> {
-  if (!list.length) return Promise.resolve(false)
+export async function confirmDownload(packages: Package[]): Promise<boolean> {
+  if (!packages.length) return false
+  const list = await withDownloadSizes(packages)
   const rows: [string, string][] = list.map(pkg => [
     pkg.status === 'Missing' ? pkg.title : t('{0} (update or repair)', pkg.title),
-    downloadSize(pkg.size),
+    pkg.size ? downloadSize(pkg.size) : '',
   ])
   const known = list.every(pkg => pkg.size)
   const total = list.reduce((sum, pkg) => sum + (pkg.size ?? 0), 0)
-  if (list.length > 1) rows.push([t('Total'), known ? downloadSize(total) : t('at least {0}', downloadSize(total))])
+  if (list.length > 1 && total) rows.push([t('Total'), known ? downloadSize(total) : t('at least {0}', downloadSize(total))])
   return confirmDialog(
     list.length === 1 ? t('Download {0}?', list[0].title) : t('Download {0} components?', list.length),
     list.length === 1
@@ -137,6 +138,24 @@ export function confirmDownload(list: Package[]): Promise<boolean> {
     false,
     rows,
   )
+}
+
+const remoteSizes = new Map<string, number>()
+
+/**
+ * Fills in the sizes the launcher does not pin (files fetched one by one
+ * from GitHub): the official server is asked for them, without
+ * downloading anything. Gives up after a few seconds; a size the server
+ * does not give stays unknown and its cell stays empty.
+ */
+async function withDownloadSizes(list: Package[]): Promise<Package[]> {
+  const ids = list.filter(pkg => !pkg.size && !remoteSizes.has(pkg.id)).map(pkg => pkg.id)
+  if (ids.length) {
+    const answer = invoke<{ id: string; size: number | null }[]>('runtime_download_sizes', { ids }).catch(() => [])
+    const timeout = new Promise<{ id: string; size: number | null }[]>(resolve => setTimeout(() => resolve([]), 6000))
+    for (const { id, size } of await Promise.race([answer, timeout])) if (size) remoteSizes.set(id, size)
+  }
+  return list.map(pkg => (pkg.size || !remoteSizes.has(pkg.id) ? pkg : { ...pkg, size: remoteSizes.get(pkg.id) }))
 }
 
 /** RTX generation from the GPU name: 20, 30, 40, 50… or null when not an RTX card. */
