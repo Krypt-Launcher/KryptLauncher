@@ -160,7 +160,7 @@ fn validate_legacy(title: &Path, dir: &Path, name: &str) -> io::Result<()> {
     save_layout::legacy_contents(dir).map(|_| ())
 }
 
-fn validate_staged_saves(saves: &Path) -> Result<()> {
+pub(crate) fn validate_staged_saves(saves: &Path) -> Result<()> {
     let mut unusable = Vec::new();
     for profile in staged_dirs(saves)? {
         for title in staged_dirs(&profile)? {
@@ -202,7 +202,7 @@ fn validate_staged_saves(saves: &Path) -> Result<()> {
     Ok(())
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<u64> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<u64> {
     // A mapped drive and its UNC path need not canonicalize alike. Never
     // descend into our own randomly named staging folder through an alias.
     let staging_name = to.parent().and_then(Path::file_name);
@@ -281,7 +281,7 @@ pub(crate) fn import_saves(source: &Path, data_dir: &Path) -> Result<String> {
     Ok(format!("Imported {copied} save files.{note}"))
 }
 
-fn install_staged_saves(staged: &Path, title: &Path) -> Result<Option<PathBuf>> {
+pub(crate) fn install_staged_saves(staged: &Path, title: &Path) -> Result<Option<PathBuf>> {
     let to = title.join("saves");
     let backup = match fs::symlink_metadata(&to) {
         Ok(metadata) => {
