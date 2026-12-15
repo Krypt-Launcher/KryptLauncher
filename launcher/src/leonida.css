@@ -6,7 +6,7 @@
 :root[data-theme="ember"] {
   --lh-glass: rgba(24, 9, 40, 0.62);
   --lh-glass-strong: rgba(20, 7, 34, 0.78);
-  --lh-panel: #1c0a2e;
+  --lh-panel: rgba(24, 8, 40, 0.8);
   --lh-edge: rgba(255, 120, 210, 0.25);
   --lh-muted: #cdbfe6;
   --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
@@ -124,10 +124,17 @@
 }
 /* Every page but Home: the artwork (and its baked-in logo) is at most
  * 1400 px wide, so the logo (it ends at 17.4 % of the artwork's width) stays
- * above the sidebar, at the left. The content panel is opaque and takes the
- * whole height next to the sidebar. */
+ * above the sidebar, at the left. A blurred copy of the scene fills the
+ * window behind the content panel, which is dark glass (80 %) over it and
+ * takes the whole height next to the sidebar. */
 :root[data-theme="ember"]:not([data-tab="Play"]) { --lh-art-width: min(100vw, 210vh, 1400px); }
-:root[data-theme="ember"]:not([data-tab="Play"]) .app-backdrop img.app-backdrop-fill { display: none; }
+:root[data-theme="ember"]:not([data-tab="Play"]) .app-backdrop img.app-backdrop-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.1) brightness(0.7);
+}
 :root[data-theme="ember"]:not([data-tab="Play"]) .app-backdrop img:not(.app-backdrop-fill) {
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 22%, transparent 34%);
   -webkit-mask-composite: source-in;
@@ -139,8 +146,8 @@
   background: var(--lh-panel);
   border-color: rgba(255, 120, 210, 0.32);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 /* Larger text in the settings rows: they were hard to read on big screens. */
 :root[data-theme="ember"] .setting-label { font-size: 14.5px; }
