@@ -6,6 +6,7 @@
 :root[data-theme="ember"] {
   --lh-glass: rgba(24, 9, 40, 0.62);
   --lh-glass-strong: rgba(20, 7, 34, 0.78);
+  --lh-panel: #150823;
   --lh-edge: rgba(255, 120, 210, 0.25);
   --lh-muted: #cdbfe6;
   --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
@@ -123,16 +124,23 @@
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-/* The logo is part of the artwork, so it grows with the window width while
- * the sidebar keeps its size. Past about 1400 px the logo (it ends at 17.4 %
- * of the artwork's width, its bottom sits at --lh-top) would reach under the
- * content panel: the panel then starts at the sidebar's top, under the logo,
- * so both glass panels stay side by side with no gap. */
+/* Every page but Home: the artwork (and its baked-in logo) is at most
+ * 1400 px wide, so the logo (it ends at 17.4 % of the artwork's width) stays
+ * above the sidebar, at the left. The content panel is opaque and takes the
+ * whole height next to the sidebar. */
+:root[data-theme="ember"]:not([data-tab="Play"]) { --lh-art-width: min(100vw, 210vh, 1400px); }
+:root[data-theme="ember"]:not([data-tab="Play"]) .app-backdrop img.app-backdrop-fill { display: none; }
+:root[data-theme="ember"]:not([data-tab="Play"]) .app-backdrop img:not(.app-backdrop-fill) {
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 22%, transparent 34%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 22%, transparent 34%);
+  mask-composite: intersect;
+}
 :root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
   width: auto;
-  --lh-panel-top: clamp(8px, calc((var(--lh-art-width) * 0.18 - var(--rail-width, 238px) - 16px) * 1000), calc(var(--lh-top) - var(--titlebar-height, 34px)));
-  margin-top: var(--lh-panel-top);
-  min-height: calc(100% - var(--lh-panel-top) - 12px);
+  background: var(--lh-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 /* Larger text in the settings rows: they were hard to read on big screens. */
 :root[data-theme="ember"] .setting-label { font-size: 14.5px; }
