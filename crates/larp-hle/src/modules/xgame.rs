@@ -176,7 +176,9 @@ extern "system" fn write_event(
 }
 
 /// Game events shown per name before only achievement ones are.
-const EVENT_SAMPLES: u32 = 20;
+/// Test build only: high enough to log every event of a play session, so a
+/// normal unlock can be traced. PR 17 keeps 20.
+const EVENT_SAMPLES: u32 = 20_000;
 
 /// Whether to show this event: one of the first of its name, or one that
 /// mentions an achievement.
