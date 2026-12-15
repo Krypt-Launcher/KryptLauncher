@@ -1,6 +1,6 @@
 //! The title's own id (from its manifest), which runtime areas exist, and
 //! game invites and events. Offline no invite arrives and events go
-//! nowhere.
+//! nowhere, but the trophy tracker sees them (event-based achievements).
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use std::ffi::{CStr, c_char, c_void};
@@ -140,22 +140,56 @@ extern "system" fn unregister(_: This, _token: u64, _wait: bool) -> bool {
     true
 }
 
-/// Accepted and dropped; the name goes to the debug log.
+/// Accepted and not sent anywhere. Game events (`XGameEventWrite`) are how
+/// a title drives event-based achievements, so each is shown to the trophy
+/// tracker: the first [`EVENT_SAMPLES`] of every name with their
+/// dimensions and measurements, and every one that mentions an achievement.
 extern "system" fn write_event(
     _: This,
     _user: *const c_void,
     _service_config: *const c_char,
     _session: *const c_char,
     name: *const c_char,
-    _dimensions: *const c_char,
-    _measurements: *const c_char,
+    dimensions: *const c_char,
+    measurements: *const c_char,
 ) -> HRESULT {
-    if !name.is_null() {
-        // SAFETY: a non-null name is a NUL-terminated string.
-        let name = unsafe { CStr::from_ptr(name) }.to_string_lossy();
-        tracing::trace!(%name, "game event: dropped");
+    let read = |p: *const c_char| {
+        // SAFETY: a non-null pointer is a NUL-terminated string.
+        (!p.is_null()).then(|| unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned())
+    };
+    if let Some(name) = read(name) {
+        let dimensions = read(dimensions).unwrap_or_default();
+        let measurements = read(measurements).unwrap_or_default();
+        tracing::trace!(%name, "game event: not sent");
+        if let Some(id) = crate::trophy_xbl::event_completed(&name, &dimensions, &measurements) {
+            crate::trophy_events::unlock(&id, "xbox-event");
+        }
+        if sample_event(&name, &dimensions, &measurements) {
+            let cut = |t: &str| t.chars().take(400).collect::<String>();
+            crate::trophy_events::event(
+                "game-event",
+                &format!("{name} dims={} meas={}", cut(&dimensions), cut(&measurements)),
+            );
+        }
     }
     S_OK
+}
+
+/// Game events shown per name before only achievement ones are.
+const EVENT_SAMPLES: u32 = 20;
+
+/// Whether to show this event: one of the first of its name, or one that
+/// mentions an achievement.
+fn sample_event(name: &str, dimensions: &str, measurements: &str) -> bool {
+    static SEEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<String, u32>>> =
+        std::sync::LazyLock::new(Default::default);
+    let achievement = [name, dimensions, measurements]
+        .iter()
+        .any(|t| t.to_ascii_lowercase().contains("achiev"));
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    let count = seen.entry(name.to_owned()).or_insert(0);
+    *count = count.saturating_add(1);
+    achievement || *count <= EVENT_SAMPLES
 }
 
 static TITLE_VTABLE: Methods<5> = Methods([
@@ -187,3 +221,18 @@ static EVENTS_VTABLE: Methods<4> = Methods([
     add_ref as *const (),
     write_event as *const (), // 0x18
 ]);
+
+#[cfg(test)]
+mod event_tests {
+    use super::{EVENT_SAMPLES, sample_event};
+
+    #[test]
+    fn samples_each_name_then_only_achievement_events() {
+        for _ in 0..EVENT_SAMPLES {
+            assert!(sample_event("PlayerMoved", "{}", "{}"));
+        }
+        assert!(!sample_event("PlayerMoved", "{}", "{}"));
+        assert!(sample_event("PlayerMoved", r#"{"AchievementId":"3"}"#, "{}"));
+        assert!(sample_event("AchievementUpdate", "{}", "{}"));
+    }
+}

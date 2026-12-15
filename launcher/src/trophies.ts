@@ -44,6 +44,11 @@ export interface Progress {
   hints: Record<string, number>
   playtime: number
   eventsOffset: number
+  xbox?: {
+    seen: Record<string, { first: number; baseline: boolean }>
+    baselineUntil: number | null
+    links: Record<string, string>
+  }
 }
 
 export interface TrophyView {

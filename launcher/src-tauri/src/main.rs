@@ -899,6 +899,13 @@ fn trophies_test_popup(app: tauri::AppHandle, state: State<'_, Launcher>, name: 
 }
 
 #[tauri::command]
+async fn trophies_xbox_link(state: State<'_, Launcher>, xbox_id: String, trophy: Option<String>) -> Reply<()> {
+    let base = profiles::root(&profiles::root(&state.base));
+    let result = async_runtime::spawn_blocking(move || trophies::xbox_link(&base, &xbox_id, trophy.as_deref())).await;
+    reply(result.map_err(anyhow::Error::from).and_then(|r| r))
+}
+
+#[tauri::command]
 async fn trophies_reset(state: State<'_, Launcher>, ids: Vec<String>) -> Reply<usize> {
     let base = profiles::root(&profiles::root(&state.base));
     let result = async_runtime::spawn_blocking(move || trophies::reset(&base, &ids)).await;
@@ -1248,6 +1255,7 @@ fn main() {
             trophies_settings,
             trophies_debug_unlock,
             trophies_test_popup,
+            trophies_xbox_link,
             trophies_reset,
             trophies_export,
             trophies_import,
