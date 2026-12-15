@@ -164,6 +164,31 @@ function trophyOptions(v: TrophyView, all = true): string {
     .join('')
 }
 
+/** The game's own achievement ids seen so far, and the trophy each stands for. */
+function xboxSection(v: TrophyView): string {
+  const xbox = v.progress.xbox
+  const ids = Object.keys(xbox?.seen ?? {}).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b))
+  const builtIn = (id: string) => v.list.trophies.find(tr => tr.xboxId === id)
+  const rows = ids.map(id => {
+    const seen = xbox!.seen[id]
+    const linked = builtIn(id)?.id ?? xbox!.links[id] ?? ''
+    const time = new Date(seen.first * 1000).toLocaleString(getLanguage())
+    const options = [`<option value=""${linked ? '' : ' selected'}>${tx('Not linked')}</option>`]
+      .concat([...v.list.trophies].sort((a, b) => a.order - b.order)
+        .map(tr => `<option value="${esc(tr.id)}"${tr.id === linked ? ' selected' : ''}>${esc(tr.name)}</option>`))
+      .join('')
+    return `<li class="trophy-xbox-row">
+      <span class="trophy-xbox-id">#${esc(id)}</span>
+      <span class="setting-desc">${esc(time)} · ${seen.baseline ? tx('earned before Krypt watched') : tx('new while playing')}</span>
+      <select class="input" data-xbox-link="${esc(id)}"${builtIn(id) ? ' disabled' : ''}>${options}</select>
+    </li>`
+  })
+  return `
+      <div class="card-head"><span class="section-title">${tx('Game achievements received')}</span></div>
+      <p class="setting-desc trophy-card-intro">${tx('Each achievement the game reports, by its own number. Link a number to the trophy it stands for once you know which one it is: the next time, it unlocks that trophy. A number seen for the first time while you play is the achievement you just earned.')}</p>
+      <ul class="trophy-rules">${rows.join('') || `<li class="empty-state">${tx('No game achievement received yet.')}</li>`}</ul>`
+}
+
 function ruleText(rule: Rule, v: TrophyView): string {
   const trophy = v.list.trophies.find(tr => tr.id === rule.trophy)?.name ?? rule.trophy
   const tr = rule.trigger
@@ -213,6 +238,8 @@ addTrophySection(v => {
           </div>
         </div>
       </div>
+
+      ${xboxSection(v)}
 
       <div class="card-head"><span class="section-title">${tx('Tracker state')}</span></div>
       <dl class="trophy-debug-state" id="trophy-debug-state">${tx('Loading…')}</dl>
@@ -301,6 +328,7 @@ export async function runTrophiesExtraAction(
   config: unknown,
   rerender: () => unknown,
 ): Promise<boolean> {
+  redraw = rerender
   const v = currentView()
   try {
     switch (name) {
@@ -385,9 +413,25 @@ export async function runTrophiesExtraAction(
   return true
 }
 
+/** Redraws the Trophies page: kept from the last action or key handled here. */
+let redraw: () => unknown = () => undefined
+
+// A game achievement's trophy chosen in debug mode.
+document.addEventListener('change', event => {
+  const target = event.target
+  if (!(target instanceof HTMLSelectElement) || target.dataset.xboxLink === undefined) return
+  const xboxId = target.dataset.xboxLink
+  const trophy = target.value || null
+  void invoke('trophies_xbox_link', { xboxId, trophy })
+    .then(() => setTrophyMessage(trophy ? t('Game achievement #{0} linked.', xboxId) : t('Game achievement #{0} unlinked.', xboxId)))
+    .catch(error => setTrophyMessage(t(String(error)), true))
+    .then(() => loadTrophies(redraw))
+})
+
 /** Ctrl+Shift+D on the Trophies page switches debug mode. */
 export function handleTrophyDebugKey(event: KeyboardEvent, onTrophies: boolean, rerender: () => unknown): boolean {
   if (!onTrophies || !event.ctrlKey || !event.shiftKey || event.key.toLowerCase() !== 'd') return false
+  redraw = rerender
   event.preventDefault()
   setDebug(!debugEnabled())
   void invoke<Rule[]>('trophies_rules').then(r => {

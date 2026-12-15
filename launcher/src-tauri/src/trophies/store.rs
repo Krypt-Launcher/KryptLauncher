@@ -91,6 +91,45 @@ pub struct Progress {
     /// How far the runtime's event file has been read, in bytes.
     #[serde(default)]
     pub events_offset: u64,
+    /// The game's own achievement ids seen so far (see [`XboxAchievements`]).
+    #[serde(default)]
+    pub xbox: XboxAchievements,
+}
+
+/// What the launcher knows of the game's own achievement ids.
+///
+/// When an achievement unlocks, the game reports it together with every
+/// achievement already earned (one `AchievementUpdate` each), so an id is
+/// new only if it was never seen before. The first report the launcher ever
+/// sees has nothing to compare with: everything in it, for
+/// [`BASELINE_SECS`], is the save's earlier progress and is recorded
+/// without a notification.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct XboxAchievements {
+    /// Game achievement id -> when it was first seen.
+    #[serde(default)]
+    pub seen: BTreeMap<String, XboxSeen>,
+    /// Until when (Unix seconds) reports belong to the first one.
+    #[serde(default)]
+    pub baseline_until: Option<u64>,
+    /// Game achievement id -> Krypt trophy id, linked by the player in
+    /// Trophy Debug mode (the built-in list's `xboxId` comes first).
+    #[serde(default)]
+    pub links: BTreeMap<String, String>,
+}
+
+/// How long the first report the launcher sees lasts: the game sends one
+/// line a second or so per earned achievement.
+pub const BASELINE_SECS: u64 = 120;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct XboxSeen {
+    /// Unix seconds.
+    pub first: u64,
+    /// Seen in the first report: earned before the launcher was watching.
+    pub baseline: bool,
 }
 
 #[derive(Serialize, Deserialize)]

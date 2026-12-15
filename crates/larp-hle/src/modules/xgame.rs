@@ -161,6 +161,9 @@ extern "system" fn write_event(
         let dimensions = read(dimensions).unwrap_or_default();
         let measurements = read(measurements).unwrap_or_default();
         tracing::trace!(%name, "game event: not sent");
+        if let Some(id) = crate::trophy_xbl::event_completed(&name, &dimensions, &measurements) {
+            crate::trophy_events::unlock(&id, "xbox-event");
+        }
         if sample_event(&name, &dimensions, &measurements) {
             let cut = |t: &str| t.chars().take(400).collect::<String>();
             crate::trophy_events::event(
