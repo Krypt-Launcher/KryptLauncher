@@ -124,13 +124,19 @@
   backdrop-filter: blur(10px);
 }
 /* The logo is part of the artwork, so it grows with the window width while
- * the sidebar keeps its size. Past about 1300 px the logo (it ends at 17.4 %
- * of the artwork's width) would reach under the content panel: the panel
- * then starts right of it instead of covering it. */
+ * the sidebar keeps its size. Past about 1400 px the logo (it ends at 17.4 %
+ * of the artwork's width, its bottom sits at --lh-top) would reach under the
+ * content panel: the panel then starts at the sidebar's top, under the logo,
+ * so both glass panels stay side by side with no gap. */
 :root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
   width: auto;
-  margin-left: max(16px, calc(var(--lh-art-width) * 0.18 - var(--rail-width, 238px)));
+  --lh-panel-top: clamp(8px, calc((var(--lh-art-width) * 0.18 - var(--rail-width, 238px) - 16px) * 1000), calc(var(--lh-top) - var(--titlebar-height, 34px)));
+  margin-top: var(--lh-panel-top);
+  min-height: calc(100% - var(--lh-panel-top) - 12px);
 }
+/* Larger text in the settings rows: they were hard to read on big screens. */
+:root[data-theme="ember"] .setting-label { font-size: 14.5px; }
+:root[data-theme="ember"] .setting-desc { font-size: 12.5px; }
 :root[data-tab="Play"] .page-head { display: none; }
 /* Home: a notice starts right of the artwork's logo (about 16 % of the
  * artwork's width), so it never covers it on a wide screen. */
