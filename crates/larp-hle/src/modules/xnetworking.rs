@@ -120,8 +120,19 @@ extern "system" fn verify_certificate(
     UNREACHABLE
 }
 
+/// Test build only: internet access (level 3) over unmetered (cost 1)
+/// Ethernet (IANA type 6), to see whether the title then reports
+/// achievements while playing instead of only when it loads.
+const ONLINE: ConnectivityHint = ConnectivityHint {
+    level: 3,
+    cost: 1,
+    interface_type: 6,
+    ..OFFLINE
+};
+
 extern "system" fn connectivity_hint(_: This, out: *mut ConnectivityHint) -> HRESULT {
-    put(out, OFFLINE)
+    crate::trophy_events::event_once("connectivity-hint", "asked: answered internet access (test build)");
+    put(out, ONLINE)
 }
 
 /// The hint never changes offline, so the callback never runs.
