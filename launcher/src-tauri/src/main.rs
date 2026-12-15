@@ -13,6 +13,7 @@ mod process;
 mod reshade;
 mod runtimes;
 mod save_import;
+mod save_library;
 mod settings;
 mod profiles;
 mod stats;
@@ -359,6 +360,85 @@ fn import_saves(state: State<'_, Launcher>, source: PathBuf, data_dir: PathBuf) 
         return Err("Stop the current operation before importing saves.".into());
     }
     reply(save_import::import_saves(&source, &data_dir))
+}
+
+/// Holds the same locks as an import and refuses while the game runs, so a
+/// save is never swapped under a running game.
+fn save_operation<T>(state: &Launcher, action: impl FnOnce(&Path) -> Result<T>) -> Reply<T> {
+    let _operation = state
+        .operations
+        .try_lock()
+        .map_err(|_| "Another launcher operation is in progress".to_owned())?;
+    let _settings = state.settings_io.lock().unwrap();
+    if state.runner.busy() {
+        return Err("Close the game before changing saves.".into());
+    }
+    reply(action(&state.base))
+}
+
+#[tauri::command]
+async fn save_library(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<save_library::Library> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || save_library::list(&base, &data_dir))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn save_library_add(state: State<'_, Launcher>, source: PathBuf, name: String) -> Reply<save_library::Entry> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || save_operation(&state, |base| save_library::add(base, &source, &name)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn save_library_snapshot(state: State<'_, Launcher>, data_dir: PathBuf, name: String) -> Reply<save_library::Entry> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || save_operation(&state, |base| save_library::snapshot(base, &data_dir, &name)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn save_library_install(
+    state: State<'_, Launcher>,
+    data_dir: PathBuf,
+    id: String,
+    backup_name: String,
+) -> Reply<save_library::Installed> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        save_operation(&state, |base| save_library::install(base, &data_dir, &id, &backup_name))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+fn save_library_rename(state: State<'_, Launcher>, id: String, name: String) -> Reply<save_library::Entry> {
+    reply(save_library::rename(&state.base, &id, &name))
+}
+
+#[tauri::command]
+fn save_library_remove(state: State<'_, Launcher>, id: String) -> Reply<()> {
+    save_operation(&state, |base| save_library::remove(base, &id))
+}
+
+#[tauri::command]
+fn open_save_library(state: State<'_, Launcher>) -> Reply<()> {
+    let dir = save_library::root(&state.base);
+    reply(fs::create_dir_all(&dir).context("Creating the save library").and_then(|_| open_directory(&dir)))
+}
+
+#[tauri::command]
+fn open_game_saves(data_dir: PathBuf) -> Reply<()> {
+    reply((|| {
+        ensure!(data_dir.is_absolute(), "Choose the data folder in Settings first.");
+        let dir = save_library::target(&data_dir)?;
+        fs::create_dir_all(&dir)?;
+        open_directory(&dir)
+    })())
 }
 
 #[tauri::command]
@@ -1049,6 +1129,14 @@ fn main() {
             install_update,
             open_logs,
             open_cache,
+            save_library,
+            save_library_add,
+            save_library_snapshot,
+            save_library_install,
+            save_library_rename,
+            save_library_remove,
+            open_save_library,
+            open_game_saves,
             list_mods,
             check_mods_dir,
             toggle_mod,

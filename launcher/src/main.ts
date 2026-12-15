@@ -2,6 +2,7 @@ import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, type ModChange, type ModList } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
+import { loadSaveLibrary, renderSavesPane, runSavesAction, type SavesContext } from './saves'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
 import { loadStats, renderStatsPane } from './stats'
 import { loadProfiles, profileChip, runProfilesAction } from './profiles'
@@ -104,6 +105,7 @@ import './style.css'
 import './shell.css'
 import './vicecity.css'
 import './leonida.css'
+import './saves.css'
 
 /** Krypt logo: a hexagon in the accent colour around a K. */
 const KRYPT_MARK = `<svg class="krypt-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="krypt-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><clipPath id="krypt-sun-cut"><rect width="100" height="56"/><rect y="60" width="100" height="7"/><rect y="71" width="100" height="5"/><rect y="80" width="100" height="4"/><rect y="88" width="100" height="3"/></clipPath></defs><circle cx="50" cy="50" r="44" fill="url(#krypt-sun)" clip-path="url(#krypt-sun-cut)"/><g transform="skewX(-10) translate(9 0)" fill="#0b0912"><path d="M33 22h11v56H33z"/><path d="M46 50 63 22h13L58 50l20 28H64z"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#9b5cff" stroke-width="3" opacity=".75"/></svg>`
@@ -124,6 +126,7 @@ const TABS: { id: Tab; label: string; icon: string; group: string }[] = [
   { id: 'Reshade', label: 'ReShade', icon: icons.palette, group: 'Graphics' },
   { id: 'Dlss', label: 'NVIDIA DLSS', icon: icons.spark, group: 'Graphics' },
   { id: 'Setup', label: 'PC Setup', icon: icons.setup, group: 'System' },
+  { id: 'Saves', label: 'Saves', icon: icons.folder, group: 'System' },
   { id: 'Runtimes', label: 'Runtimes', icon: icons.runtimes, group: 'System' },
   { id: 'Console', label: 'Console', icon: icons.console, group: 'System' },
 ]
@@ -167,7 +170,7 @@ const NAV: { label: string; icon: string; tabs: Tab[]; group: string }[] = [
   { label: 'Graphics', icon: LH_ICONS.screen, tabs: ['Reshade', 'Dlss'], group: 'Game' },
   { label: 'Mods & Extensions', icon: LH_ICONS.pad, tabs: ['Mods', 'Cheats'], group: 'Game' },
   { label: 'Monitoring', icon: LH_ICONS.chart, tabs: ['Stats', 'Trophies'], group: 'Game' },
-  { label: 'Maintenance', icon: LH_ICONS.wrench, tabs: ['Setup', 'Console'], group: 'Game' },
+  { label: 'Maintenance', icon: LH_ICONS.wrench, tabs: ['Setup', 'Saves', 'Console'], group: 'Game' },
   { label: 'Settings', icon: LH_ICONS.gear, tabs: ['Settings'], group: 'Game' },
 ]
 
@@ -832,6 +835,11 @@ function ingestLogMetrics(line: LogLine): void {
  * Chrome, Navigation & Live Indicator Updates
  * ============================================================================ */
 
+/** What the Saves page needs: the checked data folder, and whether a save may change now. */
+function savesContext(): SavesContext {
+  return { dataDir: pathStates.dataDir.state === 'ok' ? config.paths.dataDir : '', locked: !!process?.active || !!updateInstalling }
+}
+
 function getPageTitleHtml(): string {
   if (tab === 'Setup') return esc(t('PC Setup'))
   if (tab !== 'Play') return esc(t(TABS.find(item => item.id === tab)?.label ?? tab))
@@ -849,6 +857,8 @@ function getTopbarSubtitle(): string {
         : t('Select the game folder and krypt.exe.')
     case 'Setup':
       return t('Check your PC for common problems.')
+    case 'Saves':
+      return t('Kept in Krypt, installed where the game reads them.')
     case 'Settings':
       return t('Saves automatically. Restart the game to apply changes.')
     case 'Mods':
@@ -3381,6 +3391,9 @@ function renderPane(): void {
       replaceContent(pane, renderSetup())
       if (document.activeElement?.id === 'saves-heading') document.activeElement.scrollIntoView({ block: 'start' })
       break
+    case 'Saves':
+      replaceContent(pane, renderSavesPane(savesContext()))
+      break
     case 'Settings':
       pane.innerHTML = renderSettings()
       drawSettingsTabContent()
@@ -4290,6 +4303,7 @@ function selectTab(next: Tab, focus = false, fromMenu = false): void {
     if (tab === 'Play' && reshadeInstalled() === null) void loadReshade(config.paths.larpExe, () => tab === 'Play' && updateQuickGraphics())
     if (tab === 'Runtimes' && !runtimeBusy) void refreshRuntimes()
     if (tab === 'Setup') void refreshSetup()
+    if (tab === 'Saves') void loadSaveLibrary(savesContext().dataDir, () => tab === 'Saves' && renderPane())
     if (tab === 'Mods') void refreshMods()
     if (tab === 'Reshade') void loadReshade(config.paths.larpExe, () => tab === 'Reshade' && renderPane())
     if (tab === 'Dlss') void loadDlss(config, () => tab === 'Dlss' && renderPane())
@@ -4312,6 +4326,8 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     await runDlssAction(name, triggerBtn, config, () => tab === 'Dlss' && renderPane())
     return
   }
+  // The LarpCity import buttons (saves-browse, saves-import) stay below, synchronous up to their first IPC.
+  if (name.startsWith('saves-') && name !== 'saves-browse' && name !== 'saves-import' && (await runSavesAction(name, triggerBtn, savesContext(), () => tab === 'Saves' && renderPane()))) return
   if (name.startsWith('profiles-')) {
     await runProfilesAction(name, triggerBtn, () => tab === 'Stats' && renderPane(), async () => {
       await loadStats(() => tab === 'Stats' && renderPane())
@@ -5420,6 +5436,7 @@ async function main(): Promise<void> {
       const wasActive = !!process?.active
       process = payload
       if (tab === 'Mods' && wasActive !== process.active) renderPane()
+      if (tab === 'Saves' && wasActive && !process.active) void loadSaveLibrary(savesContext().dataDir, () => tab === 'Saves' && renderPane())
       if (process.active && !wasActive) resetLiveMetrics(process.kind)
       if (process.kind === 'play' && process.active !== wasActive) void syncPresence(process.active ? 'playing' : 'launcher')
       if (!process.active) {
