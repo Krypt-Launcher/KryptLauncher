@@ -56,12 +56,26 @@ jobs:
       - name: Build release (fat LTO, x86-64-v3)
         run: .\scripts\build-release.ps1 -TargetDir "$env:GITHUB_WORKSPACE\target"
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: krypt-release
           path: |
             dist/*.zip
             dist/*.exe
             dist/SHA256SUMS.txt
+      # Test builds from other branches: one download, the ready-to-run folder
+      # (what the release zip holds), without the installer or checksums.
+      - name: Unpack the build for a test download
+        if: github.ref != 'refs/heads/main'
+        run: |
+          $zip = @(Get-ChildItem dist -Filter *.zip -File)
+          if ($zip.Count -ne 1) { throw "Expected one zip in dist, found $($zip.Count)." }
+          Expand-Archive -LiteralPath $zip[0].FullName -DestinationPath test-build\Krypt -Force
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          name: Krypt-test
+          path: test-build
       - name: Publish GitHub release (only for a new version)
         if: github.ref == 'refs/heads/main'
         env:
