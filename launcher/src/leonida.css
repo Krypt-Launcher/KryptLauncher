@@ -6,7 +6,7 @@
 :root[data-theme="ember"] {
   --lh-glass: rgba(24, 9, 40, 0.62);
   --lh-glass-strong: rgba(20, 7, 34, 0.78);
-  --lh-panel: #150823;
+  --lh-panel: #1c0a2e;
   --lh-edge: rgba(255, 120, 210, 0.25);
   --lh-muted: #cdbfe6;
   --lh-grad: linear-gradient(90deg, #ff3fa4, #b23cff);
@@ -137,6 +137,8 @@
 :root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
   width: auto;
   background: var(--lh-panel);
+  border-color: rgba(255, 120, 210, 0.32);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
