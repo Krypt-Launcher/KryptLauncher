@@ -179,7 +179,7 @@ function xboxSection(v: TrophyView): string {
       .join('')
     return `<li class="trophy-xbox-row">
       <span class="trophy-xbox-id">#${esc(id)}</span>
-      <span class="setting-desc">${esc(time)} · ${seen.baseline ? tx('earned before Krypt watched') : tx('new while playing')}</span>
+      <span class="setting-desc">${esc(time)} · ${seen.baseline ? tx('reported when a save loaded') : tx('new while playing')}</span>
       <select class="input" data-xbox-link="${esc(id)}"${builtIn(id) ? ' disabled' : ''}>${options}</select>
     </li>`
   })

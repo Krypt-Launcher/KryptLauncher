@@ -63,6 +63,9 @@ pub fn run(
     drop(prepared);
     drop(original);
     larp_hle::runtime::set_main_image(image.base());
+    // The trophy tracker reads the title's first achievement reports as the
+    // loaded save's list (a sync), not as new achievements.
+    larp_hle::trophy_events::event("session-start", "game started");
     // Trophy trigger rules on values in the title's image (launcher-made, opt-in).
     larp_hle::trophy_events::start_watches();
     larp_hle::runtime::set_image_path(image.base(), exe);

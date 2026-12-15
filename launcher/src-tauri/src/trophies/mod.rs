@@ -109,8 +109,10 @@ pub fn xbox_link(base: &Path, xbox_id: &str, trophy: Option<&str>) -> Result<()>
         };
         anyhow::ensure!(list.get(trophy).is_some(), "Unknown trophy {trophy:?}");
         p.xbox.links.insert(xbox_id.to_owned(), trophy.to_owned());
-        if let Some(seen) = p.xbox.seen.get(xbox_id).cloned() {
-            store::unlock(p, list, trophy, Source::Game, seen.first)?;
+        // The loaded save has earned it: record the trophy (no notification).
+        if p.xbox.current.contains(xbox_id) {
+            let at = p.xbox.seen.get(xbox_id).map_or_else(crate::discord_rpc::now_secs, |seen| seen.first);
+            store::unlock(p, list, trophy, Source::Game, at)?;
         }
         Ok(())
     })?;

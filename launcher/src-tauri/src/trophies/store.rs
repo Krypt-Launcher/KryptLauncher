@@ -8,7 +8,7 @@
 //! set aside and the newest valid backup is used instead.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -98,37 +98,46 @@ pub struct Progress {
 
 /// What the launcher knows of the game's own achievement ids.
 ///
-/// When an achievement unlocks, the game reports it together with every
-/// achievement already earned (one `AchievementUpdate` each), so an id is
-/// new only if it was never seen before. The first report the launcher ever
-/// sees has nothing to compare with: everything in it, for
-/// [`BASELINE_SECS`], is the save's earlier progress and is recorded
-/// without a notification.
+/// The game reports its achievements in a sync: one `AchievementUpdate`
+/// per earned achievement, about one a second, when a save loads. A sync is
+/// the save's whole list, so it replaces [`current`](Self::current) and is
+/// recorded without a notification: loading another save, older or further
+/// on, never announces anything. An id reported outside a sync and not in
+/// the current list is a new achievement.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct XboxAchievements {
-    /// Game achievement id -> when it was first seen.
+    /// Every game achievement id ever seen -> when it was first seen.
     #[serde(default)]
     pub seen: BTreeMap<String, XboxSeen>,
-    /// Until when (Unix seconds) reports belong to the first one.
+    /// The ids the loaded save has earned: its last sync and every new id
+    /// since.
     #[serde(default)]
-    pub baseline_until: Option<u64>,
+    pub current: BTreeSet<String>,
+    /// A sync is under way.
+    #[serde(default)]
+    pub syncing: bool,
+    /// The next report starts a sync (the game just started).
+    #[serde(default)]
+    pub fresh: bool,
+    /// When the last report came (Unix seconds).
+    #[serde(default)]
+    pub last_report: u64,
     /// Game achievement id -> Krypt trophy id, linked by the player in
     /// Trophy Debug mode (the built-in list's `xboxId` comes first).
     #[serde(default)]
     pub links: BTreeMap<String, String>,
 }
 
-/// How long the first report the launcher sees lasts: the game sends one
-/// line a second or so per earned achievement.
-pub const BASELINE_SECS: u64 = 120;
+/// Reports further apart than this (seconds) are not the same sync.
+pub const SYNC_GAP: u64 = 5;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct XboxSeen {
     /// Unix seconds.
     pub first: u64,
-    /// Seen in the first report: earned before the launcher was watching.
+    /// First seen in a sync: earned before, not while playing.
     pub baseline: bool,
 }
 
@@ -400,6 +409,9 @@ pub fn reset(progress: &mut Progress, ids: &[String]) -> usize {
     if ids.is_empty() {
         progress.unlocked.clear();
         progress.hints.clear();
+        // Forget the game's ids too (the player's links stay).
+        let links = std::mem::take(&mut progress.xbox.links);
+        progress.xbox = XboxAchievements { links, ..Default::default() };
     } else {
         for id in ids {
             progress.unlocked.remove(id);

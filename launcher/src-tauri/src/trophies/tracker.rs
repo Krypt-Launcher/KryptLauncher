@@ -121,6 +121,13 @@ pub fn apply(
 ) -> Vec<String> {
     let mut new = Vec::new();
     for event in events.iter_mut() {
+        if event.kind == "event" && event.name.as_deref() == Some("session-start") {
+            // The game started: its first achievement reports are a sync.
+            progress.xbox.syncing = true;
+            progress.xbox.fresh = true;
+            progress.xbox.last_report = 0;
+            continue;
+        }
         if event.kind != "unlock" {
             continue;
         }
@@ -168,26 +175,38 @@ fn xbox_trophy<'a>(progress: &store::Progress, list: &'a TrophyList, id: &str) -
 }
 
 /// One `AchievementUpdate` the game reported at 100 %. Returns what was
-/// done, and the trophies to announce: only for an id never seen before,
-/// outside the first report, that stands for a trophy not yet unlocked.
-/// Ids already seen (the game repeats every earned one with each unlock)
-/// and the first report's are recorded without a notification.
+/// done, and the trophies to announce: only for an id reported outside a
+/// sync that the loaded save had not earned (see
+/// [`store::XboxAchievements`]). A sync starts with the first report after
+/// the game starts, after a gap with an id already earned (the game sends
+/// its list again), or with the very first report; it ends at a gap of more
+/// than [`store::SYNC_GAP`] seconds.
 fn apply_xbox(progress: &mut store::Progress, list: &TrophyList, id: &str, at: u64) -> (String, Vec<String>) {
     let at = if at > 0 { at } else { now_secs() };
     let xbox = &mut progress.xbox;
-    if xbox.seen.is_empty() && xbox.baseline_until.is_none() {
-        xbox.baseline_until = Some(at + store::BASELINE_SECS);
+    let gap = xbox.last_report == 0 || at.saturating_sub(xbox.last_report) > store::SYNC_GAP;
+    if xbox.syncing && !xbox.fresh && gap {
+        xbox.syncing = false;
     }
-    let baseline = xbox.baseline_until.is_some_and(|until| at <= until);
-    let new_id = !xbox.seen.contains_key(id);
-    if new_id {
-        xbox.seen.insert(id.to_owned(), store::XboxSeen { first: at, baseline });
+    if !xbox.syncing && gap && (xbox.current.contains(id) || xbox.current.is_empty()) {
+        xbox.syncing = true;
+        xbox.fresh = true;
     }
-    let announce = new_id && !baseline;
-    let what = match (new_id, baseline) {
-        (true, false) => "new",
-        (true, true) => "earlier progress",
-        (false, _) => "already seen",
+    if xbox.syncing && xbox.fresh {
+        xbox.current.clear();
+        xbox.fresh = false;
+    }
+    xbox.last_report = at;
+    let syncing = xbox.syncing;
+    let earned = !xbox.current.insert(id.to_owned());
+    xbox.seen
+        .entry(id.to_owned())
+        .or_insert(store::XboxSeen { first: at, baseline: syncing });
+    let announce = !syncing && !earned;
+    let what = match (syncing, earned) {
+        (true, _) => "loaded with the save",
+        (false, true) => "already seen",
+        (false, false) => "new",
     };
     let Some(trophy) = xbox_trophy(progress, list, id) else {
         return (format!("Xbox achievement {id}: {what}, not linked to a trophy"), Vec::new());
@@ -415,35 +434,55 @@ mod tests {
         }
     }
 
+    fn session_start() -> Event {
+        Event { kind: "event".into(), name: Some("session-start".into()), id: None, source: None, ..xbox("", 0) }
+    }
+
     #[test]
-    fn xbox_reports_announce_only_new_ids_after_the_first_report() {
+    fn xbox_reports_announce_only_ids_new_to_the_loaded_save() {
         let mut list = db::parse(db::BUILT_IN).unwrap();
         for (trophy, id) in [("trust", "1"), ("gunslinger", "2"), ("in-the-beginning", "9")] {
             list.trophies.iter_mut().find(|t| t.id == trophy).unwrap().xbox_id = Some(id.into());
         }
         let mut progress = store::fresh("gta6");
 
-        // First report ever: the save's earlier achievements, no notification.
-        let mut first = vec![xbox("1", 1000), xbox("2", 1001), xbox("3", 1002)];
-        assert!(apply(&mut progress, &list, &mut first).is_empty());
-        assert!(progress.unlocked.contains_key("trust") && progress.unlocked.contains_key("gunslinger"));
+        // The game starts and syncs a save far into the story: no notification.
+        let mut load = vec![session_start(), xbox("1", 1000), xbox("2", 1001), xbox("3", 1002), xbox("9", 1003)];
+        assert!(apply(&mut progress, &list, &mut load).is_empty());
+        assert!(progress.unlocked.contains_key("in-the-beginning"));
         assert!(progress.xbox.seen["3"].baseline);
-        assert!(first[2].outcome.as_deref().unwrap().contains("not linked"));
+        assert!(load[3].outcome.as_deref().unwrap().contains("loaded with the save"));
 
-        // A later unlock: the game repeats every earned id and adds the new one.
-        let mut later = vec![xbox("9", 5000), xbox("1", 5001), xbox("2", 5002), xbox("3", 5003)];
-        assert_eq!(apply(&mut progress, &list, &mut later), vec!["in-the-beginning".to_string()]);
-        assert!(!progress.xbox.seen["9"].baseline);
+        // Next run, an early save: its sync replaces the list, nothing pops.
+        let mut early = vec![session_start(), xbox("1", 5000)];
+        assert!(apply(&mut progress, &list, &mut early).is_empty());
+        assert_eq!(progress.xbox.current.iter().collect::<Vec<_>>(), ["1"]);
 
-        // The same report again (game or launcher restarted): nothing new.
-        let mut again = vec![xbox("9", 9000), xbox("1", 9001), xbox("2", 9002), xbox("3", 9003)];
+        // While playing: id 9 is new to this save, so it is announced, even
+        // though the other save had it (the trophy was recorded then).
+        progress.unlocked.remove("in-the-beginning");
+        let mut live = vec![xbox("9", 5100)];
+        assert_eq!(apply(&mut progress, &list, &mut live), vec!["in-the-beginning".to_string()]);
+
+        // The game sends the list again later in the run: a sync, no notification.
+        let mut again = vec![xbox("1", 6000), xbox("9", 6001), xbox("2", 6002)];
         assert!(apply(&mut progress, &list, &mut again).is_empty());
+        assert!(progress.xbox.current.contains("2"));
 
-        // Linking a seen id records its trophy without a notification.
+        // Game or launcher restarted on the same save: nothing new.
+        let mut restart = vec![session_start(), xbox("1", 9000), xbox("9", 9001), xbox("2", 9002)];
+        assert!(apply(&mut progress, &list, &mut restart).is_empty());
+
+        // A linked id reported in a sync records its trophy without a notification.
         progress.xbox.links.insert("3".into(), "paradise-lost".into());
-        let mut linked = vec![xbox("3", 9500)];
+        let mut linked = vec![session_start(), xbox("3", 9500)];
         assert!(apply(&mut progress, &list, &mut linked).is_empty());
         assert!(progress.unlocked.contains_key("paradise-lost"));
+
+        // Resetting every trophy forgets the game's ids, keeps the links.
+        store::reset(&mut progress, &[]);
+        assert!(progress.xbox.seen.is_empty() && progress.xbox.current.is_empty());
+        assert_eq!(progress.xbox.links["3"], "paradise-lost");
     }
 
     #[test]

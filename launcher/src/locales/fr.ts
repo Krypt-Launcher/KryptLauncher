@@ -1612,7 +1612,7 @@ export default {
   "Each achievement the game reports, by its own number. Link a number to the trophy it stands for once you know which one it is: the next time, it unlocks that trophy. A number seen for the first time while you play is the achievement you just earned.": "Chaque succès signalé par le jeu, avec son propre numéro. Associe un numéro au trophée qu’il représente quand tu sais lequel c’est : la prochaine fois, il débloquera ce trophée. Un numéro vu pour la première fois pendant que tu joues est le succès que tu viens d’obtenir.",
   "No game achievement received yet.": "Aucun succès reçu du jeu pour l’instant.",
   "Not linked": "Non associé",
-  "earned before Krypt watched": "obtenu avant le suivi de Krypt",
+  "reported when a save loaded": "signalé au chargement d’une sauvegarde",
   "new while playing": "nouveau, obtenu en jouant",
   "Game achievement #{0} linked.": "Succès n°{0} associé.",
   "Game achievement #{0} unlinked.": "Succès n°{0} dissocié.",

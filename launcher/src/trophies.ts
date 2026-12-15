@@ -46,7 +46,7 @@ export interface Progress {
   eventsOffset: number
   xbox?: {
     seen: Record<string, { first: number; baseline: boolean }>
-    baselineUntil: number | null
+    current: string[]
     links: Record<string, string>
   }
 }
