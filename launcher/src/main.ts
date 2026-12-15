@@ -9,6 +9,7 @@ import { handleTrophyDebugKey, loadRules, runTrophiesExtraAction } from './troph
 import { loadDlss, renderDlssPane, runDlssAction } from './dlss'
 import { handleReshadeInput, loadReshade, reshadeInstalled, renderReshadePane, runReshadeAction } from './reshade'
 import heroScene from './assets/leonida.jpg?url'
+import heroScene2x from './assets/leonida@2x.jpg?url'
 import { ingestPerf, renderPerfInner, resetPerf } from './perf'
 import { initDiscord, presenceSummary, resendPresence, syncPresence } from './discord'
 import { ShaderStats } from './shaderStats'
@@ -5289,7 +5290,7 @@ async function syncWindowMaxState(): Promise<void> {
 function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
-      <div class="app-backdrop" aria-hidden="true"><img class="app-backdrop-fill" src="${heroScene}" alt=""><img src="${heroScene}" alt=""></div>
+      <div class="app-backdrop" aria-hidden="true"><img class="app-backdrop-fill" src="${heroScene}" alt=""><img src="${heroScene}" srcset="${heroScene} 1560w, ${heroScene2x} 3120w" sizes="(min-aspect-ratio: 21/10) 210vh, 100vw" decoding="async" alt=""></div>
       <div class="titlebar" data-tauri-drag-region>
         <button type="button" class="title-search" data-action="global-search" title="${tx('Search a setting')} (Ctrl+K)">
           ${icons.search}<span>${tx('Search a setting')}</span><kbd>Ctrl+K</kbd>
