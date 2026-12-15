@@ -266,6 +266,15 @@ async fn install_runtimes(
     .map_err(|error| error.to_string())?
 }
 
+/// Download sizes for the download prompt, asked from the official servers
+/// when a package has no pinned size. Nothing is downloaded.
+#[tauri::command]
+async fn runtime_download_sizes(ids: Vec<String>) -> Reply<Vec<runtimes::DownloadSize>> {
+    async_runtime::spawn_blocking(move || Ok(runtimes::download_sizes(&ids)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 async fn import_runtime(
     app: AppHandle,
@@ -1190,6 +1199,7 @@ fn main() {
             start_process,
             stop_process,
             runtime_status,
+            runtime_download_sizes,
             install_runtimes,
             import_runtime,
             check_update,
