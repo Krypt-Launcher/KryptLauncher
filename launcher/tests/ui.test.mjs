@@ -134,10 +134,10 @@ test('automatic interface size stays gentle on big screens', async () => {
   assert.equal(autoZoomFor(600, 400), 0.75)
 })
 
-test('content panels sit beside the sidebar and drop under the artwork logo once it would overlap', async () => {
+test('pages other than Home cap the artwork so its logo stays above the sidebar, with an opaque panel', async () => {
   const { readFileSync } = await import('node:fs')
   const css = readFileSync(new URL('../src/leonida.css', import.meta.url), 'utf8')
-  assert.match(css, /--lh-panel-top: clamp\(8px, calc\(\(var\(--lh-art-width\) \* 0\.18 - var\(--rail-width, 238px\) - 16px\) \* 1000\), calc\(var\(--lh-top\) - var\(--titlebar-height, 34px\)\)\);/)
-  assert.match(css, /margin-top: var\(--lh-panel-top\);/)
-  assert.doesNotMatch(css, /calc\(var\(--lh-art-width\) \* 0\.18 - var\(--rail-width, 238px\)\)\);/)
+  assert.match(css, /:not\(\[data-tab="Play"\]\) \{ --lh-art-width: min\(100vw, 210vh, 1400px\); \}/)
+  assert.match(css, /:not\(\[data-tab="Play"\]\) \.canvas-inner \{\s*width: auto;\s*background: var\(--lh-panel\);/)
+  assert.doesNotMatch(css, /margin-left: max\(16px, calc\(var\(--lh-art-width\) \* 0\.18/)
 })
