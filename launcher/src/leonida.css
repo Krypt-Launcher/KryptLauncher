@@ -113,9 +113,8 @@
 /* Main area */
 :root[data-theme="ember"] .workspace { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-theme="ember"] .canvas-inner { max-width: none; padding: 14px 20px 16px 16px; }
-:root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
+:root[data-theme="ember"]:not([data-tab="Play"]) .canvas {
   margin: 8px 20px 12px 16px;
-  min-height: calc(100% - 20px);
   background: var(--lh-glass-strong);
   border: 1px solid var(--lh-edge);
   border-radius: 18px;
@@ -141,14 +140,19 @@
   mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, #000 22%, transparent 34%);
   mask-composite: intersect;
 }
-:root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
-  width: auto;
+/* The frame is on the scrolling area itself (#canvas), not on the page
+ * inside it, so its rounded corners and border stay put while the page
+ * scrolls under them. */
+:root[data-theme="ember"]:not([data-tab="Play"]) .canvas {
   background: var(--lh-panel);
   border-color: rgba(255, 120, 210, 0.32);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 120, 210, 0.35) transparent;
 }
+:root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner { width: auto; }
 /* Larger text in the settings rows: they were hard to read on big screens. */
 :root[data-theme="ember"] .setting-label { font-size: 14.5px; }
 :root[data-theme="ember"] .setting-desc { font-size: 12.5px; }
