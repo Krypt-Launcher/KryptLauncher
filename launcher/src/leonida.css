@@ -120,8 +120,16 @@
   background: var(--lh-glass-strong);
   border: 1px solid var(--lh-edge);
   border-radius: 18px;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* The logo is part of the artwork, so it grows with the window width while
+ * the sidebar keeps its size. Past about 1300 px the logo (it ends at 17.4 %
+ * of the artwork's width) would reach under the content panel: the panel
+ * then starts right of it instead of covering it. */
+:root[data-theme="ember"]:not([data-tab="Play"]) .canvas-inner {
+  width: auto;
+  margin-left: max(16px, calc(var(--lh-art-width) * 0.18 - var(--rail-width, 238px)));
 }
 :root[data-tab="Play"] .page-head { display: none; }
 /* Home: a notice starts right of the artwork's logo (about 16 % of the

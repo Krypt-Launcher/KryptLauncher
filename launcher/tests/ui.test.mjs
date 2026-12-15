@@ -133,3 +133,9 @@ test('automatic interface size stays gentle on big screens', async () => {
   assert.equal(autoZoomFor(820, 560), 0.78)
   assert.equal(autoZoomFor(600, 400), 0.75)
 })
+
+test('content panels start right of the artwork logo on every page but Home', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../src/leonida.css', import.meta.url), 'utf8')
+  assert.match(css, /:not\(\[data-tab="Play"\]\) \.canvas-inner \{\s*width: auto;\s*margin-left: max\(16px, calc\(var\(--lh-art-width\) \* 0\.18 - var\(--rail-width, 238px\)\)\);/)
+})
