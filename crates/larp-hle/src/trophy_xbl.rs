@@ -51,6 +51,35 @@ pub fn completed(host: &str, path: &str, body: &[u8]) -> Option<Vec<String>> {
     Some(done)
 }
 
+/// The achievement a game event completes: `AchievementUpdate` with an
+/// `AchievementId` and a `PercentComplete` of 100, in its dimensions or
+/// measurements (JSON objects), as a title reports event-based progress
+/// through `XGameEventWrite`.
+pub fn event_completed(name: &str, dimensions: &str, measurements: &str) -> Option<String> {
+    if !name.eq_ignore_ascii_case("AchievementUpdate") {
+        return None;
+    }
+    let mut fields = Vec::new();
+    for text in [dimensions, measurements] {
+        let parsed = Parser { s: text.as_bytes(), i: 0 }.value();
+        if let Some(Value::Object(f)) = parsed {
+            fields.extend(f);
+        }
+    }
+    let get = |key: &str| fields.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v);
+    let id = match get("AchievementId")? {
+        Value::Str(s) if !s.trim().is_empty() => s.trim().to_owned(),
+        Value::Num(n) => format!("{n}"),
+        _ => return None,
+    };
+    let percent = match get("PercentComplete")? {
+        Value::Num(n) => *n,
+        Value::Str(s) => s.trim().parse().ok()?,
+        _ => return None,
+    };
+    (percent >= 100.0).then_some(id)
+}
+
 #[derive(Debug)]
 enum Value {
     Null,
@@ -201,7 +230,7 @@ impl Parser<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::completed;
+    use super::{completed, event_completed};
 
     const PATH: &str =
         "/users/xuid(2533274800000000)/achievements/00000000-0000-0000-0000-000072a8e3d9/update";
@@ -214,6 +243,17 @@ mod tests {
             completed("achievements.xboxlive.com", PATH, body),
             Some(vec!["3".into(), "12".into()])
         );
+    }
+
+    #[test]
+    fn reads_achievement_update_events() {
+        let done = |d: &str, m: &str| event_completed("AchievementUpdate", d, m);
+        assert_eq!(done(r#"{"AchievementId":"5","PercentComplete":100}"#, ""), Some("5".into()));
+        assert_eq!(done(r#"{"AchievementId":"5"}"#, r#"{"PercentComplete":100}"#), Some("5".into()));
+        assert_eq!(done(r#"{"AchievementId":12,"PercentComplete":"100"}"#, "{}"), Some("12".into()));
+        assert_eq!(done(r#"{"AchievementId":"5","PercentComplete":40}"#, ""), None);
+        assert_eq!(done("{}", "{}"), None);
+        assert_eq!(event_completed("HERO_STAT_1", r#"{"AchievementId":"5","PercentComplete":100}"#, ""), None);
     }
 
     #[test]
