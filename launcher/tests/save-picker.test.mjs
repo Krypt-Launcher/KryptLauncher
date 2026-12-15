@@ -20,7 +20,7 @@ const chosen = { ...automatic, label: 'Chosen folder', chosen: true }
 function fixture() {
   const requests = []
   const state = {
-    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, runProfilesAction: async () => false, loadProfiles: async () => {}, profileChip: () => '', refreshProfileChip() {}, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
+    handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, runProfilesAction: async () => false, runSavesAction: async () => false, savesContext: () => ({ dataDir: '', locked: false }), loadProfiles: async () => {}, profileChip: () => '', refreshProfileChip() {}, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     config: { paths: { dataDir: 'A' }, launch: {} }, tab: 'Setup', requests,
     setupLoading: false, setupBusy: null, setupResults: {}, saveSources: [automatic],
     savesExtra: null, saveSourcesRequest: 0, saveSourcesNotice: undefined, notice: undefined,
