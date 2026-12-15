@@ -11,14 +11,18 @@
 //!   numeric, or fail if a name is required, as with no network.
 //! * `WinHttpConnect` to a host that is not loopback fails with
 //!   `ERROR_WINHTTP_CANNOT_CONNECT`, so no request (or WebSocket) handle can
-//!   exist for one. Proxies are off and proxy auto-detection (WPAD, PAC
-//!   downloads) fails with `ERROR_WINHTTP_AUTODETECTION_FAILED`.
+//!   exist for one. The Xbox network services (`*.xboxlive.com`) are the
+//!   one exception: their requests are read here, for the title's
+//!   achievement reports (trophies), and every send fails the same way, so
+//!   nothing reaches the network. Proxies are off and proxy auto-detection
+//!   (WPAD, PAC downloads) fails with `ERROR_WINHTTP_AUTODETECTION_FAILED`.
 //! * A bind to all interfaces is narrowed to loopback, so nothing on the
 //!   network can connect in.
 #![allow(non_snake_case)]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 #![allow(clippy::too_many_arguments)]
 
+use std::collections::HashMap;
 use std::ffi::{CStr, c_char, c_void};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Mutex;
@@ -730,9 +734,18 @@ pub extern "system" fn WinHttpConnect(
         once("HTTP connection blocked", format!("{name}:{port}"));
         // Xbox network services (achievements, events, stats) are where a
         // title reports unlocks: shown to the trophy tracker and in the log.
-        if name.to_ascii_lowercase().ends_with("xboxlive.com") {
+        if xbox_live(&name) {
             crate::trophy_events::event_once("xbox-live-request", &format!("{name}:{port}"));
             tracing::info!(host = %name, port, "trophies: the title contacted an Xbox network service (blocked)");
+            // A connection handle does no I/O by itself: keep one so the
+            // title's requests can be read. Their sends always fail.
+            let connect = host!("winhttp.dll", "WinHttpConnect": extern "system" fn(Handle, *const u16, u16, u32) -> Handle)(
+                session, server, port, reserved,
+            );
+            if !connect.is_null() {
+                xbl().connects.insert(connect as usize, name);
+                return connect;
+            }
         }
         // SAFETY: no pointers.
         unsafe { SetLastError(ERROR_WINHTTP_CANNOT_CONNECT) };
@@ -741,6 +754,102 @@ pub extern "system" fn WinHttpConnect(
     host!("winhttp.dll", "WinHttpConnect": extern "system" fn(Handle, *const u16, u16, u32) -> Handle)(
         session, server, port, reserved,
     )
+}
+
+/// An Xbox network service: `xboxlive.com` or one of its hosts.
+fn xbox_live(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name == "xboxlive.com" || name.ends_with(".xboxlive.com")
+}
+
+/// Xbox network connection and request handles the title holds, so their
+/// requests can be read and never sent.
+#[derive(Default)]
+struct Xbl {
+    /// Connection handle to host name.
+    connects: HashMap<usize, String>,
+    /// Request handle to (host, verb, path).
+    requests: HashMap<usize, (String, String, String)>,
+}
+
+fn xbl() -> std::sync::MutexGuard<'static, Xbl> {
+    static XBL: std::sync::LazyLock<Mutex<Xbl>> = std::sync::LazyLock::new(Mutex::default);
+    XBL.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub extern "system" fn WinHttpOpenRequest(
+    connect: Handle,
+    verb: *const u16,
+    path: *const u16,
+    version: *const u16,
+    referrer: *const u16,
+    accept: *const *const u16,
+    flags: u32,
+) -> Handle {
+    let request = host!("winhttp.dll", "WinHttpOpenRequest": extern "system" fn(Handle, *const u16, *const u16, *const u16, *const u16, *const *const u16, u32) -> Handle)(
+        connect, verb, path, version, referrer, accept, flags,
+    );
+    if !request.is_null() {
+        let mut xbl = xbl();
+        if let Some(host) = xbl.connects.get(&(connect as usize)).cloned() {
+            let verb = wide(verb).unwrap_or_else(|| "GET".into());
+            let path = wide(path).unwrap_or_else(|| "/".into());
+            xbl.requests.insert(request as usize, (host, verb, path));
+        }
+    }
+    request
+}
+
+/// A request to an Xbox network service is read, reported, and fails as if
+/// the network were down; any other goes to the host.
+pub extern "system" fn WinHttpSendRequest(
+    request: Handle,
+    headers: *const u16,
+    headers_len: u32,
+    optional: *const c_void,
+    optional_len: u32,
+    total_len: u32,
+    context: usize,
+) -> i32 {
+    let xbox = xbl().requests.get(&(request as usize)).cloned();
+    let Some((host, verb, path)) = xbox else {
+        return host!("winhttp.dll", "WinHttpSendRequest": extern "system" fn(Handle, *const u16, u32, *const c_void, u32, u32, usize) -> i32)(
+            request, headers, headers_len, optional, optional_len, total_len, context,
+        );
+    };
+    let body: &[u8] = if optional.is_null() || optional_len == 0 {
+        &[]
+    } else {
+        // SAFETY: the title passes `optional_len` readable bytes.
+        unsafe { std::slice::from_raw_parts(optional.cast::<u8>(), optional_len as usize) }
+    };
+    xbox_request(&host, &verb, &path, body, total_len);
+    // SAFETY: no pointers.
+    unsafe { SetLastError(ERROR_WINHTTP_CANNOT_CONNECT) };
+    0
+}
+
+/// Reports what a title asked an Xbox network service, and the
+/// achievements it completes as trophy unlocks.
+fn xbox_request(host: &str, verb: &str, path: &str, body: &[u8], total_len: u32) {
+    let text = String::from_utf8_lossy(&body[..body.len().min(600)]);
+    let more = if (total_len as usize) > body.len() { " (body continues)" } else { "" };
+    tracing::info!(host, verb, path, bytes = body.len(), "trophies: Xbox network request read (not sent)");
+    crate::trophy_events::event("xbox-live-call", &format!("{verb} {host}{path} {text}{more}"));
+    if let Some(ids) = crate::trophy_xbl::completed(host, path, body) {
+        for id in ids {
+            crate::trophy_events::unlock(&id, "xbox");
+        }
+    }
+}
+
+pub extern "system" fn WinHttpCloseHandle(handle: Handle) -> i32 {
+    {
+        let mut xbl = xbl();
+        xbl.connects.remove(&(handle as usize));
+        xbl.requests.remove(&(handle as usize));
+    }
+    host!("winhttp.dll", "WinHttpCloseHandle": extern "system" fn(Handle) -> i32)(handle)
 }
 
 /// Sessions never use a proxy: only loopback is reachable, and a proxy
@@ -866,6 +975,9 @@ pub(crate) fn module() -> HleModule {
             hle_export!(getnameinfo),
             hle_export!(GetNameInfoW),
             hle_export!(WinHttpConnect),
+            hle_export!(WinHttpOpenRequest),
+            hle_export!(WinHttpSendRequest),
+            hle_export!(WinHttpCloseHandle),
             hle_export!(WinHttpOpen),
             hle_export!(WinHttpSetOption),
             hle_export!(WinHttpDetectAutoProxyConfigUrl),
@@ -881,5 +993,20 @@ pub(crate) fn module() -> HleModule {
             ordinal("#102", WSAAsyncGetHostByAddr as *const () as usize),
             ordinal("#103", WSAAsyncGetHostByName as *const () as usize),
         ],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::xbox_live;
+
+    #[test]
+    fn only_xbox_live_hosts_are_read() {
+        assert!(xbox_live("achievements.xboxlive.com"));
+        assert!(xbox_live("Achievements.XboxLive.com"));
+        assert!(xbox_live("xboxlive.com"));
+        assert!(!xbox_live("notxboxlive.com"));
+        assert!(!xbox_live("xboxlive.com.example.org"));
+        assert!(!xbox_live("example.com"));
     }
 }
