@@ -636,6 +636,74 @@ pub fn install(app: &AppHandle, root: &Path, id: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// Size of one package download, for the download prompt.
+#[derive(Serialize)]
+pub struct DownloadSize {
+    id: String,
+    size: Option<u64>,
+}
+
+/// Download sizes of the given packages. A pinned size is used as is; for
+/// the others the official server is asked for each file's size (HEAD,
+/// then a one-byte range request), without downloading the files. A size
+/// stays `None` when the server does not tell it or cannot be reached.
+pub fn download_sizes(ids: &[String]) -> Vec<DownloadSize> {
+    let client = Client::builder()
+        .https_only(true)
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(8))
+        .user_agent("LARP Launcher/0.1")
+        .build()
+        .ok();
+    ids.iter()
+        .map(|id| DownloadSize {
+            id: id.clone(),
+            size: lookup(id).ok().and_then(|package| {
+                package.size.or_else(|| {
+                    let client = client.as_ref()?;
+                    match package.source {
+                        Source::Archive { url, .. } => remote_size(client, url),
+                        Source::Files { base } => package
+                            .members
+                            .iter()
+                            .map(|member| remote_size(client, &format!("{base}/{}", member.name)))
+                            .sum(),
+                    }
+                })
+            }),
+        })
+        .collect()
+}
+
+fn remote_size(client: &Client, url: &str) -> Option<u64> {
+    use reqwest::header::{CONTENT_LENGTH, CONTENT_RANGE, RANGE};
+    let header = |response: &reqwest::blocking::Response, name| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    if let Ok(response) = client.head(url).send()
+        && response.status().is_success()
+        && let Some(bytes) = header(&response, CONTENT_LENGTH).and_then(|v| v.trim().parse::<u64>().ok())
+        && bytes > 0
+    {
+        return Some(bytes);
+    }
+    let response = client.get(url).header(RANGE, "bytes=0-0").send().ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    header(&response, CONTENT_RANGE).and_then(|range| total_from_content_range(&range))
+}
+
+/// Total size from a `Content-Range` header: `bytes 0-0/1234` gives 1234.
+fn total_from_content_range(value: &str) -> Option<u64> {
+    let total = value.trim().strip_prefix("bytes")?.rsplit_once('/')?.1.trim();
+    total.parse().ok().filter(|bytes| *bytes > 0)
+}
+
 pub fn import(app: &AppHandle, root: &Path, id: &str, files: &[PathBuf]) -> Result<()> {
     let package = lookup(id)?;
     let dir = root.join(package.folder);
@@ -679,6 +747,22 @@ pub fn import(app: &AppHandle, root: &Path, id: &str, files: &[PathBuf]) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn content_range_gives_the_whole_file_size() {
+        assert_eq!(total_from_content_range("bytes 0-0/35006223"), Some(35_006_223));
+        assert_eq!(total_from_content_range("bytes */1166032"), Some(1_166_032));
+        assert_eq!(total_from_content_range("bytes 0-0/*"), None);
+        assert_eq!(total_from_content_range("bytes 0-0/0"), None);
+        assert_eq!(total_from_content_range("items 0-0/12"), None);
+    }
+
+    #[test]
+    fn pinned_sizes_need_no_network() {
+        let sizes = download_sizes(&["agility".into(), "nope".into()]);
+        assert_eq!(sizes[0].size, Some(35_006_223));
+        assert_eq!(sizes[1].size, None);
+    }
 
     #[test]
     fn download_errors_show_a_stable_reason_without_network_details() {

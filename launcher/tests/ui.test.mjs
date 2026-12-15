@@ -138,6 +138,9 @@ test('pages other than Home cap the artwork so its logo stays above the sidebar,
   const { readFileSync } = await import('node:fs')
   const css = readFileSync(new URL('../src/leonida.css', import.meta.url), 'utf8')
   assert.match(css, /:not\(\[data-tab="Play"\]\) \{ --lh-art-width: min\(100vw, 210vh, 1400px\); \}/)
-  assert.match(css, /:not\(\[data-tab="Play"\]\) \.canvas-inner \{\s*width: auto;\s*background: var\(--lh-panel\);/)
+  assert.match(css, /:not\(\[data-tab="Play"\]\) \.canvas \{\s*background: var\(--lh-panel\);/)
+  // The rounded frame is on the scroller, so it stays in place while the page scrolls.
+  assert.match(css, /:not\(\[data-tab="Play"\]\) \.canvas \{\s*margin: 8px 20px 12px 16px;[^}]*border-radius: 18px;/)
+  assert.doesNotMatch(css, /:not\(\[data-tab="Play"\]\) \.canvas-inner \{[^}]*border-radius/)
   assert.doesNotMatch(css, /margin-left: max\(16px, calc\(var\(--lh-art-width\) \* 0\.18/)
 })
