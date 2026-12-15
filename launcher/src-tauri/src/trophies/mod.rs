@@ -97,6 +97,27 @@ pub fn debug_unlock(base: &Path, ids: &[String]) -> Result<Vec<String>> {
     Ok(new)
 }
 
+/// Links a game achievement id to a Krypt trophy (or unlinks it with
+/// `None`), in Trophy Debug mode, from what the player saw happen. An id
+/// already seen records its trophy as unlocked then, without a
+/// notification.
+pub fn xbox_link(base: &Path, xbox_id: &str, trophy: Option<&str>) -> Result<()> {
+    change(base, |p, list| {
+        let Some(trophy) = trophy else {
+            p.xbox.links.remove(xbox_id);
+            return Ok(());
+        };
+        anyhow::ensure!(list.get(trophy).is_some(), "Unknown trophy {trophy:?}");
+        p.xbox.links.insert(xbox_id.to_owned(), trophy.to_owned());
+        if let Some(seen) = p.xbox.seen.get(xbox_id).cloned() {
+            store::unlock(p, list, trophy, Source::Game, seen.first)?;
+        }
+        Ok(())
+    })?;
+    crate::dlss::log(base, &format!("Trophies: Xbox achievement {xbox_id} linked to {}", trophy.unwrap_or("nothing")));
+    Ok(())
+}
+
 pub fn reset(base: &Path, ids: &[String]) -> Result<usize> {
     let removed = change(base, |p, _| Ok(store::reset(p, ids)))?;
     crate::dlss::log(base, &format!("Trophies: reset {removed} unlock(s)"));

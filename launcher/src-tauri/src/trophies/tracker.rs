@@ -128,6 +128,13 @@ pub fn apply(
             event.outcome = Some("no id".into());
             continue;
         };
+        if matches!(event.source.as_deref(), Some("xbox-event" | "xbox")) {
+            let id = id.to_owned();
+            let (outcome, unlocked) = apply_xbox(progress, list, &id, event.at);
+            event.outcome = Some(outcome);
+            new.extend(unlocked);
+            continue;
+        }
         match match_trophy(list, id) {
             Some(trophy) => {
                 let at = if event.at > 0 { event.at } else { now_secs() };
@@ -149,6 +156,50 @@ pub fn apply(
         }
     }
     new
+}
+
+/// The trophy a game achievement id stands for: the built-in list's
+/// `xboxId`, else the player's link.
+fn xbox_trophy<'a>(progress: &store::Progress, list: &'a TrophyList, id: &str) -> Option<&'a super::db::Trophy> {
+    list.trophies
+        .iter()
+        .find(|t| t.xbox_id.as_deref() == Some(id))
+        .or_else(|| progress.xbox.links.get(id).and_then(|t| list.get(t)))
+}
+
+/// One `AchievementUpdate` the game reported at 100 %. Returns what was
+/// done, and the trophies to announce: only for an id never seen before,
+/// outside the first report, that stands for a trophy not yet unlocked.
+/// Ids already seen (the game repeats every earned one with each unlock)
+/// and the first report's are recorded without a notification.
+fn apply_xbox(progress: &mut store::Progress, list: &TrophyList, id: &str, at: u64) -> (String, Vec<String>) {
+    let at = if at > 0 { at } else { now_secs() };
+    let xbox = &mut progress.xbox;
+    if xbox.seen.is_empty() && xbox.baseline_until.is_none() {
+        xbox.baseline_until = Some(at + store::BASELINE_SECS);
+    }
+    let baseline = xbox.baseline_until.is_some_and(|until| at <= until);
+    let new_id = !xbox.seen.contains_key(id);
+    if new_id {
+        xbox.seen.insert(id.to_owned(), store::XboxSeen { first: at, baseline });
+    }
+    let announce = new_id && !baseline;
+    let what = match (new_id, baseline) {
+        (true, false) => "new",
+        (true, true) => "earlier progress",
+        (false, _) => "already seen",
+    };
+    let Some(trophy) = xbox_trophy(progress, list, id) else {
+        return (format!("Xbox achievement {id}: {what}, not linked to a trophy"), Vec::new());
+    };
+    let trophy = trophy.id.clone();
+    let unlocked = store::unlock(progress, list, &trophy, Source::Game, at).unwrap_or_default();
+    let outcome = match (unlocked.is_empty(), announce) {
+        (true, _) => format!("Xbox achievement {id}: {what}, {trophy} already unlocked"),
+        (false, true) => format!("Xbox achievement {id}: new, unlocked {trophy}"),
+        (false, false) => format!("Xbox achievement {id}: {what}, recorded {trophy} without notification"),
+    };
+    (outcome, if announce { unlocked } else { Vec::new() })
 }
 
 /// Reads what was added since `offset`. Returns the events and the new offset.
@@ -349,6 +400,50 @@ mod tests {
         assert_eq!(progress.unlocked["trust"].at, 9);
         assert_eq!(events[2].outcome.as_deref(), Some("unknown trophy id"));
         assert_eq!(events[3].outcome.as_deref(), Some("already unlocked"));
+    }
+
+    fn xbox(id: &str, at: u64) -> Event {
+        Event {
+            v: 1,
+            kind: "unlock".into(),
+            id: Some(id.into()),
+            name: None,
+            detail: None,
+            source: Some("xbox-event".into()),
+            at,
+            outcome: None,
+        }
+    }
+
+    #[test]
+    fn xbox_reports_announce_only_new_ids_after_the_first_report() {
+        let mut list = db::parse(db::BUILT_IN).unwrap();
+        for (trophy, id) in [("trust", "1"), ("gunslinger", "2"), ("in-the-beginning", "9")] {
+            list.trophies.iter_mut().find(|t| t.id == trophy).unwrap().xbox_id = Some(id.into());
+        }
+        let mut progress = store::fresh("gta6");
+
+        // First report ever: the save's earlier achievements, no notification.
+        let mut first = vec![xbox("1", 1000), xbox("2", 1001), xbox("3", 1002)];
+        assert!(apply(&mut progress, &list, &mut first).is_empty());
+        assert!(progress.unlocked.contains_key("trust") && progress.unlocked.contains_key("gunslinger"));
+        assert!(progress.xbox.seen["3"].baseline);
+        assert!(first[2].outcome.as_deref().unwrap().contains("not linked"));
+
+        // A later unlock: the game repeats every earned id and adds the new one.
+        let mut later = vec![xbox("9", 5000), xbox("1", 5001), xbox("2", 5002), xbox("3", 5003)];
+        assert_eq!(apply(&mut progress, &list, &mut later), vec!["in-the-beginning".to_string()]);
+        assert!(!progress.xbox.seen["9"].baseline);
+
+        // The same report again (game or launcher restarted): nothing new.
+        let mut again = vec![xbox("9", 9000), xbox("1", 9001), xbox("2", 9002), xbox("3", 9003)];
+        assert!(apply(&mut progress, &list, &mut again).is_empty());
+
+        // Linking a seen id records its trophy without a notification.
+        progress.xbox.links.insert("3".into(), "paradise-lost".into());
+        let mut linked = vec![xbox("3", 9500)];
+        assert!(apply(&mut progress, &list, &mut linked).is_empty());
+        assert!(progress.unlocked.contains_key("paradise-lost"));
     }
 
     #[test]
