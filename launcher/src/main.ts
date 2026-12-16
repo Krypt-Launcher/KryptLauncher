@@ -300,8 +300,7 @@ let tokensOpen = false
 let colorSaveTimer: number | undefined
 const copyFeedback = new WeakMap<HTMLButtonElement, { html: string; timer: number }>()
 let bindingsState: Bindings | undefined
-let bindingsPath = ''
-let bindingsExists = false
+let bindingsSource: BindingsPayload['source'] | undefined
 let bindingsLoading = false
 let bindingsError: string | undefined
 let bindingsSaveTimer: number | undefined
@@ -2712,11 +2711,15 @@ function mouseButtonToToken(button: number): string | null {
   }
 }
 
+function bindingPaths() {
+  const { bindings, gameDir, dataDir } = config.paths
+  return { bindingsPath: bindings, gameDir, dataDir }
+}
+
 function applyBindings(payload: BindingsPayload): void {
-  bindingsState = payload.bindings
-  bindingsPath = payload.path
-  bindingsExists = payload.exists
-  bindingsError = undefined
+  bindingsState = payload.bindings ?? undefined
+  bindingsSource = payload.source
+  bindingsError = payload.error ?? undefined
 }
 
 async function refreshBindings(notify = false): Promise<void> {
@@ -2727,15 +2730,17 @@ async function refreshBindings(notify = false): Promise<void> {
   try {
     await bindingsQueue
     if (revision !== bindingsRevision) return
-    const payload = await invoke<BindingsPayload>('load_bindings', {
-      bindingsPath: config.paths.bindings,
-      gameDir: config.paths.gameDir,
-    })
+    const payload = await invoke<BindingsPayload>('load_bindings', bindingPaths())
     if (revision !== bindingsRevision) return
     applyBindings(payload)
-    if (notify) setNotice(t('Reloaded bindings.ini from disk.'))
+    if (notify) {
+      if (payload.error) setNotice(payload.error, true)
+      else setNotice(t('Reloaded bindings.ini from disk.'))
+    }
   } catch (error) {
     if (revision !== bindingsRevision) return
+    bindingsState = undefined
+    bindingsSource = undefined
     bindingsError = error instanceof Error ? error.message : String(error)
     if (notify) setNotice(error, true)
   } finally {
@@ -2751,9 +2756,12 @@ async function refreshBindings(notify = false): Promise<void> {
 function persistBindings(label = t('Saved'), reset = false): Promise<void> {
   window.clearTimeout(bindingsSaveTimer)
   bindingsSaveTimer = undefined
-  if (!bindingsState && !reset) return bindingsQueue
+  if (!bindingsSource || (!bindingsState && !reset)) return bindingsQueue
+  // Queued edits from the same load share the last written revision.
+  // A reload starts a new chain and cannot retarget an older edit.
+  const expected = bindingsSource
   const revision = ++bindingsRevision
-  const paths = { bindingsPath: config.paths.bindings, gameDir: config.paths.gameDir }
+  const paths = bindingPaths()
   const snapshot = reset ? undefined : structuredClone(bindingsState)
   bindingsLoading = reset
   if (reset) {
@@ -2765,17 +2773,30 @@ function persistBindings(label = t('Saved'), reset = false): Promise<void> {
   updateSyncPill()
   bindingsQueue = bindingsQueue.then(async () => {
     const payload = reset
-      ? await invoke<BindingsPayload>('reset_bindings', paths)
-      : await invoke<BindingsPayload>('save_bindings', { ...paths, bindings: snapshot })
+      ? await invoke<BindingsPayload>('reset_bindings', { ...paths, expected })
+      : await invoke<BindingsPayload>('save_bindings', { ...paths, expected, bindings: snapshot })
+    Object.assign(expected, payload.source)
     if (revision !== bindingsRevision) return
     applyBindings(payload)
-    if (!config.paths.bindings && payload.path) {
-      config.paths.bindings = payload.path
+    // A first save may have fallen back to the data folder: keep the label in step.
+    const path = document.getElementById('kb-toolbar-path')
+    if (path) path.title = path.textContent = payload.source.path
+    if (config.paths.bindings !== payload.source.path) {
+      config.paths.bindings = payload.source.path
       await saveConfig()
     }
     if (revision === bindingsRevision) flashSaved(label)
   }).catch(error => {
     if (revision !== bindingsRevision) return
+    if (error === 'bindings-changed') {
+      bindingsState = undefined
+      bindingsSource = undefined
+      capturingBind = null
+      bindingsError = t('Bindings changed on disk. Your edit was not saved. Reload and try again.')
+      reportSaveFailure(bindingsError)
+      if (!reset && tab === 'Settings') drawSettingsTabContent()
+      return
+    }
     bindingsError = error instanceof Error ? error.message : String(error)
     reportSaveFailure(error)
   }).finally(() => {
@@ -3002,7 +3023,7 @@ function renderKeybindsTab(): string {
   return `
     <div class="kb-toolbar">
       <div class="kb-toolbar-meta">
-        <span class="kb-toolbar-path" title="${esc(bindingsPath)}">${esc(bindingsPath || 'bindings.ini')}${bindingsExists ? '' : tx(' (will be created on edit)')}</span>
+        <span id="kb-toolbar-path" class="kb-toolbar-path" title="${esc(bindingsSource?.path ?? '')}">${esc(bindingsSource?.path || 'bindings.ini')}${bindingsSource?.digest ? '' : tx(' (will be created on edit)')}</span>
         <span class="kb-toolbar-hint">${tx('Click any binding to rebind with keyboard, mouse buttons (LMB–MB5), or scroll wheel. Esc cancels capture.')}</span>
       </div>
       <button type="button" class="btn sm ghost" data-action="reload-bindings" title="${tx('Reload bindings.ini from disk')}">
@@ -3069,6 +3090,9 @@ function renderKeybindsTab(): string {
 
         ${renderBindingSwitch('nativeActions', 'Native PC Actions',
           'Use the game’s keyboard controls for driving and other actions.')}
+
+        ${renderBindingSwitch('autoPadLayout', 'Automatic controller layout',
+          'Match on-foot keyboard controls to the in-game controller layout. Turn off to use your button bindings directly.')}
 
         ${renderBindingSwitch('wheelWeaponSwitch', 'Scroll-Wheel Weapon Switch',
           'Scroll wheel cycles weapons on foot and items inside the Weapon Wheel (Map zoom and Menus unaffected).')}
@@ -5576,6 +5600,7 @@ function wireEvents(): void {
         | 'menuMouse'
         | 'keyboardDriving'
         | 'nativeActions'
+        | 'autoPadLayout'
         | 'wheelWeaponSwitch'
       bindingsState[key] = (target as HTMLInputElement).checked
       void persistBindings(t('Saved'))

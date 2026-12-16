@@ -189,15 +189,16 @@ export interface Bindings {
   keyboardDriving: boolean
   vehicleAutoCenter: AutoCenterMode
   nativeActions: boolean
+  autoPadLayout: boolean
   wheelWeaponSwitch: boolean
   sprintMode: SprintMode
   keys: Record<string, string[]>
 }
 
 export interface BindingsPayload {
-  path: string
-  exists: boolean
-  bindings: Bindings
+  source: { path: string; digest: string | null }
+  bindings: Bindings | null
+  error: string | null
 }
 
 export interface SetupCheck {

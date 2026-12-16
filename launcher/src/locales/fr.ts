@@ -2032,4 +2032,7 @@ export default {
   "DLSS preset {0} is demanding on this GPU. Try preset K.": "Le préréglage DLSS {0} sollicite fortement ce GPU. Essayez le préréglage K.",
   "Estimated VRAM use meets or exceeds the usable budget of {0} GB.": "L’utilisation estimée de la VRAM atteint ou dépasse les {0} Go disponibles.",
   "At most {0} GB of VRAM headroom.": "Il reste au plus {0} Go de VRAM.",
+  "Automatic controller layout": "Configuration automatique de la manette",
+  "Match on-foot keyboard controls to the in-game controller layout. Turn off to use your button bindings directly.": "Adapte les touches du clavier à pied à la configuration de la manette dans le jeu. Désactivez cette option pour utiliser directement vos raccourcis.",
+  "Bindings changed on disk. Your edit was not saved. Reload and try again.": "Les commandes ont été modifiées sur le disque. Votre modification n’a pas été enregistrée. Rechargez les commandes et réessayez.",
 } satisfies Record<string, string>

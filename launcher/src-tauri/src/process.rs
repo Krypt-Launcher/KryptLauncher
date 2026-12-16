@@ -466,21 +466,26 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let bindings_file = if saved_bindings {
         Some(paths.bindings.clone())
     } else {
-        let candidate = paths.game_dir.join("bindings.ini");
-        if candidate.is_file() {
-            Some(candidate)
-        } else if crate::bindings::save(&candidate, crate::bindings::Bindings::default()).is_ok() {
-            Some(candidate)
-        } else {
-            let fallback = paths.data_dir.join("bindings.ini");
-            if fallback.is_file()
-                || crate::bindings::save(&fallback, crate::bindings::Bindings::default()).is_ok()
-            {
-                Some(fallback)
-            } else {
-                None
-            }
-        }
+        // A stale saved path falls back just like an unset one (#311).
+        crate::bindings::write_resolved(
+            Path::new(""),
+            &paths.game_dir,
+            &paths.data_dir,
+            root,
+            None,
+            |file| {
+                if !file.is_file()
+                    && let Err(err) = crate::bindings::create_defaults(file)
+                {
+                    // A simultaneous editor save may have created it first.
+                    if !file.is_file() {
+                        return Err(err);
+                    }
+                }
+                Ok(file.to_owned())
+            },
+        )
+        .ok()
     };
     if let Some(bindings) = bindings_file {
         child.env("LARP_MNK_BINDINGS", bindings);

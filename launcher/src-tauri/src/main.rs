@@ -181,9 +181,10 @@ fn load_bindings(
     state: State<'_, Launcher>,
     bindings_path: PathBuf,
     game_dir: PathBuf,
+    data_dir: PathBuf,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = state.settings_io.lock().unwrap();
-    let target = bindings::resolve_path(&bindings_path, &game_dir, &state.base);
+    let target = bindings::resolve_path(&bindings_path, &game_dir, &data_dir, &state.base);
     reply(bindings::load(&target))
 }
 
@@ -192,11 +193,15 @@ fn save_bindings(
     state: State<'_, Launcher>,
     bindings_path: PathBuf,
     game_dir: PathBuf,
+    data_dir: PathBuf,
+    expected: bindings::Source,
     bindings: bindings::Bindings,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
-    let target = bindings::resolve_path(&bindings_path, &game_dir, &state.base);
-    reply(bindings::save(&target, bindings))
+    reply(bindings::write_resolved(
+        &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
+        |path| bindings::edit(path, &expected, Some(bindings.clone())),
+    ))
 }
 
 #[tauri::command]
@@ -204,10 +209,14 @@ fn reset_bindings(
     state: State<'_, Launcher>,
     bindings_path: PathBuf,
     game_dir: PathBuf,
+    data_dir: PathBuf,
+    expected: bindings::Source,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
-    let target = bindings::resolve_path(&bindings_path, &game_dir, &state.base);
-    reply(bindings::reset(&target))
+    reply(bindings::write_resolved(
+        &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
+        |path| bindings::edit(path, &expected, None),
+    ))
 }
 
 #[tauri::command]
