@@ -295,6 +295,8 @@ let logFilter: LogFilter = 'all'
 let logSearch = ''
 /** The last Play failure, for the diagnostics report. */
 let lastFailure: string | undefined
+/** Start the game once shader preparation succeeds (VODKA 0.7.6 "Play when done"). */
+let playAfterShaders = false
 let autoScroll = true
 let search = ''
 /** Search across every Settings tab, and the "Changed" filter (VODKA 0.7.6). */
@@ -2231,6 +2233,10 @@ function renderPlay(): string {
             <span class="shader-drawer-msg" id="shader-msg">${tx('Starting…')}</span>
           </div>
           <div class="shader-drawer-right">
+            <label class="console-autoscroll">
+              ${tx('Play when done')}
+              ${renderSwitch('advanced', 'play-after', 'Play when done', playAfterShaders)}
+            </label>
             <span class="shader-pct" id="shader-pct">…</span>
             <button type="button" class="btn sm" id="shader-cancel" data-action="stop-process">${tx('Cancel')}</button>
           </div>
@@ -5864,6 +5870,8 @@ function wireEvents(): void {
       void changeLanguage(target.value).catch(error => setNotice(error, true))
     } else if (target.dataset.path) {
       void changePath(target.dataset.path as keyof Paths | 'mfgUnlocker', target.value.trim())
+    } else if (target.dataset.advanced === 'play-after' && target instanceof HTMLInputElement) {
+      playAfterShaders = target.checked
     } else if (target.dataset.advanced === 'remember-window' && target instanceof HTMLInputElement) {
       config.rememberWindowState = target.checked
       void saveConfig(t('Saved'))
@@ -6351,7 +6359,12 @@ async function main(): Promise<void> {
       }
       if (!process.active) {
         stopping = false
-        if (process.kind === 'shaders') shaderResult = { interrupted: process.cancelled || process.failed }
+        if (process.kind === 'shaders') {
+          shaderResult = { interrupted: process.cancelled || process.failed }
+          const play = playAfterShaders && !shaderResult.interrupted
+          playAfterShaders = false
+          if (play) window.setTimeout(() => void launchProcess('play'), 0)
+        }
         telemetry.startedAt = null
         if (process.failed && process.message) {
           const refined = refineFailureNotice(process)

@@ -2065,4 +2065,5 @@ export default {
   "Diagnostics copied with personal paths removed": "Diagnostic copié sans les chemins personnels",
   "Copy report": "Copier le rapport",
   "Report issue": "Signaler un problème",
+  "Play when done": "Jouer après la préparation",
 } satisfies Record<string, string>

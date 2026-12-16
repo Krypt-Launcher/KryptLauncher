@@ -521,6 +521,22 @@ pub fn begin_close() -> bool {
 }
 
 /// Resolve the selected tag again. Only the official release hosts determine what to install.
+/// Keep a copy of the game's saves in the saves library before replacing
+/// Krypt (VODKA 0.7.6 backs up before every update). No saves, no copy.
+fn backup_saves_before_update(base: &Path, version: &str) -> Result<()> {
+    let Ok(config) = crate::config::Config::load(base) else { return Ok(()) };
+    let dir = &config.paths.data_dir;
+    if dir.as_os_str().is_empty() {
+        return Ok(());
+    }
+    match crate::save_library::target(dir) {
+        Ok(saves) if saves.is_dir() => {
+            crate::save_library::snapshot(base, dir, &format!("Before update to v{version}")).map(|_| ())
+        }
+        _ => Ok(()),
+    }
+}
+
 pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, version: Option<&str>) -> Result<UpdateInfo> {
     let mut info = match version {
         Some(tag) => history::rollback(tag)?,
@@ -581,6 +597,8 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
         0,
         None,
     );
+    backup_saves_before_update(base, &info.latest_version)
+        .context("Backing up saves before installing the update")?;
     if version.is_some() {
         // The configured folder might have changed during a long download.
         install::rollback_root(base, &current_exe, core_exe)?;
