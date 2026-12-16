@@ -750,7 +750,7 @@ export const icons = {
 // verified memory budgets for the output that the game actually creates.
 const seriesSNative = new Set(['1280x720', '1280x800', '1664x936', '1680x1050', '1920x1080', '1920x1200', '2560x1440'])
 
-function outputSize(profile: string, resolution: string): string {
+export function outputSize(profile: string, resolution: string): string {
   if (resolution !== 'default') return resolution
   return profile === 'series-s' ? '1920x1080' : '3840x2160'
 }
@@ -761,8 +761,30 @@ export function allowsNative(profile: string, resolution: string, upscaler: stri
     && seriesSNative.has(outputSize(profile, resolution))
 }
 
+/** Upscaler Auto: Quality on Series S (exact 1280×720 at 1080p), Performance on Series X (VODKA 0.7.6). */
+export function defaultUpscalerMode(profile: string): string {
+  return profile === 'series-s' ? 'quality' : 'performance'
+}
+
+/** VRAM tags shown beside a setting (VODKA 0.7.6 fit guide). */
+export function fitBadges(key: string, launch: { console: string; resolution: string; dlssPreset: string }): string[] {
+  switch (key) {
+    case 'ray_reconstruction':
+    case 'neural_rendering': return ['Experimental', 'Heavy VRAM']
+    case 'frame_warp': return ['Experimental']
+    case 'dlssPreset': return ['M', 'L'].includes(launch.dlssPreset) ? ['Experimental'] : []
+    case 'frame_generation': return ['Heavy VRAM']
+    case 'console': return launch.console === 'series-x' ? ['Heavy VRAM'] : []
+    case 'resolution': {
+      const [w, h] = outputSize(launch.console, launch.resolution).split('x').map(Number)
+      return h >= 1440 || w * h >= 2560 * 1440 ? ['Heavy VRAM'] : []
+    }
+    default: return []
+  }
+}
+
 const renderScales = new Map([
-  ['default', 0.5], ['native', 1], ['ultra quality', 0.77], ['quality', 2 / 3],
+  ['native', 1], ['ultra quality', 0.77], ['quality', 2 / 3],
   ['balanced', 0.58], ['performance', 0.5], ['ultra performance', 1 / 3],
 ])
 
@@ -770,7 +792,8 @@ const renderScales = new Map([
 export function renderDimensions(profile: string, resolution: string, mode: string, upscaler: string, nvidia: boolean): string {
   const output = outputSize(profile, resolution)
   const backend = upscaler === 'default' ? (nvidia ? 'dlss' : 'fsr') : upscaler
-  const effective = mode === 'native' && !allowsNative(profile, resolution, upscaler, nvidia) ? 'quality' : mode
+  const auto = mode === 'default' || mode === 'auto' ? defaultUpscalerMode(profile) : mode
+  const effective = auto === 'native' && !allowsNative(profile, resolution, upscaler, nvidia) ? 'quality' : auto
   const scale = renderScales.get(effective)
   if (!scale || !/^\d+x\d+$/.test(output) || !['dlss', 'fsr', 'xess'].includes(backend)) return ''
   const unit = backend === 'dlss' && scale === 1 ? 1 : 16

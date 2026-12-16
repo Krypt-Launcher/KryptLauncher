@@ -2023,4 +2023,13 @@ export default {
   "The desktop folder does not exist.": "Le dossier du bureau n’existe pas.",
   "Could not locate the launcher.": "Impossible de trouver le launcher.",
   "Writing the desktop shortcut": "Écriture du raccourci sur le bureau",
+  "Approx. VRAM fit": "Utilisation estimée de la VRAM",
+  "{0} / {1} GB usable": "{0} / {1} Go utilisables",
+  "Heavy VRAM": "VRAM élevée",
+  "Trim to fit": "Réduire la consommation",
+  "Undo": "Annuler",
+  "Graphics settings trimmed.": "Réglages graphiques allégés.",
+  "DLSS preset {0} is demanding on this GPU. Try preset K.": "Le préréglage DLSS {0} sollicite fortement ce GPU. Essayez le préréglage K.",
+  "Estimated VRAM use meets or exceeds the usable budget of {0} GB.": "L’utilisation estimée de la VRAM atteint ou dépasse les {0} Go disponibles.",
+  "At most {0} GB of VRAM headroom.": "Il reste au plus {0} Go de VRAM.",
 } satisfies Record<string, string>

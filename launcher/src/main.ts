@@ -13,6 +13,8 @@ import {
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
 import { renderMods, renderPandaMart, type ModChange, type ModList, type PandaMart } from './mods'
+import { evaluateConfigFit, fitSignature, trimEdits, type ConfigFit } from './budget'
+import { renderFitBadges, renderFitBar, renderFitHint } from './vram-fit'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { loadSaveLibrary, renderSavesPane, runSavesAction, type SavesContext } from './saves'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
@@ -47,7 +49,7 @@ import {
   dualsenseFields,
   gameTabPathKeys,
   graphicsTabFields,
-  fovSlider, fovSetting, hdrSliderFields,
+  fovSlider, fovSetting, hdrSliderFields, fitBadges,
   icons,
   isBinarySwitchDef,
   keybindGroups,
@@ -1810,6 +1812,71 @@ function gfxSegment(key: string, label: string, choices: [string, string][], cur
   return `<div class="segmented sm" role="radiogroup" aria-label="${esc(label)}"${disabledWhy ? ` title="${esc(disabledWhy)}"` : ''}>${buttons}</div>`
 }
 
+/* VRAM fit guide (VODKA 0.7.6): estimate, badges, Trim to fit with Undo. */
+const FIT_DISMISSED = 'krypt.dismissedVramFit'
+let fitDismissed: string | null = null
+try { fitDismissed = localStorage.getItem(FIT_DISMISSED) } catch { /* this session only */ }
+let fitTrim: { signature: string; dataDir: string; undo: ReturnType<typeof trimEdits>['undo'] } | undefined
+
+function fitValues(): Values {
+  return { ...values, ...pendingSettingWrites }
+}
+
+function currentFit(): ConfigFit {
+  if (hardware) {
+    const key = fitSignature(hardware, config, fitValues())
+    if (fitDismissed && fitDismissed !== key) rememberFitDismissal(null)
+    if (fitTrim && (fitTrim.signature !== key || fitTrim.dataDir !== config.paths.dataDir)) fitTrim = undefined
+  }
+  return evaluateConfigFit(hardware, config, fitValues())
+}
+
+function rememberFitDismissal(signature: string | null): void {
+  fitDismissed = signature
+  try {
+    if (signature) localStorage.setItem(FIT_DISMISSED, signature)
+    else localStorage.removeItem(FIT_DISMISSED)
+  } catch { /* this session only */ }
+}
+
+function badgesFor(key: string): string {
+  const badges = fitBadges(key, config.launch)
+  if (!badges.length) return ''
+  return renderFitBadges(badges, currentFit().flagged_controls.includes(key))
+}
+
+function fitHint(): string {
+  return renderFitHint(currentFit(), !!fitTrim, !!fitDismissed)
+}
+
+function applyFitEdits(edit: ReturnType<typeof trimEdits>['apply']): void {
+  let launchChanged = false
+  for (const [key, value] of Object.entries(edit.launch)) {
+    (config.launch as unknown as Record<string, string>)[key] = value as string
+    launchChanged = true
+  }
+  for (const [key, value] of Object.entries(edit.settings)) saveTitleSetting(key, value)
+  if (launchChanged) void saveConfig(t('Saved'))
+}
+
+function handleFitAction(action: string): void {
+  if (!hardware) return
+  const fit = currentFit()
+  if (action === 'dismiss-fit') {
+    if (fit.verdict === 'over') rememberFitDismissal(fitSignature(hardware, config, fitValues()))
+    fitTrim = undefined
+  } else if (action === 'undo-fit' && fitTrim) {
+    applyFitEdits(fitTrim.undo)
+    fitTrim = undefined
+  } else if (action === 'trim-fit' && fit.verdict === 'over' && fit.trim_actions.length && !fitTrim) {
+    const { apply, undo } = trimEdits(config, fitValues(), fit.trim_actions)
+    applyFitEdits(apply)
+    fitTrim = { signature: fitSignature(hardware, config, fitValues()), dataDir: config.paths.dataDir, undo }
+  }
+  updateQuickGraphics()
+  if (tab === 'Settings') drawSettingsTabContent()
+}
+
 function renderGraphicsPage(): string {
   const kind = vendor(hardware)
   const series = rtxSeries(hardware?.gpu)
@@ -1848,6 +1915,8 @@ function renderGraphicsPage(): string {
   return `
     <div class="gfx-page">
       <p class="gfx-note">${tx('Changes made here are saved at once and used the next time the game starts. In game, F10 changes the same settings live.')}</p>
+      ${fitHint()}
+      ${renderFitBar(currentFit())}
       <section class="gfx-block" aria-labelledby="gfx-a">
         <h2 class="gfx-block-head" id="gfx-a"><span class="gfx-letter">A</span>${tx('Graphics profiles')}<span class="gfx-sub">${tx('made for your {0} and this build', gpu)}</span></h2>
         <p class="gfx-help">${tx('A profile sets upscaling, frame generation and detail in one go. Pick one, check what it changes, then apply. Krypt reads the files back to check.')}</p>
@@ -1881,7 +1950,7 @@ function renderGraphicsPage(): string {
 }
 
 function renderQuickGraphicsInner(): string {
-  return renderGfxProfilesCard() + renderTechCard()
+  return fitHint() + renderGfxProfilesCard() + renderTechCard()
 }
 
 function updatePerfCard(): void {
@@ -2265,6 +2334,7 @@ function renderTitleSettingRow(def: Definition): string {
           ${!isRes && !titleSwitchOff[def.key] && (segmentedTitleControls[def.key] || isBinarySwitchDef(def))
             ? `<span class="setting-label">${tx(def.label)}</span>`
             : `<label class="setting-label" for="${id}">${tx(def.label)}</label>`}
+          ${badgesFor(def.key)}
           <span class="mod-dot" title="${esc(t('Modified from default'))}"></span>
         </div>
         ${def.advanced ? '' : '<p class="setting-desc">' + tx(desc) + '</p>'}
@@ -2384,6 +2454,7 @@ function renderLaunchFieldRow(field: LaunchFieldMeta): string {
           ${field.control === 'segmented'
             ? `<span class="setting-label">${tx(field.label)}</span>`
             : `<label class="setting-label" for="${id}">${tx(field.label)}</label>`}
+          ${badgesFor(field.key)}
           <span class="mod-dot" title="${esc(t('Modified from default'))}"></span>
         </div>
         <p class="setting-desc">${esc(t(desc))}</p>
@@ -3064,6 +3135,7 @@ function drawSettingsTabContent(): void {
 
   if (settingsTab === 'graphics') {
     replaceContent(host, `
+      ${renderFitBar(currentFit())}
       <div class="flat-rows">${graphicsTabFields.map(renderFieldByKey).join('')}</div>
       <div class="adv-section">
         <h3 class="adv-section-title">${esc(t('Post-Processing & Screen Effects'))}</h3>
@@ -3080,6 +3152,7 @@ function drawSettingsTabContent(): void {
     replaceContent(host, `
       ${renderUpscalingCallout()}
       ${renderDlssRuntimeCallouts()}
+      ${renderFitBar(currentFit())}
       <div class="flat-rows">${upscalingTabFields.map(renderFieldByKey).join('')}</div>`)
     return
   }
@@ -4779,6 +4852,11 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
   switch (name) {
     case 'mods-refresh':
       await refreshMods()
+      break
+    case 'trim-fit':
+    case 'undo-fit':
+    case 'dismiss-fit':
+      handleFitAction(name)
       break
     case 'shortcut-create':
     case 'shortcut-remove': {
