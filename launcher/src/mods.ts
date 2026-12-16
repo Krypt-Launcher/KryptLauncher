@@ -23,7 +23,58 @@ export type ModChange =
   | { kind: 'file'; path: string }
   | { kind: 'plugin' | 'script'; name: string }
 
-export function renderMods(list: ModList | undefined, extra: string, nativeOff: boolean, busy: boolean) {
+/** PandaMart by Leering (GPL-3.0): downloaded on request from its GitHub releases. */
+export interface PandaMart {
+  status?: { modsDir: string; installed: boolean; record: { version: string; asset: string; sha256: string } | null }
+  latest?: { version: string; asset: string; size: number; page: string; sha256: string | null }
+  checking: boolean
+  working: boolean
+  error?: string
+}
+
+function sizeLabel(bytes: number): string {
+  const mb = bytes / 1e6
+  return t('{0} MB', mb < 10 ? mb.toFixed(1) : String(Math.round(mb)))
+}
+
+export function renderPandaMart(panda: PandaMart, busy: boolean): string {
+  const installed = panda.status?.installed ?? false
+  const mine = panda.status?.record?.version
+  const latest = panda.latest?.version
+  const update = installed && !!latest && latest !== mine
+  const off = busy || panda.working || !panda.status ? ' disabled' : ''
+  const dot = installed ? (update ? 'warn' : 'ok') : 'hollow'
+  const state = panda.working
+    ? t('Installing…')
+    : installed
+      ? update ? t('Update {0} available', latest ?? '') : mine ? t('Version {0} installed', mine) : t('Installed')
+      : t('Not installed')
+  const action = installed
+    ? update ? `<button type="button" class="btn sm primary" data-action="pandamart-install"${off}>${icons.download}<span>${esc(t('Update'))}</span></button>` : ''
+    : `<button type="button" class="btn sm primary" data-action="pandamart-install"${off || !latest ? ' disabled' : ''}>${icons.download}<span>${esc(t('Install'))}</span></button>`
+  return `
+    <section class="card" aria-label="PandaMart">
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label-row">
+            <span class="dot ${dot}"></span>
+            <span class="setting-label">PandaMart</span>
+            <span class="path-state-inline">${esc(state)}</span>
+          </div>
+          <p class="setting-desc">${esc(t('Shop, businesses and phone mod by Leering (GPL-3.0). Krypt downloads it from its GitHub releases only when you click, checks its SHA-256 and puts it in the mods folder. Your pandamart.ini and phonemod.ini are kept on every update.'))}</p>
+          <p class="setting-desc">${esc(panda.checking ? t('Checking GitHub…') : latest ? t('Latest release: {0} · {1}', latest, sizeLabel(panda.latest?.size ?? 0)) : panda.error ? panda.error : '')}</p>
+        </div>
+        <div class="mod-buttons">
+          ${action}
+          <button type="button" class="btn sm" data-action="pandamart-check"${busy || panda.checking ? ' disabled' : ''}>${icons.refresh}<span>${esc(t('Check for updates'))}</span></button>
+          <button type="button" class="btn sm" data-action="pandamart-page">${esc(t('Releases'))}</button>
+          ${installed ? `<button type="button" class="btn sm danger" data-action="pandamart-remove"${off}>${icons.revert}<span>${esc(t('Remove'))}</span></button>` : ''}
+        </div>
+      </div>
+    </section>`
+}
+
+export function renderMods(list: ModList | undefined, extra: string, nativeOff: boolean, busy: boolean, panda = '') {
   const refresh = `<button class="btn sm" id="mods-refresh" data-action="mods-refresh">${icons.refresh}${esc(t('Refresh'))}</button>`
   if (!list) return `<div class="mod-head">${refresh}</div>`
   function folder(kind: string, path: string, title: string) {
@@ -68,6 +119,7 @@ export function renderMods(list: ModList | undefined, extra: string, nativeOff: 
   return `<div class="mods-page">
     <div class="mod-head"><p class="setting-desc">${esc(t('Only add mods you trust. Copy .dll or .asi files directly into the mods folder.'))}</p>${refresh}</div>
     ${busy ? `<p class="callout" role="status">${esc(t('Stop the current operation before changing mods.'))}</p>` : ''}
+    ${panda}
     ${list.warnings.length ? `<details class="mod-warning"><summary>${esc(t('Check your mod folders.'))}</summary>
       ${list.warnings.map(warning => `<bdi class="mod-path">${esc(warning)}</bdi>`).join('')}</details>` : ''}
     <section class="card">

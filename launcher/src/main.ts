@@ -12,7 +12,7 @@ import {
 } from './gfxProfiles'
 import { runtimePlan, vendor } from './runtimePlan'
 import { updateFrameMetrics } from './frameMetrics'
-import { renderMods, type ModChange, type ModList } from './mods'
+import { renderMods, renderPandaMart, type ModChange, type ModList, type PandaMart } from './mods'
 import { handleCheatsInput, renderCheatsPane } from './cheats'
 import { loadSaveLibrary, renderSavesPane, runSavesAction, type SavesContext } from './saves'
 import { handleTrophiesInput, initTrophyTracking, loadTrophies, renderTrophiesPane, runTrophiesAction } from './trophies'
@@ -405,6 +405,55 @@ function larpRootDir(): string {
 
 let mods: ModList | undefined
 let modsBusy = false
+const panda: PandaMart = { checking: false, working: false }
+let pandaChecked = false
+
+async function refreshPandaMart(checkGitHub: boolean): Promise<void> {
+  if (config.paths.larpExe) {
+    panda.status = await invoke<PandaMart['status']>('pandamart_status', { larpExe: config.paths.larpExe }).catch(() => undefined)
+  }
+  if (checkGitHub) {
+    panda.checking = true
+    panda.error = undefined
+    if (tab === 'Mods') renderPane()
+    try {
+      panda.latest = await invoke<PandaMart['latest']>('pandamart_latest')
+    } catch (error) {
+      panda.error = t(String(error))
+    } finally {
+      panda.checking = false
+      pandaChecked = true
+    }
+  }
+  if (tab === 'Mods') renderPane()
+}
+
+async function installPandaMart(): Promise<void> {
+  if (modsLocked() || panda.working || !config.paths.larpExe) return
+  if (!panda.latest) await refreshPandaMart(true)
+  const latest = panda.latest
+  if (!latest) return
+  const ok = await confirmDialog(
+    t('Download PandaMart {0}?', latest.version),
+    t('It comes from Leering’s GitHub releases and is checked (SHA-256) after the download. Nothing is downloaded without your OK.'),
+    t('Download {0}', downloadSize(latest.size)),
+    false,
+    [[latest.asset, downloadSize(latest.size)]],
+  )
+  if (!ok) return
+  panda.working = true
+  renderPane()
+  try {
+    const record = await invoke<{ version: string }>('pandamart_install', { larpExe: config.paths.larpExe })
+    setNotice(t('PandaMart {0} installed in the mods folder.', record.version))
+  } catch (error) {
+    setNotice(error, true)
+  } finally {
+    panda.working = false
+    await refreshPandaMart(false)
+    await refreshMods()
+  }
+}
 let modsRequest = 0
 
 function modsLocked(): boolean {
@@ -416,6 +465,7 @@ async function refreshMods(): Promise<void> {
   const root = config.paths.larpExe
   const extra = config.paths.modsDir
   try {
+    void refreshPandaMart(!pandaChecked)
     const next = await invoke<ModList>('list_mods', { config })
     if (id !== modsRequest || root !== config.paths.larpExe || extra !== config.paths.modsDir) return
     mods = next
@@ -3736,7 +3786,7 @@ function renderPane(): void {
       drawSettingsTabContent()
       break
     case 'Mods':
-      replaceContent(pane, renderMods(mods, config.paths.modsDir, config.launch.disableNativeMods, modsLocked()))
+      replaceContent(pane, renderMods(mods, config.paths.modsDir, config.launch.disableNativeMods, modsLocked(), renderPandaMart(panda, modsLocked())))
       break
     case 'Runtimes':
       replaceContent(pane, renderRuntimes())
@@ -4696,6 +4746,21 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
   switch (name) {
     case 'mods-refresh':
       await refreshMods()
+      break
+    case 'pandamart-install':
+      await installPandaMart()
+      break
+    case 'pandamart-check':
+      await refreshPandaMart(true)
+      break
+    case 'pandamart-page':
+      await invoke('open_link', { name: 'pandamart' })
+      break
+    case 'pandamart-remove':
+      if (await confirmDialog(t('Remove PandaMart?'), t('The mod file is removed from the mods folder. Your pandamart.ini and phonemod.ini stay.'), t('Remove'), true)) {
+        await changeMods(() => invoke('pandamart_remove', { larpExe: config.paths.larpExe }))
+        await refreshPandaMart(false)
+      }
       break
     case 'mods-open':
       await invoke('open_mods_folder', { config, kind: triggerBtn?.dataset.folder })

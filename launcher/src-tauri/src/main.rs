@@ -9,6 +9,7 @@ mod dlss5;
 mod gfx_profiles;
 mod hardware;
 mod mods;
+mod pandamart;
 mod pcsetup;
 mod process;
 mod reshade;
@@ -266,6 +267,47 @@ async fn install_runtimes(
     .map_err(|error| error.to_string())?
 }
 
+/// PandaMart (Leering, GPL-3.0): what is installed beside krypt.exe.
+#[tauri::command]
+fn pandamart_status(larp_exe: PathBuf) -> Reply<pandamart::Status> {
+    reply(process::runtime_dir(&larp_exe).map(|root| pandamart::status(&root)))
+}
+
+/// The latest PandaMart release on GitHub. Nothing is downloaded.
+#[tauri::command]
+async fn pandamart_latest() -> Reply<pandamart::Release> {
+    async_runtime::spawn_blocking(|| reply(pandamart::latest()))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Downloads the latest PandaMart release and installs it in `mods`. Only
+/// when the player clicks Install or Update.
+#[tauri::command]
+async fn pandamart_install(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<pandamart::Record> {
+    let state = state.inner().clone();
+    async_runtime::spawn_blocking(move || {
+        reply((|| {
+            let _operation = state
+                .operations
+                .try_lock()
+                .map_err(|_| anyhow::anyhow!("An installation is already in progress"))?;
+            ensure!(!state.runner.busy(), "Close the game before installing mods");
+            pandamart::install(&process::runtime_dir(&larp_exe)?)
+        })())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+fn pandamart_remove(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<()> {
+    reply((|| {
+        ensure!(!state.runner.busy(), "Close the game before removing mods");
+        pandamart::remove(&process::runtime_dir(&larp_exe)?)
+    })())
+}
+
 /// Download sizes for the download prompt, asked from the official servers
 /// when a package has no pinned size. Nothing is downloaded.
 #[tauri::command]
@@ -341,6 +383,7 @@ const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
     ("defender-history", "windowsdefender://threat/"),
+    ("pandamart", "https://github.com/Leering/PandaMart/releases"),
 ];
 
 /// The folder `krypt.exe` runs from (its runtimes, the MFG ini), or the
@@ -1193,6 +1236,10 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            pandamart_status,
+            pandamart_latest,
+            pandamart_install,
+            pandamart_remove,
             bootstrap,
             hardware_info,
             check_path,
