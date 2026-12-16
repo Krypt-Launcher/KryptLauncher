@@ -309,9 +309,8 @@
 }
 :root[data-theme="ember"] .lh-setup .guided-setup {
   width: 100%;
-  max-width: max(760px, 50%);
-  margin-inline: auto;
-  padding: 6px 20px 12px;
+  max-width: none;
+  padding: 6px clamp(20px, 2vw, 40px) 12px;
   gap: 8px;
   background: var(--lh-glass);
   border: 1px solid var(--lh-edge);
@@ -321,5 +320,5 @@
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
 }
 :root[data-theme="ember"] .lh-setup .setup-steps { border-top: 0; }
-:root[data-theme="ember"] .lh-setup .setup-step { padding: 12px 0; }
+:root[data-theme="ember"] .lh-setup .setup-step { padding: clamp(12px, calc(5vh - 22px), 34px) 0; }
 :root[data-theme="ember"] .lh-setup .setup-step:last-child { border-bottom: 0; }

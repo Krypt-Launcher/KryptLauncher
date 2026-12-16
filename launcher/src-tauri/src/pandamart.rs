@@ -3,12 +3,16 @@
 //! native mod.
 //!
 //! Krypt does not ship PandaMart. When the player clicks Install or Update,
-//! the launcher asks GitHub for the latest release, downloads its mods-folder
-//! build (`phonemod.asi`, alone or inside a zip), checks the SHA-256 GitHub
-//! publishes for the asset, and puts the file in the `mods` folder beside
-//! krypt.exe, which the runtime loads at start (`apps/larp/src/mods.rs`).
-//! The player's own `pandamart.ini` and `phonemod.ini` are never replaced;
-//! the release's copies are only written when the player has none.
+//! the launcher asks GitHub for the latest release, downloads its zip, checks
+//! the SHA-256 GitHub publishes for it, and copies the zip's `mods` folder
+//! (the plugin, named per version like `phonemod-v5.2.1.dll`, its `catalog`
+//! pictures and `pandamart.ini`) into the `mods` folder beside krypt.exe,
+//! which the runtime loads at start (`apps/larp/src/mods.rs`). This is what
+//! PandaMart's README asks for. Only one PandaMart plugin may be enabled, so
+//! older ones (`phonemod*.dll`, `phonemod*.asi`) move to `mods/pandamart-old`,
+//! which the runtime does not read. The player's own `pandamart.ini` and
+//! `phonemod.ini` are never replaced; the release's copies are only written
+//! when the player has none.
 //!
 //! Only the mod's own files are taken from a release: a full runtime build
 //! that may sit in the same release (an exe, shaders) is never installed.
@@ -28,8 +32,12 @@ use tempfile::NamedTempFile;
 use zip::ZipArchive;
 
 const LATEST: &str = "https://api.github.com/repos/Leering/PandaMart/releases/latest";
-/// The mod's DLL, as PandaMart's own installer names it (`phonemod-setup`).
-pub const DLL: &str = "phonemod.asi";
+/// PandaMart's plugin: `phonemod-v5.2.1.dll` in v5.2.1, `phonemod.asi` in
+/// some older builds.
+const PLUGIN_PREFIX: &str = "phonemod";
+/// Where older PandaMart plugins go: the runtime only loads the files at the
+/// top of the mods folder.
+const OLD: &str = "pandamart-old";
 /// Settings the player edits: kept as they are on every update.
 const KEEP: &[&str] = &["pandamart.ini", "phonemod.ini"];
 /// The shop's pictures, beside the DLL (`LARP_SHOP_PICTURES`).
@@ -38,6 +46,26 @@ const CATALOG: &str = "catalog";
 const RECORD: &str = "pandamart.krypt.json";
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 const MAX_MEMBER: u64 = 256 * 1024 * 1024;
+
+/// Is this file name a PandaMart plugin (`phonemod*.dll` or `phonemod*.asi`)?
+pub fn is_plugin(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.starts_with(PLUGIN_PREFIX) && (lower.ends_with(".dll") || lower.ends_with(".asi"))
+}
+
+/// The PandaMart plugins at the top of the mods folder.
+fn plugins_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| is_plugin(n))
+        .collect();
+    names.sort();
+    names
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -100,7 +128,7 @@ pub fn status(root: &Path) -> Status {
     let dir = mods_dir(root);
     Status {
         mods_dir: dir.to_string_lossy().into_owned(),
-        installed: dir.join(DLL).is_file(),
+        installed: !plugins_in(&dir).is_empty(),
         record: read_record(&dir),
     }
 }
@@ -114,14 +142,13 @@ fn client(timeout: u64) -> Result<Client> {
         .build()?)
 }
 
-/// Which asset of a release holds the mods-folder build: the DLL itself,
+/// Which asset of a release holds the mods-folder build: the plugin itself,
 /// else a zip whose name says it is the mod (not the full runtime build).
 fn pick_asset(assets: &[GhAsset]) -> Option<&GhAsset> {
     let name = |a: &GhAsset| a.name.to_ascii_lowercase();
     assets
         .iter()
-        .find(|a| name(a) == DLL)
-        .or_else(|| assets.iter().find(|a| name(a).ends_with(".asi")))
+        .find(|a| is_plugin(&a.name))
         .or_else(|| {
             let zips: Vec<_> = assets.iter().filter(|a| name(a).ends_with(".zip")).collect();
             zips.iter()
@@ -177,7 +204,13 @@ fn download(release: &Release, dir: &Path) -> Result<NamedTempFile> {
         .get(&release.url)
         .send()
         .and_then(reqwest::blocking::Response::error_for_status)
-        .map_err(|e| anyhow::anyhow!("Could not download PandaMart. {}", crate::runtimes::transfer_problem(&e)))?;
+        .map_err(|e| {
+            anyhow::anyhow!(
+                "Could not download PandaMart ({}). {}",
+                release.url,
+                crate::runtimes::transfer_problem(&e)
+            )
+        })?;
     let mut file = NamedTempFile::new_in(dir)?;
     let bytes = std::io::copy(&mut (&mut response).take(MAX_DOWNLOAD + 1), &mut file)?;
     ensure!(bytes <= MAX_DOWNLOAD, "The PandaMart download is too large");
@@ -195,18 +228,31 @@ fn inside(name: &str) -> Option<PathBuf> {
 
 /// The files to write, relative to the mods folder, with their bytes.
 fn files_from(release: &Release, mut source: NamedTempFile) -> Result<Vec<(PathBuf, Vec<u8>)>> {
-    if release.asset.to_ascii_lowercase().ends_with(".asi") {
+    if is_plugin(&release.asset) {
         let mut bytes = Vec::new();
         source.read_to_end(&mut bytes)?;
-        return Ok(vec![(PathBuf::from(DLL), bytes)]);
+        return Ok(vec![(PathBuf::from(&release.asset), bytes)]);
     }
-    let mut archive = ZipArchive::new(source).context("Opening the PandaMart archive")?;
-    // Files sit beside the DLL in the archive: find it, then take its folder.
-    let dll_entry = (0..archive.len())
+    let mut archive = ZipArchive::new(source)
+        .with_context(|| format!("{} is not a zip Krypt can open", release.asset))?;
+    let names: Vec<String> = (0..archive.len())
         .filter_map(|i| archive.by_index(i).ok().map(|e| e.name().replace('\\', "/")))
-        .find(|n| n.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case(DLL)))
-        .with_context(|| format!("{} has no {DLL}", release.asset))?;
-    let base = dll_entry.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
+        .collect();
+    // The files sit beside the plugin (`mods/` in the release zip): find the
+    // plugin, the one closest to the top, then take its folder.
+    let plugin_entry = names
+        .iter()
+        .filter(|n| n.rsplit('/').next().is_some_and(is_plugin))
+        .min_by_key(|n| n.matches('/').count())
+        .cloned()
+        .with_context(|| {
+            format!(
+                "{} has no PandaMart plugin (phonemod*.dll or phonemod*.asi). It holds: {}",
+                release.asset,
+                summary(&names)
+            )
+        })?;
+    let base = plugin_entry.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
     let mut out = Vec::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
@@ -216,7 +262,7 @@ fn files_from(release: &Release, mut source: NamedTempFile) -> Result<Vec<(PathB
         let name = entry.name().replace('\\', "/");
         let Some(rel) = name.strip_prefix(&base) else { continue };
         let lower = rel.to_ascii_lowercase();
-        let wanted = lower == DLL
+        let wanted = (!rel.contains('/') && is_plugin(rel))
             || KEEP.contains(&lower.as_str())
             || lower.starts_with(&format!("{CATALOG}/"));
         if !wanted {
@@ -231,6 +277,15 @@ fn files_from(release: &Release, mut source: NamedTempFile) -> Result<Vec<(PathB
     Ok(out)
 }
 
+/// The first entries of an archive, for an error message.
+fn summary(names: &[String]) -> String {
+    let mut shown: Vec<&str> = names.iter().take(8).map(String::as_str).collect();
+    if names.len() > shown.len() {
+        shown.push("…");
+    }
+    shown.join(", ")
+}
+
 fn write_atomic(target: &Path, bytes: &[u8]) -> Result<()> {
     let parent = target.parent().context("No folder for the file")?;
     fs::create_dir_all(parent)?;
@@ -242,12 +297,12 @@ fn write_atomic(target: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Installs or updates PandaMart in `root\mods`. The previous DLL is kept
-/// as `phonemod.asi.bak`.
+/// Installs or updates PandaMart in `root\mods`. Older PandaMart plugins
+/// move to `mods\pandamart-old`, so only the new one loads.
 pub fn install(root: &Path) -> Result<Record> {
     let release = latest()?;
     let dir = mods_dir(root);
-    fs::create_dir_all(&dir)?;
+    fs::create_dir_all(&dir).with_context(|| format!("Creating {}", dir.display()))?;
     let file = download(&release, &dir)?;
     let actual = sha256(file.reopen()?)?;
     match &release.sha256 {
@@ -261,15 +316,28 @@ pub fn install(root: &Path) -> Result<Record> {
             release.asset
         ),
     }
-    let files = files_from(&release, file)?;
-    ensure!(
-        files.iter().any(|(p, _)| p.as_os_str().eq_ignore_ascii_case(DLL)),
-        "{} has no {DLL}",
-        release.asset
-    );
-    let dll = dir.join(DLL);
-    if dll.is_file() {
-        fs::copy(&dll, dir.join(format!("{DLL}.bak"))).context("Keeping a copy of the current PandaMart")?;
+    let record = install_files(&dir, &release, files_from(&release, file)?)?;
+    Ok(Record { sha256: actual, ..record })
+}
+
+/// Writes the files of a release into the mods folder `dir`.
+fn install_files(dir: &Path, release: &Release, files: Vec<(PathBuf, Vec<u8>)>) -> Result<Record> {
+    let plugin = files
+        .iter()
+        .map(|(p, _)| p.to_string_lossy().into_owned())
+        .find(|p| !p.contains(['/', '\\']) && is_plugin(p))
+        .with_context(|| format!("{} has no PandaMart plugin (phonemod*.dll or phonemod*.asi)", release.asset))?;
+    for old in plugins_in(dir) {
+        if old.eq_ignore_ascii_case(&plugin) {
+            continue;
+        }
+        let target = dir.join(OLD).join(&old);
+        fs::create_dir_all(dir.join(OLD))?;
+        if target.exists() {
+            fs::remove_file(&target).with_context(|| format!("Replacing {}", target.display()))?;
+        }
+        fs::rename(dir.join(&old), &target)
+            .with_context(|| format!("Moving the old PandaMart {old} out of the mods folder (is the game running?)"))?;
     }
     let mut written = Vec::new();
     for (rel, bytes) in files {
@@ -278,27 +346,36 @@ pub fn install(root: &Path) -> Result<Record> {
         if keep && target.exists() {
             continue;
         }
-        write_atomic(&target, &bytes)?;
+        write_atomic(&target, &bytes)
+            .with_context(|| format!("Writing {} (is the game running?)", target.display()))?;
         written.push(rel.to_string_lossy().replace('\\', "/"));
     }
     let record = Record {
-        version: release.version,
-        asset: release.asset,
-        sha256: actual,
+        version: release.version.clone(),
+        asset: release.asset.clone(),
+        sha256: String::new(),
         files: written,
     };
     write_atomic(&dir.join(RECORD), &serde_json::to_vec_pretty(&record)?)?;
     Ok(record)
 }
 
-/// Removes the DLL Krypt installed. The player's settings stay.
+/// Removes the PandaMart plugins and what Krypt kept of older ones. The
+/// player's settings and the pictures stay.
 pub fn remove(root: &Path) -> Result<()> {
     let dir = mods_dir(root);
-    for name in [DLL.to_owned(), format!("{DLL}.bak"), RECORD.to_owned()] {
+    let mut names = plugins_in(&dir);
+    names.push(RECORD.to_owned());
+    names.push("phonemod.asi.bak".to_owned());
+    for name in names {
         let path = dir.join(name);
         if path.is_file() {
-            fs::remove_file(&path).with_context(|| format!("Removing {}", path.display()))?;
+            fs::remove_file(&path).with_context(|| format!("Removing {} (is the game running?)", path.display()))?;
         }
+    }
+    let old = dir.join(OLD);
+    if old.is_dir() {
+        fs::remove_dir_all(&old).with_context(|| format!("Removing {}", old.display()))?;
     }
     Ok(())
 }
@@ -311,59 +388,129 @@ mod tests {
         GhAsset { name: name.into(), size: 1, browser_download_url: String::new(), digest: None }
     }
 
+    fn release(asset: &str) -> Release {
+        Release {
+            version: "5.2.1".into(),
+            asset: asset.into(),
+            size: 1,
+            url: String::new(),
+            page: String::new(),
+            sha256: None,
+        }
+    }
+
+    fn zip_of(dir: &Path, entries: &[(&str, &str)]) -> NamedTempFile {
+        let mut zip = zip::ZipWriter::new(NamedTempFile::new_in(dir).unwrap());
+        let opts = zip::write::SimpleFileOptions::default();
+        for (name, body) in entries {
+            zip.start_file(*name, opts).unwrap();
+            zip.write_all(body.as_bytes()).unwrap();
+        }
+        let mut file = zip.finish().unwrap();
+        file.seek(SeekFrom::Start(0)).unwrap();
+        file
+    }
+
+    fn names(files: &[(PathBuf, Vec<u8>)]) -> Vec<String> {
+        let mut names: Vec<_> = files.iter().map(|(p, _)| p.to_string_lossy().replace('\\', "/")).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn recognises_every_plugin_name() {
+        assert!(is_plugin("phonemod-v5.2.1.dll"));
+        assert!(is_plugin("PhoneMod.asi"));
+        assert!(!is_plugin("phonemod.ini"));
+        assert!(!is_plugin("vicehook.dll"));
+    }
+
     #[test]
     fn picks_the_mod_build_never_the_runtime() {
         let a = [asset("vodka-win64.zip"), asset("SHA256SUMS.txt"), asset("phonemod.asi")];
         assert_eq!(pick_asset(&a).unwrap().name, "phonemod.asi");
         let b = [asset("vodka-win64.zip"), asset("PandaMart-phonemod-5.2.1.zip")];
         assert_eq!(pick_asset(&b).unwrap().name, "PandaMart-phonemod-5.2.1.zip");
+        let c = [asset("PandaMart-v5.2.1.zip")];
+        assert_eq!(pick_asset(&c).unwrap().name, "PandaMart-v5.2.1.zip");
         assert!(pick_asset(&[asset("notes.txt")]).is_none());
     }
 
+    /// The layout of the real v5.2.1 release zip: `mods/` holds the plugin,
+    /// its settings and pictures; the rest is documentation and sources.
     #[test]
-    fn takes_only_the_mod_files_beside_the_dll() {
+    fn takes_the_mods_folder_of_the_release_zip() {
         let dir = tempfile::tempdir().unwrap();
-        let mut zip = zip::ZipWriter::new(NamedTempFile::new_in(dir.path()).unwrap());
-        let opts = zip::write::SimpleFileOptions::default();
-        for (name, body) in [
-            ("PandaMart/phonemod.asi", "dll"),
-            ("PandaMart/pandamart.ini", "ini"),
-            ("PandaMart/catalog/a.png", "png"),
-            ("PandaMart/vodka.exe", "exe"),
-            ("PandaMart/../evil.dll", "x"),
-        ] {
-            zip.start_file(name, opts).unwrap();
-            zip.write_all(body.as_bytes()).unwrap();
-        }
-        let mut file = zip.finish().unwrap();
-        file.seek(SeekFrom::Start(0)).unwrap();
-        let release = Release {
-            version: "5.2.1".into(),
-            asset: "PandaMart.zip".into(),
-            size: 1,
-            url: String::new(),
-            page: String::new(),
-            sha256: None,
-        };
-        let mut names: Vec<_> = files_from(&release, file)
-            .unwrap()
-            .into_iter()
-            .map(|(p, _)| p.to_string_lossy().replace('\\', "/"))
-            .collect();
-        names.sort();
-        assert_eq!(names, ["catalog/a.png", "pandamart.ini", "phonemod.asi"]);
+        let file = zip_of(dir.path(), &[
+            ("README.txt", "readme"),
+            ("source.zip", "src"),
+            ("mods/phonemod-v5.2.1.dll", "dll"),
+            ("mods/pandamart.ini", "ini"),
+            ("mods/catalog/vehicles/a.jpg", "jpg"),
+            ("mods/../evil.dll", "x"),
+            ("mods/sub/phonemod-other.dll", "x"),
+        ]);
+        let files = files_from(&release("PandaMart-v5.2.1.zip"), file).unwrap();
+        assert_eq!(names(&files), ["catalog/vehicles/a.jpg", "pandamart.ini", "phonemod-v5.2.1.dll"]);
     }
 
     #[test]
-    fn remove_keeps_the_players_settings() {
+    fn a_zip_without_plugin_says_what_it_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = zip_of(dir.path(), &[("README.txt", "r"), ("source.zip", "s")]);
+        let error = files_from(&release("PandaMart.zip"), file).unwrap_err().to_string();
+        assert!(error.contains("README.txt") && error.contains("phonemod"), "{error}");
+    }
+
+    #[test]
+    fn update_moves_old_plugins_and_keeps_settings() {
         let root = tempfile::tempdir().unwrap();
         let dir = mods_dir(root.path());
         fs::create_dir_all(&dir).unwrap();
-        for name in [DLL, "pandamart.ini", RECORD] {
-            fs::write(dir.join(name), b"x").unwrap();
-        }
+        fs::write(dir.join("phonemod.asi"), b"old").unwrap();
+        fs::write(dir.join("phonemod-v5.2.dll"), b"old").unwrap();
+        fs::write(dir.join("pandamart.ini"), b"mine").unwrap();
+        fs::write(dir.join("other.dll"), b"other").unwrap();
+        let files = vec![
+            (PathBuf::from("phonemod-v5.2.1.dll"), b"new".to_vec()),
+            (PathBuf::from("pandamart.ini"), b"theirs".to_vec()),
+            (PathBuf::from("catalog/a.jpg"), b"jpg".to_vec()),
+        ];
+        let record = install_files(&dir, &release("PandaMart-v5.2.1.zip"), files).unwrap();
+        assert_eq!(plugins_in(&dir), ["phonemod-v5.2.1.dll"]);
+        assert!(dir.join(OLD).join("phonemod.asi").is_file());
+        assert!(dir.join(OLD).join("phonemod-v5.2.dll").is_file());
+        assert_eq!(fs::read(dir.join("pandamart.ini")).unwrap(), b"mine");
+        assert!(dir.join("other.dll").is_file());
+        assert!(dir.join("catalog/a.jpg").is_file());
+        assert_eq!(record.files, ["phonemod-v5.2.1.dll", "catalog/a.jpg"]);
+        assert!(status(root.path()).installed);
+
         remove(root.path()).unwrap();
-        assert!(!dir.join(DLL).exists());
+        assert!(plugins_in(&dir).is_empty());
+        assert!(!dir.join(OLD).exists());
         assert!(dir.join("pandamart.ini").exists());
+        assert!(dir.join("other.dll").exists());
+        assert!(!status(root.path()).installed);
+    }
+
+    /// Installs from a real release zip: `PANDAMART_ZIP=path cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn installs_from_the_real_release_zip() {
+        let path = std::env::var("PANDAMART_ZIP").expect("PANDAMART_ZIP");
+        let root = tempfile::tempdir().unwrap();
+        let dir = mods_dir(root.path());
+        fs::create_dir_all(&dir).unwrap();
+        let mut temp = NamedTempFile::new_in(root.path()).unwrap();
+        std::io::copy(&mut fs::File::open(path).unwrap(), &mut temp).unwrap();
+        temp.seek(SeekFrom::Start(0)).unwrap();
+        let rel = release("PandaMart-v5.2.1.zip");
+        let files = files_from(&rel, temp).unwrap();
+        let record = install_files(&dir, &rel, files).unwrap();
+        println!("installed {} files: {:?}", record.files.len(), &record.files[..3]);
+        assert_eq!(plugins_in(&dir), ["phonemod-v5.2.1.dll"]);
+        assert!(dir.join("pandamart.ini").is_file());
+        assert!(dir.join("catalog").is_dir());
     }
 }
