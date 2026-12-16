@@ -291,6 +291,10 @@ type NoticeAction = { label: string; action: string; primary?: boolean }
 let notice: { text: string; error: boolean; actions?: NoticeAction[] } | undefined
 let logLines: StoredLogLine[] = []
 let logFilter: LogFilter = 'all'
+/** Text filter of the console (VODKA 0.7.6 "Filter lines…"). */
+let logSearch = ''
+/** The last Play failure, for the diagnostics report. */
+let lastFailure: string | undefined
 let autoScroll = true
 let search = ''
 /** Search across every Settings tab, and the "Changed" filter (VODKA 0.7.6). */
@@ -3858,9 +3862,14 @@ function drawRuntimeProgress(): void {
  * CONSOLE VIEW
  * ============================================================================ */
 
+function logMatches(line: StoredLogLine): boolean {
+  if (logFilter !== 'all' && line.category !== logFilter) return false
+  const query = logSearch.trim().toLowerCase()
+  return !query || line.text.toLowerCase().includes(query)
+}
+
 function filteredLogs(): StoredLogLine[] {
-  if (logFilter === 'all') return logLines
-  return logLines.filter(line => line.category === logFilter)
+  return logLines.filter(logMatches)
 }
 
 function logFilterCounts(): { all: number; game: number; shaders: number } {
@@ -3922,12 +3931,18 @@ function renderConsole(): string {
           { value: 'game', label: 'Game', count: counts.game },
           { value: 'shaders', label: 'Shaders', count: counts.shaders },
         ])}
+        <div class="search-wrap console-search">
+          <span class="search-icon">${icons.search}</span>
+          <input type="text" class="input" id="log-search" value="${esc(logSearch)}"
+            placeholder="${tx('Filter lines…')}" autocomplete="off" spellcheck="false" aria-label="${tx('Filter log lines')}">
+        </div>
         <div class="console-actions">
           <label class="console-autoscroll">
             ${tx('Auto-scroll')}
             ${renderSwitch('autoscroll', 'console', 'Auto-scroll', autoScroll)}
           </label>
           <button type="button" class="btn sm" id="copy-logs-btn" data-action="copy-logs">${icons.copy}<span>${tx('Copy')}</span></button>
+          <button type="button" class="btn sm" data-action="copy-diagnostics">${icons.copy}<span>${tx('Copy diagnostics')}</span></button>
           <button type="button" class="btn sm" data-action="clear-logs">${tx('Clear')}</button>
           <button type="button" class="btn sm" data-action="open-logs">${icons.folder}<span>${tx('Open Logs Folder')}</span></button>
         </div>
@@ -3943,12 +3958,13 @@ function appendConsoleLines(lines: StoredLogLine[], reset = false): void {
   const output = el('log-console')
   if (!output) return
 
-  const matching = logFilter === 'all' ? lines : lines.filter(l => l.category === logFilter)
+  const matching = lines.filter(logMatches)
 
   if (reset) {
     output.replaceChildren()
     if (!matching.length) {
-      output.innerHTML = `<div class="console-empty">${tx('No logs yet. Start the game or prepare shaders.')}</div>`
+      const empty = logLines.length && logSearch.trim() ? tx('No lines match.') : tx('No logs yet. Start the game or prepare shaders.')
+      output.innerHTML = `<div class="console-empty">${empty}</div>`
       return
     }
   } else {
@@ -5300,6 +5316,22 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       capturingBind = null
       await refreshBindings(true)
       break
+    case 'copy-diagnostics': {
+      try {
+        const report = await invoke<string>('build_diagnostics', {
+          config, failure: lastFailure ?? null,
+          lines: logLines.slice(-400).map(line => `[${line.source}] ${line.text}`),
+        })
+        await navigator.clipboard.writeText(report)
+        setNotice(t('Diagnostics copied with personal paths removed'))
+      } catch (error) {
+        setNotice(error, true)
+      }
+      break
+    }
+    case 'report-issue':
+      void invoke<void>('open_link', { name: 'issues' }).catch(error => setNotice(error, true))
+      break
     case 'clear-settings-query':
       settingsQuery = ''
       syncSettingsFilterUi()
@@ -5907,6 +5939,9 @@ function wireEvents(): void {
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
       cacheEdit = { value: target.value }
+    } else if (target.id === 'log-search') {
+      logSearch = target.value
+      appendConsoleLines(logLines, true)
     } else if (target.id === 'settings-query') {
       settingsQuery = target.value
       syncSettingsFilterUi()
@@ -6320,6 +6355,12 @@ async function main(): Promise<void> {
         telemetry.startedAt = null
         if (process.failed && process.message) {
           const refined = refineFailureNotice(process)
+          if (process.kind === 'play') {
+            lastFailure = refined.text
+            refined.actions = [...refined.actions,
+              { label: 'Copy report', action: 'copy-diagnostics' },
+              { label: 'Report issue', action: 'report-issue' }]
+          }
           setNotice(refined.text, true, refined.actions)
         } else {
           setNotice(process.message, process.failed)

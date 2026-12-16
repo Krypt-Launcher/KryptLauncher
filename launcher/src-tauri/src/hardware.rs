@@ -156,3 +156,18 @@ pub fn windows_11() -> bool {
 pub fn windows_11() -> bool {
     false
 }
+
+impl Hardware {
+    /// The machine lines of the diagnostics report. Names only, never paths.
+    pub(crate) fn report_lines(&self) -> String {
+        format!(
+            "OS: {}\nCPU: {}\nRAM (MiB): {}\nGPU: {}\nVRAM (MiB): {}\nLogical cores: {}\n",
+            self.os,
+            self.cpu.as_deref().unwrap_or("unknown"),
+            self.ram_bytes.map_or("unknown".into(), |b| (b >> 20).to_string()),
+            self.gpu.as_deref().unwrap_or("unknown"),
+            self.vram_bytes.map_or("unknown".into(), |b| (b >> 20).to_string()),
+            self.logical_cores,
+        )
+    }
+}

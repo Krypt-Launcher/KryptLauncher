@@ -2058,4 +2058,11 @@ export default {
   "Search settings…": "Rechercher un paramètre…",
   "Search settings": "Rechercher un paramètre",
   "Changed only": "Modifiés seulement",
+  "Filter lines…": "Filtrer les lignes…",
+  "Filter log lines": "Filtrer les lignes du journal",
+  "Copy diagnostics": "Copier le diagnostic",
+  "No lines match.": "Aucune ligne ne correspond.",
+  "Diagnostics copied with personal paths removed": "Diagnostic copié sans les chemins personnels",
+  "Copy report": "Copier le rapport",
+  "Report issue": "Signaler un problème",
 } satisfies Record<string, string>

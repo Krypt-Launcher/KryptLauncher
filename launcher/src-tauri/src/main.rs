@@ -9,6 +9,7 @@ mod dlss5;
 mod gfx_profiles;
 mod hardware;
 mod mods;
+mod diagnostics;
 mod first_run;
 mod pandamart;
 mod pcsetup;
@@ -435,6 +436,7 @@ const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
     ("defender-history", "windowsdefender://threat/"),
     ("pandamart", "https://github.com/Leering/PandaMart/releases"),
+    ("issues", diagnostics::ISSUE_URL),
 ];
 
 /// The folder `krypt.exe` runs from (its runtimes, the MFG ini), or the
@@ -1310,6 +1312,7 @@ fn main() {
             show_main_window,
             quit_launcher,
             first_run::inspect_game_dir,
+            diagnostics::build_diagnostics,
             pandamart_status,
             pandamart_latest,
             pandamart_install,
