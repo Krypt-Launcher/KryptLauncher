@@ -85,6 +85,8 @@ export interface Bootstrap {
   glass?: boolean
   /** Started by the quick play desktop shortcut. */
   quickPlay?: boolean
+  /** No launcher config yet: show the guided setup until Finish. */
+  firstRun?: boolean
   appVersion: string
   systemLanguage: string | null
   config: Config

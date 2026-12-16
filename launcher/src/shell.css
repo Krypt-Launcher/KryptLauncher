@@ -1161,6 +1161,19 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   background: color-mix(in srgb, var(--ok) 16%, transparent);
 }
 
+/* Guided setup (saves and shader steps): buttons sit at the end of the row. */
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 270px;
+  margin-inline-start: auto;
+}
+
+.guided-setup .step-copy .select-wrap { max-width: 100%; margin-top: 4px; }
+
 .step-copy strong {
   font-size: 14.5px;
   font-weight: 700;

@@ -9,6 +9,7 @@ mod dlss5;
 mod gfx_profiles;
 mod hardware;
 mod mods;
+mod first_run;
 mod pandamart;
 mod pcsetup;
 mod process;
@@ -68,25 +69,31 @@ struct Bootstrap {
     notice: Option<String>,
     glass: bool,
     quick_play: bool,
+    /// No launcher-config.json yet: show the guided setup until it is finished.
+    first_run: bool,
 }
 
 #[tauri::command]
 fn bootstrap(state: State<'_, Launcher>) -> Bootstrap {
+    let config_path = state.base.join("launcher-config.json");
+    let first_run = first_run::no_config(&config_path);
     let (config, notice) = match Config::load(&state.base) {
         Ok(config) => (config, None),
         Err(error) => (Config::initial(&state.base), Some(format!("{error:#}"))),
     };
+    let notice_is_none = notice.is_none();
     Bootstrap {
         app_version: updater::CURRENT_VERSION.to_owned(),
         system_language: config::system_language(),
         config,
-        config_path: state.base.join("launcher-config.json"),
+        config_path,
         default_launch: LaunchOptions::default(),
         single_key_actions: bindings::SINGLE_KEY_ACTIONS,
         definitions: settings::definitions(),
         notice,
         glass: state.glass,
         quick_play: state.quick_play,
+        first_run: first_run && notice_is_none,
     }
 }
 
@@ -1302,6 +1309,7 @@ fn main() {
             desktop_shortcut,
             show_main_window,
             quit_launcher,
+            first_run::inspect_game_dir,
             pandamart_status,
             pandamart_latest,
             pandamart_install,

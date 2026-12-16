@@ -1351,9 +1351,95 @@ function updateShaderDrawer(): void {
   }
 }
 
+// Guided first launch (VODKA 0.7.6): game folder, krypt.exe, saves, shaders.
+// The two optional steps stay visible after the paths are valid, until Finish.
+let firstRunPending = false
+let firstRunSaves: { destination: string; result: string | null } | undefined
+let gameVersion: { dir: string; version: string | null } | undefined
+
+function setupStep(number: number, status: 'done' | 'now' | 'later', title: string, detail: string, actions = ''): string {
+  return `<li class="setup-step ${status === 'later' ? '' : status}"${status === 'now' ? ' aria-current="step"' : ''}>
+    <span class="step-num" aria-hidden="true">${status === 'done' ? icons.check : number}</span>
+    <div class="step-copy">
+      <strong>${esc(title)}</strong>
+      ${detail}
+    </div>
+    ${actions ? `<div class="setup-actions">${actions}</div>` : ''}
+  </li>`
+}
+
+function refreshGameVersion(): void {
+  const dir = config.paths.gameDir
+  if (!dir || pathStates.gameDir.state !== 'ok' || gameVersion?.dir === dir) return
+  gameVersion = { dir, version: null }
+  void invoke<string | null>('inspect_game_dir', { path: dir })
+    .then(version => {
+      if (gameVersion?.dir !== dir || !version) return
+      gameVersion = { dir, version }
+      if (tab === 'Play' && (!ready || firstRunPending)) renderPane()
+    })
+    .catch(() => {})
+}
+
+function firstRunSavesStep(): string {
+  const title = t('Bring your saves')
+  const dataDir = config.paths.dataDir
+  if (!ready) return setupStep(3, 'later', title, `<small>${tx('Optional')}</small>`)
+  if (firstRunSaves?.destination === dataDir) {
+    const summary = firstRunSaves.result ?? t('Skipped. Import later from Saves.')
+    return setupStep(3, 'done', title, `<small role="status">${esc(backendText(summary))}</small>`)
+  }
+  const sources = saveSources?.filter(src => src.dataDir !== dataDir) ?? []
+  const busy = setupBusy ? ' disabled' : ''
+  let detail = ''
+  let actions = `<button type="button" class="btn sm ghost" id="setup-skip" data-onboard="skip"${busy}>${tx('Skip')}</button>`
+  if (setupBusy === 'saves') {
+    detail = `<small role="status">${tx('Importing saves…')}</small>`
+  } else if (sources.length) {
+    const describe = (src: SaveSource) => tx('{0} · {1} · newest {2}', t(src.label), t('Saves: {0}', src.slots),
+      src.newest ? new Date(src.newest * 1000).toLocaleDateString(getLanguage()) : t('unknown date'))
+    detail = sources.length === 1 ? `<small>${describe(sources[0])}</small>` : `
+      <div class="select-wrap">
+        <select class="select-native" id="setup-source" aria-label="${tx('Save source')}"${busy}>
+          ${sources.map(src => `<option value="${esc(src.dataDir)}">${describe(src)} · ${esc(src.dataDir)}</option>`).join('')}
+        </select>
+        <span class="select-chevron">${icons.chevron}</span>
+      </div>`
+    actions += `<button type="button" class="btn sm primary" id="setup-import" data-onboard="import"
+      data-source="${esc(sources[0].dataDir)}"${busy}>${tx('Import…')}</button>`
+  } else if (saveSources === null) {
+    detail = `<small role="status">${tx('Looking for saves…')}</small>`
+  } else {
+    detail = `<small>${tx('No other saves found.')}</small>`
+  }
+  return setupStep(3, 'now', title, detail + `<small>${tx('Import later from Saves')}</small>`, actions)
+}
+
+function firstRunShaderStep(): string {
+  const current = ready && firstRunSaves?.destination === config.paths.dataDir
+  const running = process?.kind === 'shaders' && process.active
+  const prepared = shaderResult !== undefined && !shaderResult.interrupted
+  let detail = `<small>${tx('Recommended to reduce stutter in new areas.')}</small>`
+  if (running) detail = `<small role="status">${tx('Preparation continues after setup.')}</small>`
+  else if (prepared) detail = `<small role="status">${tx('Shaders ready')}</small>`
+  const later = !prepared && !running
+  const blocked = isBusyProcess() || runtimeBusy || modsBusy || updateInstalling ? ' disabled' : ''
+  const actions = current ? `
+    <button type="button" class="btn sm${later ? ' ghost' : ' primary'}" id="setup-finish" data-onboard="finish">
+      ${later ? tx('Later') : tx('Finish setup')}
+    </button>
+    ${later ? `<button type="button" class="btn sm primary" id="setup-prepare" data-onboard="prepare"${blocked}>
+      ${icons.shaders}${tx('Prepare')}
+    </button>` : ''}` : ''
+  return setupStep(4, prepared ? 'done' : current ? 'now' : 'later', t('Prepare shaders'), detail, actions)
+}
+
 function renderFirstRunSetup(): string {
   const step1Done = pathStates.gameDir.state === 'ok'
   const step2Done = pathStates.larpExe.state === 'ok'
+  if (step1Done) refreshGameVersion()
+  const version = step1Done && gameVersion?.dir === config.paths.gameDir && gameVersion.version
+    ? ' · ' + tx('Version {0}', gameVersion.version) : ''
   const extraIssue =
     pathStates.dataDir.detail === 'Checking…' ? ''
     : pathStates.dataDir.state !== 'ok'
@@ -1361,34 +1447,27 @@ function renderFirstRunSetup(): string {
       : pathStates.cacheDir.state !== 'ok'
         ? t('Cache directory: {0}', backendText(pathStates.cacheDir.detail))
         : ''
+  const pcIssue = setupChecks.find(check => check.status === 'bad') ?? setupChecks.find(check => check.status === 'warn')
 
   return `
-    <section class="onboarding-card" aria-label="${tx('First-time setup')}">
+    <section class="onboarding-card guided-setup" aria-label="${tx('First-time setup')}">
       <ol class="setup-steps">
-        <li class="setup-step ${step1Done ? 'done' : 'now'}">
-          <span class="step-num">${step1Done ? icons.check : '1'}</span>
-          <div class="step-copy">
-            <strong>${tx('Choose your game folder')}</strong>
-            <small class="${pathStates.gameDir.state === 'error' ? 'bad' : ''}">${esc(
-              step1Done ? config.paths.gameDir : pathStates.gameDir.state === 'error' ? backendText(pathStates.gameDir.detail) : t('Folder containing game_scarlett_master.exe'),
-            )}</small>
-          </div>
-          <button type="button" id="choose-game" class="btn ${step1Done ? 'sm' : 'primary sm'}" data-pick="gameDir">
+        ${setupStep(1, step1Done ? 'done' : 'now', t('Choose your game folder'),
+          `<small class="${pathStates.gameDir.state === 'error' ? 'bad' : ''}">${esc(
+            step1Done ? config.paths.gameDir : pathStates.gameDir.state === 'error' ? backendText(pathStates.gameDir.detail) : t('Folder containing game_scarlett_master.exe'),
+          )}${version}</small>`,
+          `<button type="button" id="choose-game" class="btn ${step1Done ? 'sm' : 'primary sm'}" data-pick="gameDir">
             ${icons.folder}<span>${step1Done ? t('Change') : t('Choose Folder')}</span>
-          </button>
-        </li>
-        <li class="setup-step ${step2Done ? 'done' : step1Done ? 'now' : ''}">
-          <span class="step-num">${step2Done ? icons.check : '2'}</span>
-          <div class="step-copy">
-            <strong>${tx('Locate krypt.exe')}</strong>
-            <small class="${pathStates.larpExe.state === 'error' ? 'bad' : ''}">${esc(
-              step2Done ? config.paths.larpExe : pathStates.larpExe.state === 'error' ? backendText(pathStates.larpExe.detail) : t('Found automatically when placed beside the launcher'),
-            )}</small>
-          </div>
-          <button type="button" id="choose-core" class="btn ${step2Done ? 'sm' : step1Done ? 'primary sm' : 'sm'}" data-pick="larpExe">
+          </button>`)}
+        ${setupStep(2, step2Done ? 'done' : step1Done ? 'now' : 'later', t('Locate krypt.exe'),
+          `<small class="${pathStates.larpExe.state === 'error' ? 'bad' : ''}">${esc(
+            step2Done ? config.paths.larpExe : pathStates.larpExe.state === 'error' ? backendText(pathStates.larpExe.detail) : t('Found automatically when placed beside the launcher'),
+          )}</small>`,
+          `<button type="button" id="choose-core" class="btn ${step2Done ? 'sm' : step1Done ? 'primary sm' : 'sm'}" data-pick="larpExe">
             ${icons.folder}<span>${step2Done ? t('Change') : t('Browse')}</span>
-          </button>
-        </li>
+          </button>`)}
+        ${firstRunSavesStep()}
+        ${firstRunShaderStep()}
       </ol>
       ${
         extraIssue
@@ -1401,9 +1480,52 @@ function renderFirstRunSetup(): string {
           : ''
       }
       <button type="button" class="link-btn review-pc" id="review-pc" data-tab="Setup">
-        ${icons.setup}<span>${tx('Review PC recommendations')}</span>
+        ${icons.setup}<span>${pcIssue ? tx('{0} · Review later in System.', t(pcIssue.title)) : tx('Review PC recommendations')}</span>
       </button>
     </section>`
+}
+
+async function finishFirstRun(): Promise<void> {
+  if (!firstRunPending || !ready) return
+  try {
+    // A fully auto-detected installation may never have written its config.
+    if (boot.firstRun) await saveConfig()
+    firstRunPending = false
+    firstRunSaves = undefined
+    if (tab === 'Play') renderPane()
+    updateChrome()
+  } catch {
+    // saveConfig reports the error. Finish stays available to retry.
+  }
+}
+
+async function runFirstRunAction(button: HTMLButtonElement): Promise<void> {
+  const action = button.dataset.onboard
+  if (!action || !ready || !firstRunPending) return
+  const destination = config.paths.dataDir
+  if (action === 'skip') {
+    firstRunSaves = { destination, result: null }
+  } else if (action === 'import') {
+    const source = el<HTMLSelectElement>('setup-source')?.value ?? button.dataset.source ?? ''
+    if (setupBusy || !saveSources?.some(src => src.dataDir === source)) return
+    setupBusy = 'saves'
+    renderPane()
+    try {
+      const result = await invoke<string>('import_saves', { source, dataDir: destination })
+      setupResults['saves:' + JSON.stringify([destination, source])] = result
+      if (destination === config.paths.dataDir) firstRunSaves = { destination, result }
+    } catch (error) {
+      setNotice(error, true)
+    } finally {
+      setupBusy = null
+    }
+  } else if (action === 'prepare') {
+    await launchProcess('shaders')
+  } else if (action === 'finish') {
+    await finishFirstRun()
+    return
+  }
+  if (tab === 'Play') renderPane()
 }
 
 function renderMfgBannerOnPlay(): string {
@@ -2079,7 +2201,7 @@ function promptDiscordBeforeFirstPlay(): Promise<boolean> {
 }
 
 function renderPlay(): string {
-  if (!ready) {
+  if (!ready || firstRunPending) {
     return `
       <div class="play-stack">
         ${renderFirstRunSetup()}
@@ -5497,6 +5619,8 @@ function wireEvents(): void {
         if (canvas) canvas.scrollTop = 0
       } else if (button.dataset.action) {
         await runAction(button.dataset.action, button)
+      } else if (button.dataset.onboard) {
+        await runFirstRunAction(button as HTMLButtonElement)
       } else if (button.dataset.pick) {
         await pickPath(button.dataset.pick as keyof Paths | 'mfgUnlocker')
       } else if (button.dataset.clearPath) {
@@ -6029,6 +6153,7 @@ async function main(): Promise<void> {
   boot = await invoke<Bootstrap>('bootstrap')
   document.documentElement.classList.toggle('glass', !!boot.glass)
   config = boot.config
+  firstRunPending = !!boot.firstRun
   await setLanguage(config.language, boot.systemLanguage).catch(() => setLanguage('en', null))
   mountShell()
   definitions = new Map(boot.definitions.map(def => [def.key, def]))
@@ -6041,6 +6166,9 @@ async function main(): Promise<void> {
       if (tab === 'Saves' && wasActive && !process.active) void loadSaveLibrary(savesContext().dataDir, () => tab === 'Saves' && renderPane())
       if (process.active && !wasActive) resetLiveMetrics(process.kind)
       if (process.kind === 'play' && process.active !== wasActive) void syncPresence(process.active ? 'playing' : 'launcher')
+      // Starting the game finishes the guided setup; the shader step redraws as it runs.
+      if (firstRunPending && process.kind === 'play' && process.active) void finishFirstRun()
+      else if (firstRunPending && tab === 'Play' && wasActive !== process.active) renderPane()
       if (quickPlay && process.kind === 'play' && wasActive && !process.active) {
         quickPlay = false
         // Quick play: close when the game ends well, show the launcher when it failed.
