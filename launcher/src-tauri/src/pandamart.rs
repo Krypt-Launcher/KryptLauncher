@@ -75,6 +75,9 @@ pub struct Record {
     pub sha256: String,
     /// Files Krypt wrote, relative to the mods folder.
     pub files: Vec<String>,
+    /// Pictures in `mods/catalog` after the install.
+    #[serde(default)]
+    pub catalog_files: usize,
 }
 
 #[derive(Serialize)]
@@ -83,6 +86,21 @@ pub struct Status {
     pub mods_dir: String,
     pub installed: bool,
     pub record: Option<Record>,
+    /// Files in `mods/catalog`: PandaMart's property and vehicle pictures.
+    pub catalog_files: usize,
+}
+
+/// Files below `dir`, at any depth.
+fn count_files(dir: &Path) -> usize {
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| {
+            let path = e.path();
+            if path.is_dir() { count_files(&path) } else { usize::from(path.is_file()) }
+        })
+        .sum()
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -130,6 +148,7 @@ pub fn status(root: &Path) -> Status {
         mods_dir: dir.to_string_lossy().into_owned(),
         installed: !plugins_in(&dir).is_empty(),
         record: read_record(&dir),
+        catalog_files: count_files(&dir.join(CATALOG)),
     }
 }
 
@@ -277,6 +296,13 @@ fn files_from(release: &Release, mut source: NamedTempFile) -> Result<Vec<(PathB
     Ok(out)
 }
 
+/// Is this path, relative to the mods folder, one of the catalog pictures?
+fn is_catalog(rel: &Path) -> bool {
+    rel.components()
+        .next()
+        .is_some_and(|c| c.as_os_str().eq_ignore_ascii_case(CATALOG))
+}
+
 /// The first entries of an archive, for an error message.
 fn summary(names: &[String]) -> String {
     let mut shown: Vec<&str> = names.iter().take(8).map(String::as_str).collect();
@@ -339,6 +365,7 @@ fn install_files(dir: &Path, release: &Release, files: Vec<(PathBuf, Vec<u8>)>) 
         fs::rename(dir.join(&old), &target)
             .with_context(|| format!("Moving the old PandaMart {old} out of the mods folder (is the game running?)"))?;
     }
+    let in_archive = files.iter().filter(|(p, _)| is_catalog(p)).count();
     let mut written = Vec::new();
     for (rel, bytes) in files {
         let target = dir.join(&rel);
@@ -346,15 +373,36 @@ fn install_files(dir: &Path, release: &Release, files: Vec<(PathBuf, Vec<u8>)>) 
         if keep && target.exists() {
             continue;
         }
-        write_atomic(&target, &bytes)
-            .with_context(|| format!("Writing {} (is the game running?)", target.display()))?;
+        if is_catalog(&rel) {
+            // Pictures are plain new files: written directly, then checked.
+            let parent = target.parent().context("No folder for the picture")?;
+            fs::create_dir_all(parent).with_context(|| format!("Creating {}", parent.display()))?;
+            fs::write(&target, &bytes).with_context(|| format!("Writing {}", target.display()))?;
+        } else {
+            write_atomic(&target, &bytes)
+                .with_context(|| format!("Writing {} (is the game running?)", target.display()))?;
+        }
+        let size = fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+        ensure!(
+            size == bytes.len() as u64,
+            "{} was not written completely ({size} of {} bytes)",
+            target.display(),
+            bytes.len()
+        );
         written.push(rel.to_string_lossy().replace('\\', "/"));
     }
+    let catalog_files = count_files(&dir.join(CATALOG));
+    ensure!(
+        catalog_files >= in_archive,
+        "Only {catalog_files} of the {in_archive} catalog pictures are in {}",
+        dir.join(CATALOG).display()
+    );
     let record = Record {
         version: release.version.clone(),
         asset: release.asset.clone(),
         sha256: String::new(),
         files: written,
+        catalog_files,
     };
     write_atomic(&dir.join(RECORD), &serde_json::to_vec_pretty(&record)?)?;
     Ok(record)
@@ -508,7 +556,17 @@ mod tests {
         let rel = release("PandaMart-v5.2.1.zip");
         let files = files_from(&rel, temp).unwrap();
         let record = install_files(&dir, &rel, files).unwrap();
-        println!("installed {} files: {:?}", record.files.len(), &record.files[..3]);
+        println!("installed {} files, {} pictures: {:?}", record.files.len(), record.catalog_files, &record.files[..3]);
+        assert_eq!(record.catalog_files, 231);
+        assert_eq!(status(root.path()).catalog_files, 231);
+        // An update over a full mods folder keeps the settings and the pictures.
+        fs::write(dir.join("pandamart.ini"), b"mine").unwrap();
+        let mut again = NamedTempFile::new_in(root.path()).unwrap();
+        std::io::copy(&mut fs::File::open(std::env::var("PANDAMART_ZIP").unwrap()).unwrap(), &mut again).unwrap();
+        again.seek(SeekFrom::Start(0)).unwrap();
+        let record = install_files(&dir, &rel, files_from(&rel, again).unwrap()).unwrap();
+        assert_eq!(record.catalog_files, 231);
+        assert_eq!(fs::read(dir.join("pandamart.ini")).unwrap(), b"mine");
         assert_eq!(plugins_in(&dir), ["phonemod-v5.2.1.dll"]);
         assert!(dir.join("pandamart.ini").is_file());
         assert!(dir.join("catalog").is_dir());

@@ -25,7 +25,7 @@ export type ModChange =
 
 /** PandaMart by Leering (GPL-3.0): downloaded on request from its GitHub releases. */
 export interface PandaMart {
-  status?: { modsDir: string; installed: boolean; record: { version: string; asset: string; sha256: string } | null }
+  status?: { modsDir: string; installed: boolean; catalogFiles: number; record: { version: string; asset: string; sha256: string } | null }
   latest?: { version: string; asset: string; size: number; page: string; sha256: string | null }
   checking: boolean
   working: boolean
@@ -42,15 +42,19 @@ export function renderPandaMart(panda: PandaMart, busy: boolean): string {
   const mine = panda.status?.record?.version
   const latest = panda.latest?.version
   const update = installed && !!latest && latest !== mine
+  // The pictures of the shop: without them, property photos do not load.
+  const noCatalog = installed && (panda.status?.catalogFiles ?? 0) === 0
   const off = busy || panda.working || !panda.status ? ' disabled' : ''
-  const dot = installed ? (update ? 'warn' : 'ok') : 'hollow'
+  const dot = installed ? (update || noCatalog ? 'warn' : 'ok') : 'hollow'
   const state = panda.working
     ? t('Installing…')
     : installed
-      ? update ? t('Update {0} available', latest ?? '') : mine ? t('Version {0} installed', mine) : t('Installed')
+      ? update ? t('Update {0} available', latest ?? '')
+        : noCatalog ? t('Catalog folder missing')
+        : mine ? t('Version {0} installed · {1} catalog pictures', mine, String(panda.status?.catalogFiles ?? 0)) : t('Installed')
       : t('Not installed')
   const action = installed
-    ? update ? `<button type="button" class="btn sm primary" data-action="pandamart-install"${off}>${icons.download}<span>${esc(t('Update'))}</span></button>` : ''
+    ? update || noCatalog ? `<button type="button" class="btn sm primary" data-action="pandamart-install"${off || !latest ? ' disabled' : ''}>${icons.download}<span>${esc(update ? t('Update') : t('Repair'))}</span></button>` : ''
     : `<button type="button" class="btn sm primary" data-action="pandamart-install"${off || !latest ? ' disabled' : ''}>${icons.download}<span>${esc(t('Install'))}</span></button>`
   return `
     <section class="card" aria-label="PandaMart">

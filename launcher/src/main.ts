@@ -455,8 +455,8 @@ async function installPandaMart(): Promise<void> {
   panda.working = true
   renderPane()
   try {
-    const record = await invoke<{ version: string }>('pandamart_install', { larpExe: config.paths.larpExe })
-    setNotice(t('PandaMart {0} installed in the mods folder.', record.version))
+    const record = await invoke<{ version: string; catalogFiles: number }>('pandamart_install', { larpExe: config.paths.larpExe })
+    setNotice(t('PandaMart {0} installed in {1}, with {2} catalog pictures.', record.version, panda.status?.modsDir ?? 'mods', String(record.catalogFiles)))
   } catch (error) {
     setNotice(error, true)
   } finally {
