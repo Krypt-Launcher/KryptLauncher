@@ -1992,4 +1992,7 @@ export default {
   "Cannot install Neural Rendering into a linked directory": "Impossible d’installer DLSS 5 dans un dossier lié",
   "Neural Rendering requires separate runtime directories": "DLSS 5 demande des dossiers de composants séparés",
   "Limits how far Frame Warp can rotate each frame. The default of 1.9° matches the NGX single-pass gather kernel. Higher values may cause artifacts at the edges of the screen.": "Limite l’angle de rotation de chaque image. La valeur par défaut de 1,9° correspond au noyau d’échantillonnage en une seule passe de NGX. Des valeurs plus élevées peuvent créer des artefacts sur les bords de l’écran.",
+  "RTX Reflex 2 Frame Warp": "RTX Reflex 2 Frame Warp",
+  "DLSS 5 \u00b7 RTX 50": "DLSS 5 · RTX 50",
+  "DLSS 5 \u00b7 RTX 20/30/40": "DLSS 5 · RTX 20/30/40",
 } satisfies Record<string, string>

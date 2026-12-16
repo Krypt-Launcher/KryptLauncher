@@ -708,6 +708,9 @@ export const runtimeHighlights: Record<string, string> = {
   xess: 'Intel XeSS SR + FG',
   streamline: 'DLSS Frame Gen + Reflex',
   mfg: 'RTX 20/30/40 DLSS FG Unlocker',
+  'dlss-latewarp': 'RTX Reflex 2 Frame Warp',
+  'dlss-nr': 'DLSS 5 · RTX 50',
+  'dlss-nr-compat': 'DLSS 5 · RTX 20/30/40',
 }
 
 /* Crisp 1.5px stroke monochrome SVG icons (100% inline, CSP 'self' compliant) */
