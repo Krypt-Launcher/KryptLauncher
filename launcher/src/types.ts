@@ -68,6 +68,7 @@ export interface Config {
   launch: LaunchOptions
   theme: Theme
   language: Language
+  rememberWindowState: boolean
 }
 
 export interface Definition {
@@ -82,6 +83,8 @@ export interface Definition {
 
 export interface Bootstrap {
   glass?: boolean
+  /** Started by the quick play desktop shortcut. */
+  quickPlay?: boolean
   appVersion: string
   systemLanguage: string | null
   config: Config

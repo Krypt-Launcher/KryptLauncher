@@ -17,10 +17,12 @@ mod runtimes;
 mod save_import;
 mod save_library;
 mod settings;
+mod shortcut;
 mod profiles;
 mod stats;
 mod trophies;
 mod updater;
+mod window_state;
 
 use std::{
     fs,
@@ -43,6 +45,8 @@ struct Launcher {
     presence: Arc<discord_rpc::Presence>,
     glass: bool,
     tracker: trophies::tracker::Handle,
+    /// Started by the quick play shortcut: play at once, window hidden.
+    quick_play: bool,
 }
 
 type Reply<T> = std::result::Result<T, String>;
@@ -63,6 +67,7 @@ struct Bootstrap {
     definitions: Vec<settings::Definition>,
     notice: Option<String>,
     glass: bool,
+    quick_play: bool,
 }
 
 #[tauri::command]
@@ -81,6 +86,7 @@ fn bootstrap(state: State<'_, Launcher>) -> Bootstrap {
         definitions: settings::definitions(),
         notice,
         glass: state.glass,
+        quick_play: state.quick_play,
     }
 }
 
@@ -134,11 +140,14 @@ fn updater_drains_saves_rejects_late_writes_and_reopens_only_on_failure() {
 }
 
 #[tauri::command]
-fn save_config(state: State<'_, Launcher>, config: Config) -> Reply<()> {
+fn save_config(app: AppHandle, state: State<'_, Launcher>, config: Config) -> Reply<()> {
     let _lock = settings_write(&state.settings_io)?;
     // Keep the trophy tracker on the runtime folder of the chosen krypt.exe.
     state.tracker.lock().unwrap_or_else(|e| e.into_inner()).root =
         process::runtime_dir(&config.paths.larp_exe).ok();
+    if let Some(memory) = app.try_state::<window_state::Memory>() {
+        memory.set_enabled(config.remember_window_state);
+    }
     reply(config.save(&state.base))
 }
 
@@ -306,6 +315,32 @@ fn pandamart_remove(state: State<'_, Launcher>, larp_exe: PathBuf) -> Reply<()> 
         ensure!(!state.runner.busy(), "Close the game before removing mods");
         pandamart::remove(&process::runtime_dir(&larp_exe)?)
     })())
+}
+
+/// Creates or removes the quick play desktop shortcut.
+#[tauri::command]
+async fn desktop_shortcut(remove: bool) -> Reply<shortcut::Outcome> {
+    async_runtime::spawn_blocking(move || reply(shortcut::edit(remove)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Shows the launcher after a quick play start that needs the player.
+#[tauri::command]
+fn show_main_window(app: AppHandle) -> Reply<()> {
+    reply((|| {
+        let window = app.get_webview_window("main").context("The launcher window is missing")?;
+        window.show()?;
+        window.unminimize()?;
+        window.set_focus()?;
+        Ok(())
+    })())
+}
+
+/// Closes the launcher once a quick play session is over.
+#[tauri::command]
+fn quit_launcher(app: AppHandle) {
+    app.exit(0);
 }
 
 /// Download sizes for the download prompt, asked from the official servers
@@ -1201,32 +1236,51 @@ fn main() {
                 presence: Arc::default(),
                 glass,
                 tracker,
+                quick_play: shortcut::quick_play_requested(),
             });
             let window = &app.config().app.windows[0];
-            let mut builder = tauri::WebviewWindowBuilder::from_config(app, window)?
-                .data_directory(webview_data);
-            if glass {
-                // Frosted glass over the desktop, like Windows 11 apps.
-                builder = builder
-                    .transparent(true)
-                    .background_color(tauri::window::Color(0, 0, 0, 0))
-                    .effects(tauri::utils::config::WindowEffectsConfig {
-                        effects: vec![tauri::window::Effect::Acrylic],
-                        ..Default::default()
-                    });
-            }
-            let result = builder.build();
+            let make = |visible: bool| {
+                let mut builder = tauri::WebviewWindowBuilder::from_config(app, window)?
+                    .data_directory(webview_data.clone())
+                    .visible(visible);
+                if glass {
+                    // Frosted glass over the desktop, like Windows 11 apps.
+                    builder = builder
+                        .transparent(true)
+                        .background_color(tauri::window::Color(0, 0, 0, 0))
+                        .effects(tauri::utils::config::WindowEffectsConfig {
+                            effects: vec![tauri::window::Effect::Acrylic],
+                            ..Default::default()
+                        });
+                }
+                builder.build()
+            };
+            // Built hidden so the remembered place is set before it shows;
+            // WebView2 can refuse a hidden window, so retry visible then.
+            let result = make(false).or_else(|error| {
+                eprintln!("Creating the hidden launcher window failed, retrying visible: {error}");
+                if app.get_webview_window("main").is_some() {
+                    return Err(error);
+                }
+                make(true)
+            });
             #[cfg(windows)]
             if let Err(error) = &result {
                 show_window_error(error);
             }
-            result?;
+            let webview = result?;
+            window_state::restore(app.handle(), &webview);
+            // Quick play keeps the window hidden; it shows only if Play fails.
+            if !shortcut::quick_play_requested() {
+                webview.show()?;
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
             }
+            window_state::event(window, event);
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if !updater::begin_close() {
                     api.prevent_close();
@@ -1236,6 +1290,9 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            desktop_shortcut,
+            show_main_window,
+            quit_launcher,
             pandamart_status,
             pandamart_latest,
             pandamart_install,

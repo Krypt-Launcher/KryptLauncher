@@ -278,6 +278,13 @@ pub struct Config {
     pub theme: Theme,
     #[serde(default = "default_language")]
     pub language: String,
+    /// Reopen the launcher where it was, at its size (VODKA 0.7.6).
+    #[serde(default = "default_true")]
+    pub remember_window_state: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for Config {
@@ -287,6 +294,7 @@ impl Default for Config {
             launch: LaunchOptions::default(),
             theme: Theme::default(),
             language: default_language(),
+            remember_window_state: true,
         }
     }
 }

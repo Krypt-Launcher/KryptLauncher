@@ -3115,6 +3115,23 @@ function drawSettingsTabContent(): void {
             </button>
           </div>
         </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label class="setting-label" for="advanced-remember-window">${tx('Remember window size and maximized state')}</label>
+            <p class="setting-desc">${tx('Krypt opens where you left it, at the same size.')}</p>
+          </div>
+          <div class="setting-control-cell">${renderSwitch('advanced', 'remember-window', 'Remember window size and maximized state', config.rememberWindowState !== false)}</div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">${tx('Desktop shortcut')}</span>
+            <p class="setting-desc">${tx('One click starts the game with these settings, without opening the launcher.')}</p>
+          </div>
+          <div class="setting-control-cell shortcut-actions">
+            <button type="button" class="btn sm" data-action="shortcut-create">${icons.copy}<span>${tx('Create shortcut')}</span></button>
+            <button type="button" class="btn sm" data-action="shortcut-remove">${icons.revert}<span>${tx('Remove shortcut')}</span></button>
+          </div>
+        </div>
         ${gameTabLaunchFields.map(renderFieldByKey).join('')}
       </div>
       <div class="adv-section">
@@ -4088,6 +4105,22 @@ async function launchProcess(kind: ProcessKind): Promise<void> {
   }
 }
 
+/** Quick play shortcut: wait for the paths check, then Play; the window stays hidden unless it fails. */
+let quickPlay = false
+async function startQuickPlay(): Promise<void> {
+  quickPlay = true
+  try {
+    await refreshReady()
+    await launchProcess('play')
+  } catch {
+    // Shown below.
+  }
+  if (!process?.active) {
+    quickPlay = false
+    void invoke('show_main_window')
+  }
+}
+
 async function stopProcess(): Promise<void> {
   if (stopping || !process?.active) return
   stopping = true
@@ -4747,6 +4780,18 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'mods-refresh':
       await refreshMods()
       break
+    case 'shortcut-create':
+    case 'shortcut-remove': {
+      const outcome = await invoke<string>('desktop_shortcut', { remove: name === 'shortcut-remove' })
+      const text: Record<string, string> = {
+        created: t('Shortcut "Krypt - Jouer" created on the desktop'),
+        updated: t('Shortcut "Krypt - Jouer" updated on the desktop'),
+        removed: t('Desktop shortcut removed'),
+        absent: t('No quick-play shortcut found'),
+      }
+      setNotice(text[outcome] ?? outcome)
+      break
+    }
     case 'pandamart-install':
       await installPandaMart()
       break
@@ -5424,6 +5469,9 @@ function wireEvents(): void {
       void changeLanguage(target.value).catch(error => setNotice(error, true))
     } else if (target.dataset.path) {
       void changePath(target.dataset.path as keyof Paths | 'mfgUnlocker', target.value.trim())
+    } else if (target.dataset.advanced === 'remember-window' && target instanceof HTMLInputElement) {
+      config.rememberWindowState = target.checked
+      void saveConfig(t('Saved'))
     } else if (target.dataset.advanced && target instanceof HTMLInputElement) {
       try {
         localStorage.setItem(ADVANCED_KEY, target.checked ? '1' : '0')
@@ -5890,6 +5938,11 @@ async function main(): Promise<void> {
       if (tab === 'Saves' && wasActive && !process.active) void loadSaveLibrary(savesContext().dataDir, () => tab === 'Saves' && renderPane())
       if (process.active && !wasActive) resetLiveMetrics(process.kind)
       if (process.kind === 'play' && process.active !== wasActive) void syncPresence(process.active ? 'playing' : 'launcher')
+      if (quickPlay && process.kind === 'play' && wasActive && !process.active) {
+        quickPlay = false
+        // Quick play: close when the game ends well, show the launcher when it failed.
+        void invoke(process.failed ? 'show_main_window' : 'quit_launcher')
+      }
       if (!process.active) {
         stopping = false
         if (process.kind === 'shaders') shaderResult = { interrupted: process.cancelled || process.failed }
@@ -5969,6 +6022,8 @@ async function main(): Promise<void> {
 
   // Keep the Play checklist visible while recommendations load in the background.
   void refreshSetup()
+
+  if (boot.quickPlay) void startQuickPlay()
 
   void initDiscord(() => updateDashboard())
   void initTrophyTracking(config, () => tab === 'Trophies' && renderPane())
