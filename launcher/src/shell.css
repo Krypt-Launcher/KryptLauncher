@@ -1928,3 +1928,14 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   margin: 10px 0 0;
   opacity: 0.8;
 }
+
+/* Settings search: matched words, in the accent tint (VODKA 0.7.6 search). */
+.settings-content mark {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.settings-search-row { margin-bottom: 4px; }
+#changed-filter[aria-pressed="true"] { color: var(--accent); }

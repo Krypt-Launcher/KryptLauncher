@@ -2053,4 +2053,9 @@ export default {
   "Version {0}": "Version du jeu {0}",
   "{0} · Review later in System.": "{0} · À revoir plus tard dans Maintenance › Configuration PC.",
   "Skip": "Passer",
+  "No settings match “{0}”.": "Aucun paramètre ne correspond à « {0} ».",
+  "All settings are at default.": "Tous les paramètres ont leur valeur par défaut.",
+  "Search settings…": "Rechercher un paramètre…",
+  "Search settings": "Rechercher un paramètre",
+  "Changed only": "Modifiés seulement",
 } satisfies Record<string, string>

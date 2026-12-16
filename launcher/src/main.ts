@@ -293,6 +293,9 @@ let logLines: StoredLogLine[] = []
 let logFilter: LogFilter = 'all'
 let autoScroll = true
 let search = ''
+/** Search across every Settings tab, and the "Changed" filter (VODKA 0.7.6). */
+let settingsQuery = ''
+let changedOnly = false
 let settingsTab: SettingsTab = 'graphics'
 let untestedOpen = false
 let paletteOpen = false
@@ -3261,26 +3264,106 @@ function replaceContent(host: HTMLElement, html: string): void {
   next?.focus({ preventScroll: true })
 }
 
-function drawSettingsTabContent(): void {
-  const host = el('settings-content')
-  if (!host) return
+function syncSettingsFilterUi(): void {
+  const input = el<HTMLInputElement>('settings-query')
+  if (input && input.value !== settingsQuery) input.value = settingsQuery
+  const clear = el('settings-query-clear')
+  if (clear) clear.hidden = !settingsQuery
+  el('changed-filter')?.setAttribute('aria-pressed', String(changedOnly))
+}
 
-  // Update underline tabs active state
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-settings-tab]')) {
-    const active = btn.dataset.settingsTab === settingsTab
-    btn.setAttribute('aria-selected', String(active))
-    btn.tabIndex = active ? 0 : -1
-    if (active) host.setAttribute('aria-labelledby', btn.id)
+const SETTINGS_SEARCH_TABS = ['graphics', 'upscaling', 'game', 'keybinds', 'advanced'] as const
+
+function settingsSearchTerms(query: string): string[] {
+  return [...new Set(query.trim().toLowerCase().split(/\s+/).filter(Boolean))].sort((a, b) => b.length - a.length)
+}
+
+function highlightTerms(text: string, terms: string[]): string {
+  if (!terms.length) return esc(text)
+  const pattern = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return text.split(new RegExp('(' + pattern + ')', 'giu'))
+    .map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join('')
+}
+
+/** Words a row can be found by: its visible text, its key and its choices, in English and in French. */
+function settingSearchText(row: HTMLElement, key: string, section: string): string {
+  const def = definitions.get(key)
+  const launch = launchFields.find(f => f.key === key)
+  const parts = [
+    row.querySelector('.setting-info')?.textContent ?? '', key, section, t(section),
+    row.closest('.adv-section')?.querySelector('.adv-section-title')?.textContent ?? '',
+    def?.label, def?.description, friendlyDescriptions[key], launch?.label, launch?.description,
+    ...(def?.choices ?? []), ...(launch?.choices?.map(c => c[1]) ?? []),
+    ...(segmentedTitleControls[key] ?? []).map(o => o.label),
+  ]
+  if (key === 'neural_rendering' || key === 'neural_rendering_scale') parts.push('DLSS5', 'DLSS 5')
+  return parts.flatMap(part => part ? [part, t(part)] : []).join(' ').toLowerCase()
+}
+
+function drawSettingsSearch(host: HTMLElement): void {
+  const terms = settingsSearchTerms(settingsQuery)
+  const fragment = document.createDocumentFragment()
+  const labels = new Map(settingsTabs.map(item => [item.id as string, item.label]))
+  const savedSearch = search
+  for (const id of SETTINGS_SEARCH_TABS) {
+    if (id === 'advanced' && !showAdvanced()) continue
+    const block = document.createElement('section')
+    block.className = 'settings-group'
+    if (id === 'advanced') {
+      search = ''
+      drawAdvancedTab(block)
+      search = savedSearch
+      block.querySelector('.adv-search-row')?.remove()
+    } else {
+      block.innerHTML = settingsTabHtml(id) ?? ''
+    }
+    const section = labels.get(id) ?? id
+    for (const row of block.querySelectorAll<HTMLElement>('.setting-row')) {
+      const key = row.dataset.rowKey ?? ''
+      const keep = (!changedOnly || row.classList.contains('is-modified')) &&
+        (!terms.length || terms.every(term => settingSearchText(row, key, section).includes(term)))
+      if (!keep) {
+        row.remove()
+        continue
+      }
+      for (const item of row.querySelectorAll<HTMLElement>('.setting-label, .setting-desc')) {
+        if (!item.childElementCount) item.innerHTML = highlightTerms(item.textContent ?? '', terms)
+      }
+    }
+    if (!block.querySelector('.setting-row')) continue
+    block.querySelector('.kb-toolbar')?.remove()
+    for (const extra of block.querySelectorAll(':scope > :not(.flat-rows, .adv-section, details, .kb-groups, .settings-content)')) {
+      if (!extra.querySelector('.setting-row')) extra.remove()
+    }
+    for (const group of block.querySelectorAll('.adv-section, details, .flat-rows, .adv-group-title')) {
+      if (group.classList.contains('adv-group-title')) {
+        if (!group.nextElementSibling?.querySelector('.setting-row')) group.remove()
+      } else if (!group.querySelector('.setting-row')) group.remove()
+    }
+    for (const details of block.querySelectorAll('details')) details.open = true
+    block.insertAdjacentHTML('afterbegin', `<h3 class="adv-section-title">${highlightTerms(t(section), terms)}</h3>`)
+    fragment.append(block)
   }
-
-  // Update Reset Tab button label/visibility
+  if (!fragment.childElementCount) {
+    const empty = document.createElement('div')
+    empty.className = 'empty-state'
+    empty.setAttribute('role', 'status')
+    empty.textContent = terms.length ? t('No settings match “{0}”.', settingsQuery.trim()) : t('All settings are at default.')
+    fragment.append(empty)
+  }
+  host.setAttribute('aria-labelledby', 'settings-query')
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-settings-tab]')) btn.setAttribute('aria-selected', 'false')
   const resetBtn = el<HTMLButtonElement>('reset-tab-btn')
-  if (resetBtn) {
-    resetBtn.hidden = settingsTab === 'game'
-  }
+  if (resetBtn) resetBtn.hidden = true
+  const wrapper = document.createElement('div')
+  wrapper.append(fragment)
+  replaceContent(host, wrapper.innerHTML)
+}
 
-  if (settingsTab === 'graphics') {
-    replaceContent(host, `
+/** The rows of one Settings tab (all but Advanced, which draws its own search). */
+function settingsTabHtml(id: string): string | undefined {
+  if (id === 'graphics') {
+    return `
       ${renderFitBar(currentFit())}
       <div class="flat-rows">${graphicsTabFields.map(renderFieldByKey).join('')}</div>
       <div class="adv-section">
@@ -3290,29 +3373,26 @@ function drawSettingsTabContent(): void {
       <div class="adv-section">
         <h3 class="adv-section-title">${esc(t('World & Performance'))}</h3>
         <div class="flat-rows">${worldFields.map(renderFieldByKey).join('')}</div>
-      </div>`)
-    return
+      </div>`
   }
 
-  if (settingsTab === 'upscaling') {
-    replaceContent(host, `
+  if (id === 'upscaling') {
+    return `
       ${renderUpscalingCallout()}
       ${renderDlssRuntimeCallouts()}
       ${renderFitBar(currentFit())}
-      <div class="flat-rows">${upscalingTabFields.map(renderFieldByKey).join('')}</div>`)
-    return
+      <div class="flat-rows">${upscalingTabFields.map(renderFieldByKey).join('')}</div>`
   }
 
-  if (settingsTab === 'keybinds') {
+  if (id === 'keybinds') {
     if (!bindingsState && !bindingsLoading && !bindingsError) {
       void refreshBindings()
     }
-    replaceContent(host, renderKeybindsTab())
-    return
+    return renderKeybindsTab()
   }
 
-  if (settingsTab === 'game') {
-    replaceContent(host, `
+  if (id === 'game') {
+    return `
       ${renderShortcutsSection()}
       ${renderAppearanceSection()}
       <div class="flat-rows">
@@ -3380,11 +3460,44 @@ function drawSettingsTabContent(): void {
             </div>
           </div>` : ''}
         </div>
-      </div>`)
-    updateChrome()
-    return
+      </div>`
   }
 
+  return undefined
+}
+
+function drawSettingsTabContent(): void {
+  const host = el('settings-content')
+  if (!host) return
+
+  // Update underline tabs active state
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-settings-tab]')) {
+    const active = btn.dataset.settingsTab === settingsTab
+    btn.setAttribute('aria-selected', String(active))
+    btn.tabIndex = active ? 0 : -1
+    if (active) host.setAttribute('aria-labelledby', btn.id)
+  }
+
+  // Update Reset Tab button label/visibility
+  const resetBtn = el<HTMLButtonElement>('reset-tab-btn')
+  if (resetBtn) {
+    resetBtn.hidden = settingsTab === 'game'
+  }
+
+  if (settingsQuery.trim() || changedOnly) {
+    drawSettingsSearch(host)
+    return
+  }
+  const html = settingsTabHtml(settingsTab)
+  if (html !== undefined) {
+    replaceContent(host, html)
+    if (settingsTab === 'game') updateChrome()
+    return
+  }
+  drawAdvancedTab(host)
+}
+
+function drawAdvancedTab(host: HTMLElement): void {
   // Advanced tab: search bar + Engine Tuning + Overrides + Untested 65 engine fields
   const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = (...parts: string[]): boolean => {
@@ -3462,7 +3575,7 @@ function drawSettingsTabContent(): void {
 
   // Filtering must not replace the active input (including during IME composition).
   const results = sections || `<div class="empty-state">${tx('No advanced settings match “{0}”.', search.trim())}</div>`
-  const existing = el('advanced-results')
+  const existing = host.querySelector<HTMLElement>('#advanced-results')
   if (existing) {
     replaceContent(existing, results)
     const clear = el('search-clear')
@@ -3497,6 +3610,18 @@ function showAdvanced(): boolean {
 function renderSettings(): string {
   return `
     <div class="settings-shell">
+      <div class="adv-search-row settings-search-row">
+        <div class="search-wrap">
+          <span class="search-icon">${icons.search}</span>
+          <input type="text" class="input" id="settings-query" value="${esc(settingsQuery)}"
+            placeholder="${tx('Search settings…')}" autocomplete="off" spellcheck="false"
+            aria-label="${tx('Search settings')}" aria-keyshortcuts="Control+K">
+          <button type="button" class="search-clear" id="settings-query-clear" data-action="clear-settings-query" aria-label="${tx('Clear search')}"${settingsQuery ? '' : ' hidden'}>${icons.close}</button>
+        </div>
+        <button type="button" class="btn sm ghost" id="changed-filter" data-action="changed-filter" aria-pressed="${changedOnly}">
+          ${tx('Changed only')}
+        </button>
+      </div>
       <div class="tabs-row">
         <div class="underline-tabs" role="tablist" aria-label="${tx('Settings categories')}">
           ${settingsTabs
@@ -5083,10 +5208,8 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       else selectTab('Play')
       break
     case 'global-search':
-      settingsTab = 'advanced'
       if (tab !== 'Settings') selectTab('Settings')
-      else drawSettingsTabContent()
-      el<HTMLInputElement>('setting-search')?.focus()
+      el<HTMLInputElement>('settings-query')?.focus()
       break
     case 'open-palette':
       setPaletteOpen(!paletteOpen)
@@ -5176,6 +5299,17 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'reload-bindings':
       capturingBind = null
       await refreshBindings(true)
+      break
+    case 'clear-settings-query':
+      settingsQuery = ''
+      syncSettingsFilterUi()
+      drawSettingsTabContent()
+      el<HTMLInputElement>('settings-query')?.focus()
+      break
+    case 'changed-filter':
+      changedOnly = !changedOnly
+      syncSettingsFilterUi()
+      drawSettingsTabContent()
       break
     case 'reset-tab':
       await resetActiveSettingsTab()
@@ -5614,6 +5748,9 @@ function wireEvents(): void {
       } else if (button.dataset.settingsTab) {
         capturingBind = null
         settingsTab = button.dataset.settingsTab as SettingsTab
+        settingsQuery = ''
+        changedOnly = false
+        syncSettingsFilterUi()
         drawSettingsTabContent()
         const canvas = el('canvas')
         if (canvas) canvas.scrollTop = 0
@@ -5770,6 +5907,10 @@ function wireEvents(): void {
     if (target.dataset.path === 'cacheDir') {
       // Invalidate older checks as soon as typing resumes, before the next blur.
       cacheEdit = { value: target.value }
+    } else if (target.id === 'settings-query') {
+      settingsQuery = target.value
+      syncSettingsFilterUi()
+      drawSettingsTabContent()
     } else if (target.id === 'setting-search') {
       if (!search.trim()) untestedOpen = !!el<HTMLDetailsElement>('advanced-disclosure')?.open
       search = target.value
@@ -5860,10 +6001,9 @@ function wireEvents(): void {
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        settingsTab = 'advanced'
         if (tab !== 'Settings') selectTab('Settings')
-        else drawSettingsTabContent()
-        el<HTMLInputElement>('setting-search')?.focus()
+        el<HTMLInputElement>('settings-query')?.focus()
+        el<HTMLInputElement>('settings-query')?.select()
         return
       }
 
