@@ -1,9 +1,12 @@
-//! DLSS 5 (neural rendering) file that the player adds themselves.
+//! DLSS 5 (neural rendering) files.
 //!
-//! Krypt never downloads or ships this file: NVIDIA has not published it
-//! (its public DLSS SDK stops at DLSS 4.5). The player picks a
-//! `nvngx_dlssnr.dll` that is already on their PC, for example one that came
-//! with a game they own. Before it is used, the file must:
+//! Two versions exist, as in VODKA 0.7.6: the NVIDIA-signed DLL for RTX 50
+//! (`dlss/nvngx_dlssnr.dll`) and the unsigned openNR build for RTX 20/30/40
+//! (`dlss-nr-compat/nvngx_dlssnr.dll`, which the runtime checks by SHA-256).
+//! Both can be downloaded on request from the Components list
+//! (`runtimes.rs`, `dlss-nr` and `dlss-nr-compat`). The player can also pick
+//! a signed `nvngx_dlssnr.dll` that is already on their PC, for example one
+//! that came with a game they own. Before such a file is used, it must:
 //!
 //! * be a 64-bit Windows DLL whose version resource says it is
 //!   `nvngx_dlssnr.dll` (so a DLSS 4.5 or random DLL is never put in its place);
@@ -32,6 +35,11 @@ use crate::dlss;
 /// Where the runtime looks for the file, relative to its folder.
 pub const NR_PATH: &str = "dlss/nvngx_dlssnr.dll";
 pub const NR_NAME: &str = "nvngx_dlssnr.dll";
+/// The openNR build for RTX 20/30/40, beside the runtime and never on the NGX
+/// search path of the signed file.
+pub const COMPAT_PATH: &str = "dlss-nr-compat/nvngx_dlssnr.dll";
+/// Its SHA-256, the same the runtime checks (`larp_gpu::dlss::nr::runtime`).
+const COMPAT_SHA256: &str = "cdfa6c1ec784867182164c7836f324f087b5c9f374d0c9fe46f54999feabf3ed";
 /// The company name the signing certificate must carry.
 pub const SIGNER: &str = "NVIDIA Corporation";
 /// DLSS 5 ships in the 310 branch or later. An older version needs Force Override.
@@ -107,6 +115,8 @@ pub struct State {
 pub struct Status {
     pub game_key: String,
     pub installed: Option<Inspection>,
+    /// The openNR build for RTX 20/30/40 is in place and matches its hash.
+    pub compat: bool,
     pub profile: GameProfile,
 }
 
@@ -328,6 +338,7 @@ pub fn status(base: &Path, root: &Path, game_key: &str, verify: Verifier) -> Sta
     Status {
         game_key: game_key.to_owned(),
         installed,
+        compat: compat_ready(root),
         profile,
     }
 }
@@ -476,7 +487,13 @@ pub fn use_version(
     place(base, root, game_key, &inspection, &bytes, entry.forced)
 }
 
-/// Switches DLSS 5 on or off for a game. On needs a verified file in place.
+/// Whether the openNR build for RTX 20/30/40 is in place, unchanged.
+pub fn compat_ready(root: &Path) -> bool {
+    fs::read(root.join(COMPAT_PATH)).is_ok_and(|bytes| sha256(&bytes) == COMPAT_SHA256)
+}
+
+/// Switches DLSS 5 on or off for a game. On needs a verified file in place:
+/// the signed file, or the openNR build for RTX 20/30/40.
 pub fn set_enabled(
     base: &Path,
     root: &Path,
@@ -484,9 +501,9 @@ pub fn set_enabled(
     on: bool,
     verify: Verifier,
 ) -> Result<()> {
-    if on {
+    if on && !compat_ready(root) {
         let (inspection, _) =
-            inspect(&root.join(NR_PATH), verify).context("Add your DLSS 5 file first")?;
+            inspect(&root.join(NR_PATH), verify).context("Download or add a DLSS 5 file first")?;
         if let Some(error) = inspection.errors.first() {
             bail!("{error}");
         }
@@ -526,7 +543,7 @@ pub fn sync_setting(data_dir: &Path, on: bool) -> Result<()> {
 pub fn remove(base: &Path, root: &Path, game_key: &str) -> Result<Option<String>> {
     let target = root.join(NR_PATH);
     let backup_id = dlss::backup(base, root, "before DLSS 5 removal")?.map(|b| b.id);
-    for path in [target, root.join(ON_MARKER)] {
+    for path in [target, root.join(COMPAT_PATH), root.join(ON_MARKER)] {
         if path.is_file() {
             fs::remove_file(&path).map_err(|e| access_hint(e, &path))?;
         }
@@ -560,7 +577,7 @@ pub fn check_placed(base: &Path, root: &Path, sha: &str) -> Placed {
 /// Whether the game should be started with DLSS 5: switched on for this
 /// build of the game, and the file still in place.
 pub fn wanted_at_launch(root: &Path, game_dir: &Path) -> bool {
-    root.join(NR_PATH).is_file()
+    (root.join(NR_PATH).is_file() || compat_ready(root))
         && fs::read_to_string(root.join(ON_MARKER))
             .is_ok_and(|key| key.trim() == game_key(game_dir))
 }

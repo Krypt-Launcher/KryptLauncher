@@ -218,6 +218,12 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
+    key: 'rainFix',
+    label: 'Rain Fix (Experimental)',
+    description: 'Restores missing rain in free roam on build 1.0.2.1. Missions and cutscenes keep their own weather.',
+    control: 'toggle',
+  },
+  {
     key: 'asyncCompute',
     label: 'Async Compute Queue',
     description: 'Can improve smoothness. Turn off if your graphics driver crashes.',
@@ -453,6 +459,10 @@ export const graphicsTabFields: string[] = [
   'console',
   'display_mode',
   'hdr',
+  'hdr_peak_brightness',
+  'hdr_black_level',
+  'hdr_brightness',
+  'hdr_paper_white',
   'resolution',
   'ultrawide',
   'allowTearing',
@@ -464,8 +474,12 @@ export const graphicsTabFields: string[] = [
   'first_person_fov',
   'perfOverlay',
   'panel_scale',
+  'perf_alerts',
   'hidePipelineBanner',
 ]
+
+/** HDR picture sliders (VODKA 0.7.6), used only while HDR10 is on. The first and last are in nits. */
+export const hdrSliderFields: string[] = ['hdr_peak_brightness', 'hdr_black_level', 'hdr_brightness', 'hdr_paper_white']
 
 /** DualSense options shown on the Controls page. */
 export const dualsenseFields: string[] = ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsLightbar', 'dsHaptics']
@@ -481,18 +495,21 @@ export const postfxFields: string[] = [
 ]
 
 /** World detail & population: lower to cut CPU load in the city (applied live). */
-export const worldFields: string[] = ['draw_scale', 'crowd_density', 'traffic_density']
+export const worldFields: string[] = ['draw_scale', 'crowd_density', 'traffic_density', 'rainFix', 'rain_fix']
 
 /** Dedicated Upscaling & Frame Gen tab fields. */
 export const upscalingTabFields: string[] = [
   'upscaler',
   'upscaler_mode',
   'ray_reconstruction',
+  'neural_rendering_scale',
   'upscaler_sharpening',
   'frame_generation',
   'frame_generator',
   'useMfgUnlocker',
   'reflex',
+  'frame_warp',
+  'frame_warp_reach',
 ]
 
 /** Game & everyday paths tab (launch preference + core user directories). */
@@ -527,6 +544,15 @@ export const advancedOverrideFields: string[] = ['mfgUnlocker', 'ultimateEdition
 export const friendlyDescriptions: Record<string, string> = {
   display_mode: 'Press Alt+Enter to switch between windowed and borderless.',
   hdr: 'Turn on HDR in Windows first. Restart the game to apply.',
+  hdr_peak_brightness: 'Set this to the peak brightness of your display.',
+  hdr_black_level: 'Lower gives deeper blacks. Raise it if shadows lose detail.',
+  hdr_brightness: 'Overall brightness of the picture in HDR.',
+  hdr_paper_white: 'Brightness of the HUD, menus and overlays in HDR.',
+  perf_alerts: 'Auto warns only when VRAM, memory or shader compiling hurts FPS (F11 hides it). Always shows what limits FPS at the top. Off: none.',
+  rain_fix: 'Auto follows the launcher toggle. On or Off overrides it and is saved by F10.',
+  neural_rendering_scale: 'At 25%, the model processes fewer pixels, but lighting and fine detail may look softer. Display resolution stays the same.',
+  frame_warp: 'Experimental. Adjusts the camera just before display without moving the HUD. Requires an NVIDIA RTX GPU, nvngx_latewarp.dll (install via Get Runtimes under System) and an active upscaler. Works without Frame Generation or with DLSS Frame Generation. FSR and XeSS Frame Generation are unsupported. Off by default.',
+  frame_warp_reach: 'Limits how far Frame Warp can rotate each frame. The default of 1.9° matches the NGX single-pass gather kernel. Higher values may cause artifacts at the edges of the screen.',
   resolution: 'Higher resolutions look sharper and use more video memory.',
   frame_rate: 'Limits FPS for steadier motion.',
   upscaler: 'Boosts FPS by rendering fewer pixels.',
@@ -579,6 +605,17 @@ export const automaticSwitchOptions: SegmentedOption[] = [
 ]
 
 export const segmentedTitleControls: Record<string, SegmentedOption[]> = {
+  perf_alerts: [
+    { value: 'auto', label: 'Auto', matches: ['default', 'auto'] },
+    { value: 'always', label: 'Always' },
+    { value: 'off', label: 'Off' },
+  ],
+  neural_rendering_scale: [
+    { value: 'default', label: '100%', matches: ['default', '100%'] },
+    { value: '75%', label: '75%' },
+    { value: '50%', label: '50%' },
+    { value: '25%', label: '25%' },
+  ],
   display_mode: [
     { value: 'default', label: 'Borderless', matches: ['default', 'borderless'] },
     { value: 'windowed', label: 'Windowed' },
@@ -741,12 +778,17 @@ export function renderDimensions(profile: string, resolution: string, mode: stri
 
 // Position zero restores the game camera. Every other position selects one
 // choice from the runtime's settings table, including the lowest angle.
-export function fovSlider(choices: string[], value: string, defaultLabel: string) {
+export function fovSlider(
+  choices: string[],
+  value: string,
+  defaultLabel: string,
+  format = (choice: string) => `${choice}°`,
+) {
   const index = choices.indexOf(value) + 1
   const max = choices.length
   return {
     index, min: 0, max, isDefault: index === 0,
-    text: index ? `${choices[index - 1]}°` : defaultLabel,
+    text: index ? format(choices[index - 1]) : defaultLabel,
     pct: max ? 100 * index / max : 0,
   }
 }

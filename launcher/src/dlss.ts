@@ -53,12 +53,16 @@ interface Dlss5Entry {
 interface Dlss5Status {
   gameKey: string
   installed: Dlss5Inspection | null
+  /** The openNR build for RTX 20/30/40 is in place and verified. */
+  compat: boolean
   profile: { enabled: boolean; history: Dlss5Entry[] }
 }
 
 type Placed = 'ok' | 'missing' | 'changed'
 
-const PACKAGES = ['dlss', 'dlss-rr', 'streamline'] as const
+const PACKAGES = ['dlss', 'dlss-rr', 'streamline', 'dlss-latewarp', 'dlss-nr', 'dlss-nr-compat'] as const
+/** The two DLSS 5 downloads (as in VODKA 0.7.6): NVIDIA-signed for RTX 50, openNR for RTX 20/30/40. */
+const NR_PACKAGES = ['dlss-nr', 'dlss-nr-compat']
 
 let status: Status | undefined
 let packages: Package[] = []
@@ -211,9 +215,9 @@ export function compatibility(hardware: Hardware | undefined): { feature: string
       support: !rtx
         ? no(t('Needs a GeForce RTX card'))
         : series !== null && series >= 50
-          ? { dot: 'warn', text: t('Experimental · add the file yourself') }
-          : no(t('Needs an RTX 50 card')),
-      note: t('NVIDIA has not published DLSS 5 for download. You can add an NVIDIA-signed DLSS 5 file that is already on your PC.'),
+          ? { dot: 'warn', text: t('Experimental · NVIDIA-signed version') }
+          : { dot: 'warn', text: t('Experimental · openNR version') },
+      note: t('RTX 50 uses the NVIDIA-signed file. RTX 20, 30 and 40 use the openNR build. Both download below in one click.'),
     },
   ]
 }
@@ -321,7 +325,7 @@ export function renderDlssPane(hardware: Hardware | undefined, larpExe: string):
       ${renderDlss5(series, larpExe)}
       <section class="card" aria-label="${tx('Installed files')}">
         <div class="card-head"><span class="section-title">${tx('Installed files')}</span></div>
-        ${loading && !packages.length ? `<div class="empty-state">${tx('Checking…')}</div>` : packages.map(packageRow).join('')}
+        ${loading && !packages.length ? `<div class="empty-state">${tx('Checking…')}</div>` : packages.filter(p => !NR_PACKAGES.includes(p.id)).map(packageRow).join('')}
       </section>
       <section class="card" aria-label="${tx('Backups')}">
         <div class="card-head"><span class="section-title">${tx('Backups')}</span></div>
@@ -348,8 +352,37 @@ export function renderDlssPane(hardware: Hardware | undefined, larpExe: string):
 function renderDlss5(series: number | null, larpExe: string): string {
   const file = dlss5?.installed
   const profile = dlss5?.profile
-  const enabled = !!profile?.enabled && !!file
+  const compat = !!dlss5?.compat
+  const ready = (!!file && !file.errors.length) || compat
+  const enabled = !!profile?.enabled && (!!file || compat)
   const off = busy || !larpExe ? ' disabled' : ''
+  // RTX 50 gets the signed file first, RTX 20/30/40 the openNR build.
+  const pick = series !== null && series >= 50 ? 'dlss-nr' : 'dlss-nr-compat'
+  const nrRows = NR_PACKAGES.map(id => packages.find(p => p.id === id))
+    .filter((p): p is Package => !!p)
+    .map(pkg => {
+      const done = pkg.status === 'Verified'
+      const dot = done ? 'ok' : pkg.status === 'Installed' ? 'warn' : 'hollow'
+      const label = done ? t('Verified') : pkg.status === 'Installed' ? t('Repair required') : t('Not installed')
+      const forMe = pkg.id === pick
+      return `
+        <div class="setting-row dlss-row">
+          <div class="setting-info">
+            <div class="setting-label-row">
+              <span class="dot ${dot}"></span>
+              <span class="setting-label">${pkg.id === 'dlss-nr' ? tx('RTX 50 version (NVIDIA-signed)') : tx('RTX 20/30/40 version (openNR)')}</span>
+              <span class="path-state-inline">${esc(label)}${forMe ? ` · ${tx('for your card')}` : ''}</span>
+            </div>
+            <p class="setting-desc">${pkg.id === 'dlss-nr'
+              ? tx('nvngx_dlssnr.dll 310.9.16, signed by NVIDIA. Goes in the dlss folder.')
+              : tx('Unsigned openNR build of nvngx_dlssnr.dll, checked by SHA-256. Kept in its own dlss-nr-compat folder.')} ${esc(downloadSize(pkg.size))}</p>
+          </div>
+          ${done ? '' : `<button type="button" class="btn sm${forMe ? ' primary' : ''}" data-action="dlss-install" data-package="${esc(pkg.id)}"${off}>
+            ${icons.download}<span>${pkg.status === 'Missing' ? tx('Download') : tx('Repair')}</span>
+          </button>`}
+        </div>`
+    })
+    .join('')
   const fileLine = file
     ? `<span class="dot ${file.errors.length ? 'bad' : 'ok'}"></span><span>${esc(
         file.errors.length
@@ -364,25 +397,25 @@ function renderDlss5(series: number | null, larpExe: string): string {
           <span class="section-title">DLSS 5 <span class="badge-experimental">${tx('Experimental')}</span></span>
           <span class="readiness-pill"><span class="dot ${enabled ? 'ok' : 'hollow'}"></span><span>${enabled ? tx('On') : tx('Off')}</span></span>
         </div>
-        <p class="setting-desc dlss5-intro">${tx('Krypt never downloads this file. Add a DLSS 5 file (nvngx_dlssnr.dll) that is already on your PC: Krypt checks its NVIDIA signature and version, backs up your current files, then puts it in the right place. DLSS 5 only turns on when you click, and you can turn it off at any time.')}</p>
-        ${series !== null && series < 50 ? `<p class="discord-status is-error">${tx('Your card is not an RTX 50: DLSS 5 will not run on it.')}</p>` : ''}
+        <p class="setting-desc dlss5-intro">${tx('Download the version for your card in one click: Krypt checks it (SHA-256), backs up your current files, then puts it in the right place. Nothing is downloaded without your OK. DLSS 5 only turns on when you click, and you can turn it off at any time. It lowers FPS and uses more video memory.')}</p>
+        ${nrRows}
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-label">${tx('File in place')}</span>
+            <span class="setting-label">${tx('Or use your own file (RTX 50)')}</span>
             <p class="setting-desc readiness-pill">${fileLine}</p>
           </div>
           <div class="dlss5-actions">
             <button type="button" class="btn sm" data-action="dlss5-driver"${off}>${icons.refresh}<span>${tx('Find it in my NVIDIA driver')}</span></button>
             <button type="button" class="btn sm" data-action="dlss5-add"${off}>${icons.download}<span>${tx('Add my DLSS 5 file')}</span></button>
-            ${file ? `<button type="button" class="btn sm danger" data-action="dlss5-remove"${off}>${icons.revert}<span>${tx('Remove')}</span></button>` : ''}
+            ${file || compat ? `<button type="button" class="btn sm danger" data-action="dlss5-remove"${off}>${icons.revert}<span>${tx('Remove')}</span></button>` : ''}
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-label">${tx('Use DLSS 5 in the game')}</span>
-            <p class="setting-desc">${tx('Applies at the next launch. This test version checks whether your NVIDIA driver accepts DLSS 5 and writes the answer in the Console page; the DLSS 5 image itself comes in the next version. The game keeps DLSS 4.5 meanwhile.')}</p>
+            <p class="setting-desc">${tx('Applies at the next launch. Needs a current NVIDIA driver (610.88 or newer) and an active upscaler. The model resolution is under Graphics.')}</p>
           </div>
-          <button type="button" class="btn sm ${enabled ? '' : 'primary'}" data-action="dlss5-toggle"${!file || file.errors.length ? ' disabled' : off}>
+          <button type="button" class="btn sm ${enabled ? '' : 'primary'}" data-action="dlss5-toggle"${!ready ? ' disabled' : off}>
             <span>${enabled ? tx('Turn off DLSS 5') : tx('Turn on DLSS 5')}</span>
           </button>
         </div>
@@ -540,7 +573,7 @@ async function runDlss5Action(name: string, button: HTMLButtonElement | undefine
     if (name === 'dlss5-toggle') {
       const on = !dlss5?.profile.enabled
       await invoke('dlss5_set_enabled', { config, enabled: on })
-      message = { text: on ? t('DLSS 5 is on for the next launch. The Console page will show whether your driver accepts it.') : t('DLSS 5 is off. The game uses DLSS 4.5 again.'), error: false }
+      message = { text: on ? t('DLSS 5 is on for the next launch.') : t('DLSS 5 is off. The game uses DLSS 4.5 again.'), error: false }
     } else if (name === 'dlss5-remove') {
       const ok = await confirmDialog(
         t('Remove the DLSS 5 file?'),
