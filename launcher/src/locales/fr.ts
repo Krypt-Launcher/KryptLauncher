@@ -2066,4 +2066,7 @@ export default {
   "Copy report": "Copier le rapport",
   "Report issue": "Signaler un problème",
   "Play when done": "Jouer après la préparation",
+  "Windows is near its commit limit. Worker limit reduced to {0}.": "Windows approche de sa limite de mémoire engagée. Le nombre de tâches simultanées est limité à {0}.",
+  "Available RAM is low. Worker limit reduced to {0}.": "Peu de RAM disponible. Le nombre de tâches simultanées est limité à {0}.",
+  "Also bound to {0}": "Touche aussi attribuée à {0}",
 } satisfies Record<string, string>

@@ -1,3 +1,4 @@
+import { bindingConflicts } from './bindingConflicts'
 import {
   GFX_PROFILE_IDS,
   GFX_PROFILE_TEXT,
@@ -1313,6 +1314,16 @@ function updateShaderDrawer(): void {
   if (!drawer) return
   const show = !!process?.active && process.kind === 'shaders'
   drawer.hidden = !show
+  // The engine caps new shader work when memory runs low (VODKA 0.7.6).
+  const limitEl = el('shader-compile-limit')
+  if (limitEl) {
+    const limit = show ? shaderStats.compileLimit : null
+    const text = !limit ? '' : limit.reason === 'commit'
+      ? t('Windows is near its commit limit. Worker limit reduced to {0}.', limit.workers)
+      : t('Available RAM is low. Worker limit reduced to {0}.', limit.workers)
+    limitEl.hidden = !text
+    if (limitEl.textContent !== text) limitEl.textContent = text
+  }
   if (!show || !process) return
 
   const msgEl = el('shader-msg')
@@ -2250,6 +2261,7 @@ function renderPlay(): string {
           <div class="shader-counter"><dt>${tx('Pipelines')}</dt><dd id="shader-c-pipelines">—</dd></div>
           <div class="shader-counter"><dt>${tx('Elapsed')}</dt><dd id="shader-c-elapsed">00:00</dd></div>
         </dl>
+        <p class="callout-text" id="shader-compile-limit" role="status" hidden></p>
       </div>
       <div class="neo-row">
         <div class="neo-row-pair" id="quick-graphics-body">${renderQuickGraphicsInner()}</div>
@@ -3084,6 +3096,8 @@ function renderKeybindsTab(): string {
   const aimSliderPct = Math.max(0, Math.min(100, ((b.aimSensitivity - 0.0001) / (0.01 - 0.0001)) * 100))
   const stickSliderPct = Math.max(0, Math.min(100, ((b.sensitivity - 0.01) / (0.5 - 0.01)) * 100))
 
+  const conflicts = bindingConflicts(b.keys, boot.singleKeyActions)
+  const actionLabels = new Map(keybindGroups.flatMap(g => g.actions.map(a => [a.key, t(a.label)] as const)))
   const groupsHtml = keybindGroups
     .map(group => {
       const rowsHtml = group.actions
@@ -3091,6 +3105,16 @@ function renderKeybindsTab(): string {
           const bound = b.keys[action.key] ?? []
           const single = boot.singleKeyActions.includes(action.key)
           const isCapturingHere = capturingBind?.action === action.key
+          const warnings = (conflicts.get(action.key) ?? []).map(({ index, others }) => {
+            const names = others.map(key => actionLabels.get(key) ?? key).join(', ')
+            const clear = tx('Clear {0}', t(action.label))
+            const keyLabel = bound.length > 1 ? esc(formatKeyLabel(bound[index])) : ''
+            return `<div class="kb-conflict">
+              ${keyLabel ? `<bdi>${keyLabel}</bdi> · ` : ''}${tx('Also bound to {0}', names)} ·
+              <button type="button" class="link-btn" data-kb-remove="${esc(action.key)}" data-kb-index="${index}"
+                ${keyLabel ? `aria-label="${clear} · ${keyLabel}"` : ''}>${clear}</button>
+            </div>`
+          }).join('')
           const pillsHtml = bound
             .map((token, idx) => {
               if (isCapturingHere && capturingBind?.index === idx) {
@@ -3128,6 +3152,7 @@ function renderKeybindsTab(): string {
               <div class="setting-control-cell">
                 <div class="kb-pills" role="group" aria-label="${tx(action.label)}">${pillsHtml}${single && bound.length ? '' : addCaptureHtml}</div>
                 ${single && bound.length > 1 ? `<strong role="alert">${tx('Keep only one key for this action.')}</strong>` : ''}
+                ${warnings}
               </div>
             </div>`
         })

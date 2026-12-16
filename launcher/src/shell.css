@@ -1942,3 +1942,7 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
 
 /* Console text filter sits between the source filter and the actions. */
 .console-search { min-width: 180px; max-width: 280px; }
+
+/* Keybinds: a key that two actions share in the same situation. */
+.kb-conflict, .kb-conflict .link-btn { color: var(--warn); font-size: 12px; font-weight: 650; }
+.kb-conflict .link-btn { text-decoration: underline; }
