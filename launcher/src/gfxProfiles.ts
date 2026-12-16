@@ -113,7 +113,11 @@ export function gfxPlan(id: GfxProfileId, context: GfxContext): GfxPlan {
         reflex: nvidia ? 'boost' : undefined,
         texture_detail: gb > 0 && gb < 8 ? (gb < 7 ? '2 levels down' : '1 level down') : 'full',
         draw_scale: '80%',
+        // VODKA 0.7.6 Performance: lighter crowds and traffic, no depth of field.
+        crowd_density: '65%',
+        traffic_density: '65%',
         motion_blur: 'off',
+        depth_of_field: 'off',
       }
       break
     case 'balanced':
@@ -124,7 +128,10 @@ export function gfxPlan(id: GfxProfileId, context: GfxContext): GfxPlan {
         frame_generation: '2x',
         texture_detail: texture,
         draw_scale: '100%',
+        crowd_density: '100%',
+        traffic_density: '100%',
         motion_blur: 'default',
+        depth_of_field: 'default',
       }
       break
     case 'quality':
@@ -137,7 +144,10 @@ export function gfxPlan(id: GfxProfileId, context: GfxContext): GfxPlan {
         texture_detail: texture,
         draw_scale: '100%',
         ray_reconstruction: rtx ? 'on' : undefined,
+        crowd_density: '100%',
+        traffic_density: '100%',
         motion_blur: 'default',
+        depth_of_field: 'default',
       }
       break
     case 'ultra':
@@ -149,7 +159,10 @@ export function gfxPlan(id: GfxProfileId, context: GfxContext): GfxPlan {
         texture_detail: texture,
         draw_scale: gb > 0 && gb < 11 ? '100%' : '125%',
         ray_reconstruction: rtx ? 'on' : undefined,
+        crowd_density: '100%',
+        traffic_density: '100%',
         motion_blur: 'default',
+        depth_of_field: 'default',
       }
       break
   }
