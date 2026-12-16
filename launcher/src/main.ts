@@ -2242,7 +2242,7 @@ function promptDiscordBeforeFirstPlay(): Promise<boolean> {
 function renderPlay(): string {
   if (!ready || firstRunPending) {
     return `
-      <div class="play-stack">
+      <div class="play-stack lh-setup">
         ${renderFirstRunSetup()}
         <footer class="facts-bar" id="play-facts">${renderFactsBarInner()}</footer>
       </div>`

@@ -300,3 +300,26 @@
 .neo-home .neo-card .mfg-inline-bar { flex-wrap: wrap; align-items: center; }
 .neo-home .neo-card .mfg-inline-info { flex: 1 1 150px; min-width: 0; }
 .neo-home .neo-card .mfg-inline-actions { flex: none; margin-inline-start: auto; }
+
+/* First launch: the setup steps sit under the city, never over it. The
+ * artwork is 1560×435, so its height is 27.9 % of its width; the card starts
+ * where the water fades into the background, in a window or full screen. */
+.lh-setup {
+  padding-top: max(0px, calc(var(--lh-art-width) * 0.279 * 0.9 - var(--titlebar-height, 34px) - 14px));
+}
+:root[data-theme="ember"] .lh-setup .guided-setup {
+  width: 100%;
+  max-width: max(760px, 50%);
+  margin-inline: auto;
+  padding: 6px 20px 12px;
+  gap: 8px;
+  background: var(--lh-glass);
+  border: 1px solid var(--lh-edge);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="ember"] .lh-setup .setup-steps { border-top: 0; }
+:root[data-theme="ember"] .lh-setup .setup-step { padding: 12px 0; }
+:root[data-theme="ember"] .lh-setup .setup-step:last-child { border-bottom: 0; }
