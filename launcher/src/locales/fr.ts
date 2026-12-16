@@ -2069,4 +2069,8 @@ export default {
   "Windows is near its commit limit. Worker limit reduced to {0}.": "Windows approche de sa limite de mémoire engagée. Le nombre de tâches simultanées est limité à {0}.",
   "Available RAM is low. Worker limit reduced to {0}.": "Peu de RAM disponible. Le nombre de tâches simultanées est limité à {0}.",
   "Also bound to {0}": "Touche aussi attribuée à {0}",
+  "These saves are older than yours. Your newest save is from {0}.": "Ces sauvegardes sont plus anciennes que les vôtres. Votre dernière sauvegarde date du {0}.",
+  "Your current saves are backed up first.": "Une copie de vos sauvegardes actuelles sera d’abord créée.",
+  "Import saves?": "Importer les sauvegardes ?",
+  "Current saves": "Sauvegardes actuelles",
 } satisfies Record<string, string>

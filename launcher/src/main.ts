@@ -1519,6 +1519,24 @@ async function finishFirstRun(): Promise<void> {
   }
 }
 
+/** Before importing saves from another install: what gets replaced, and a
+ *  warning when the incoming saves are older (VODKA 0.7.6 import preview). */
+async function confirmSaveImport(src: SaveSource, dataDir: string): Promise<boolean> {
+  const lib = await invoke<{ active: { slots: number; newest: number } | null }>('save_library', { dataDir }).catch(() => undefined)
+  const active = lib?.active
+  if (!active?.slots) return true
+  const when = (seconds: number | null | undefined) => seconds
+    ? new Date(seconds * 1000).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' })
+    : t('unknown date')
+  const older = !!src.newest && !!active.newest && src.newest < active.newest
+  const body = (older ? t('These saves are older than yours. Your newest save is from {0}.', when(active.newest)) + ' ' : '')
+    + t('Your current saves are backed up first.')
+  return confirmDialog(t('Import saves?'), body, t('Import saves'), older, [
+    [t('Current saves'), t('Saves: {0}', active.slots) + ' · ' + when(active.newest)],
+    [t(src.label), t('Saves: {0}', src.slots) + ' · ' + when(src.newest)],
+  ])
+}
+
 async function runFirstRunAction(button: HTMLButtonElement): Promise<void> {
   const action = button.dataset.onboard
   if (!action || !ready || !firstRunPending) return
@@ -1527,7 +1545,8 @@ async function runFirstRunAction(button: HTMLButtonElement): Promise<void> {
     firstRunSaves = { destination, result: null }
   } else if (action === 'import') {
     const source = el<HTMLSelectElement>('setup-source')?.value ?? button.dataset.source ?? ''
-    if (setupBusy || !saveSources?.some(src => src.dataDir === source)) return
+    const src = saveSources?.find(item => item.dataDir === source)
+    if (setupBusy || !src || !await confirmSaveImport(src, destination)) return
     setupBusy = 'saves'
     renderPane()
     try {
@@ -5490,7 +5509,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'saves-import': {
       const source = triggerBtn?.dataset.source ?? ''
       const dataDir = triggerBtn?.dataset.destination
-      if (!dataDir || dataDir !== config.paths.dataDir || setupBusy || !saveSources?.some(src => src.dataDir === source)) break
+      const src = saveSources?.find(item => item.dataDir === source)
+      if (!dataDir || dataDir !== config.paths.dataDir || setupBusy || !src) break
+      if (!await confirmSaveImport(src, dataDir)) break
       const resultKey = 'saves:' + JSON.stringify([dataDir, source])
       setupBusy = 'saves'
       renderPane()

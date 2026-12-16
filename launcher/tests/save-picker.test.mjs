@@ -20,6 +20,7 @@ const chosen = { ...automatic, label: 'Chosen folder', chosen: true }
 function fixture() {
   const requests = []
   const state = {
+    confirmSaveImport: async () => true,
     handleDiscordInput: () => false, handleReshadeInput: () => false, handleCheatsInput: () => false, handleTrophiesInput: () => false, runTrophiesAction: async () => false, runTrophiesExtraAction: async () => false, runProfilesAction: async () => false, runSavesAction: async () => false, savesContext: () => ({ dataDir: '', locked: false }), loadProfiles: async () => {}, profileChip: () => '', refreshProfileChip() {}, lastInNav: new Map(), navOf: id => ({ label: String(id), tabs: [id] }), loadStats: async () => {}, renderStatsPane: () => '', subNav: () => '', handleTrophyDebugKey: () => false, loadRules: async () => {}, runDiscordAction: async () => false, refreshDiscordButtons() {}, syncPresence: async () => {},
     config: { paths: { dataDir: 'A' }, launch: {} }, tab: 'Setup', requests,
     setupLoading: false, setupBusy: null, setupResults: {}, saveSources: [automatic],
@@ -114,6 +115,7 @@ test('import success and late errors belong only to the original source and dest
   const s = fixture()
   const button = { dataset: { source: 'source', destination: 'A' } }
   const imported = s.runAction('saves-import', button)
+  await tick() // the import is confirmed first
   const first = s.requests.at(-1)
   assert.equal(first.command, 'import_saves')
   assert.equal(first.args.dataDir, 'A')
@@ -121,6 +123,7 @@ test('import success and late errors belong only to the original source and dest
   await imported
   assert.match(s.html, /imported into A/)
   const late = s.runAction('saves-import', button)
+  await tick()
   const second = s.requests.at(-1)
   const change = s.changePath('dataDir', 'B')
   s.requests.at(-1).resolve()
